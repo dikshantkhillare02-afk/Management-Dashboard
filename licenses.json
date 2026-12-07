@@ -1,12 +1,7 @@
 {
- "v": 1,
- "updated": "2026-12-06T17:03:57.898Z",
- "keys": {
-  "d0c943": {
-   "on": true,
-   "exp": "2027-01-06"
-  }
- },
+ "v": 2,
+ "updated": "2026-12-07T04:50:57.442Z",
+ "keys": {},
  "plans": [
   {
    "id": "l1",
@@ -31,6 +26,7 @@
   }
  ],
  "seller": "9699146492",
+ "pay": true,
  "sb": {
   "url": "https://tqosyhkweojblzqigxhs.supabase.co",
   "key": "sb_publishable_jnUC23rgQC5xgL6NQwPKDQ__n8e6SRG"
