@@ -1,6 +1,6 @@
 {
  "v": 3,
- "updated": "2026-12-07T15:08:18.927Z",
+ "updated": "2026-12-07T15:10:49.109Z",
  "customers": {
   "522d898ba66583ab93ced6192e3c41166312f2571cfaa73b06c43fca13327ff2": {
    "o": 1,
@@ -13,7 +13,7 @@
   {
    "id": "l1",
    "name": "1 Month",
-   "price": 499,
+   "price": 399,
    "months": 1,
    "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose"
   },
