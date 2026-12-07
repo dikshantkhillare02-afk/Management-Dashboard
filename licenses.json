@@ -1,1 +1,36 @@
-{"v":3,"updated":"","customers":{},"seller":""}
+{
+ "v": 3,
+ "updated": "2026-12-07T09:21:49.336Z",
+ "customers": {
+  "522d898ba66583ab93ced6192e3c41166312f2571cfaa73b06c43fca13327ff2": {
+   "o": 1,
+   "x": "2027-01-07",
+   "n": "dikshant khillare",
+   "p": "1 Month"
+  }
+ },
+ "plans": [
+  {
+   "id": "l1",
+   "name": "1 Month",
+   "price": 499,
+   "months": 1,
+   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose"
+  },
+  {
+   "id": "l3",
+   "name": "3 Months",
+   "price": 1299,
+   "months": 3,
+   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose"
+  },
+  {
+   "id": "l12",
+   "name": "1 Year",
+   "price": 4499,
+   "months": 12,
+   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose"
+  }
+ ],
+ "seller": "9699146492"
+}
