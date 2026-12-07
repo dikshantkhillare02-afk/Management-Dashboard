@@ -1,6 +1,6 @@
 {
  "v": 2,
- "updated": "2026-12-07T04:50:57.442Z",
+ "updated": "2026-12-07T08:05:11.277Z",
  "keys": {},
  "plans": [
   {
@@ -8,7 +8,8 @@
    "name": "1 Month",
    "price": 499,
    "months": 1,
-   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose"
+   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose",
+   "payUrl": "https://rzp.io/rzp/rDTfoz2"
   },
   {
    "id": "l3",
@@ -26,7 +27,7 @@
   }
  ],
  "seller": "9699146492",
- "pay": true,
+ "pay": false,
  "sb": {
   "url": "https://tqosyhkweojblzqigxhs.supabase.co",
   "key": "sb_publishable_jnUC23rgQC5xgL6NQwPKDQ__n8e6SRG"
