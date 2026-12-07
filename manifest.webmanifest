@@ -1,6 +1,6 @@
 {
- "name": "Gym Dashboard",
- "short_name": "Gym",
+ "name": "Management Dashboard",
+ "short_name": "Management",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
