@@ -1,14 +1,7 @@
 {
  "v": 3,
- "updated": "2026-12-07T15:12:43.661Z",
- "customers": {
-  "522d898ba66583ab93ced6192e3c41166312f2571cfaa73b06c43fca13327ff2": {
-   "o": 1,
-   "x": "2027-01-07",
-   "n": "dikshant khillare",
-   "p": "1 Month"
-  }
- },
+ "updated": "2026-12-07T15:44:17.158Z",
+ "customers": {},
  "plans": [
   {
    "id": "l1",
