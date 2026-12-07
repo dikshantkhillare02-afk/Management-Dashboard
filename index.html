@@ -312,27 +312,37 @@ function ppOpen(id){const L=lpGet(),p=L.find(x=>String(x.id)===String(id))||L[0]
   <div class="card" style="margin-top:12px"><h2 style="font-size:26px">${esc(p.name)}</h2><div style="font:800 38px Sora,Archivo,sans-serif;color:var(--brand)">${rs(p.price)}</div><p class="note">${lpDur(+p.months)}</p>${pts.length?`<ul style="list-style:none;padding:0;margin:0">${pts.map(x=>`<li style="padding:8px 0;border-top:1px solid var(--line)">${esc(x)}</li>`).join("")}</ul>`:""}</div>
   <div class="card"><h2>Request this plan</h2><p class="note">Enter your details and press Next. Your request opens in WhatsApp for the seller. Your plan is activated on your mobile number after the seller confirms your payment.</p>
   <div class="f2" style="margin:12px 0"><div><label for="ppn">Your name or gym name</label><input id="ppn"></div><div><label for="ppm">Mobile number</label><input id="ppm" inputmode="numeric" maxlength="10" placeholder="10 digits"></div><div><label for="ppe">Email (optional)</label><input id="ppe" type="email" placeholder="owner@example.com"></div></div>
-  <div id="ppErr" style="color:var(--bad);font-size:14px;min-height:20px"></div><div class="acts"><button class="btn pri" id="ppSend" type="button">Next</button></div><p class="note" id="ppDone"></p><textarea id="ppPv" readonly hidden aria-label="Request message"></textarea></div></div>`;
+  <div id="ppErr" style="color:var(--bad);font-size:14px;min-height:20px"></div><div class="acts"><button class="btn pri" id="ppSend" type="button">Next</button><button class="btn" id="ppWa" type="button" hidden>Also send on WhatsApp</button></div><p class="note" id="ppDone"></p><textarea id="ppPv" readonly hidden aria-label="Request message"></textarea></div></div>`;
   try{if(cfg.gym&&cfg.gym!=="IronDesk Fitness")$("ppn").value=cfg.gym;$("ppm").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
   $("pp").hidden=false;$("pp").scrollTop=0;document.body.style.overflow="hidden"}
 function ppAfter(){return"The seller will confirm your payment and activate your mobile number. Then open Settings > Activation, enter your mobile number and tap Activate."}
+let ppMsg="";
+function ppSellerNo(){let sl="";try{sl=String(syncGet().seller||"").replace(/\D/g,"")}catch(x){}return sl.length===10?"91"+sl:(sl.length>10?sl:"")}
+function ppWhats(t){const sl=ppSellerNo();
+  if(!sl){$("ppPv").value=t;$("ppPv").hidden=false;$("ppDone").textContent="The seller's number is not set yet. Copy this message and send it to the seller. "+ppAfter();return}
+  window.open("https://wa.me/"+sl+"?text="+encodeURIComponent(t),"_blank","noopener");$("ppDone").textContent="WhatsApp is open with your request. Press Send there so the seller receives it. "+ppAfter()}
 function ppClose(){$("pp").hidden=true;document.body.style.overflow=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("pp").hidden)ppClose()});
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-lp]");if(b){ppOpen(b.dataset.lp);return}
   if(e.target.id==="ppBack"){ppClose();return}
+  if(e.target.id==="ppWa"){ppWhats(ppMsg)}
   if(e.target.id==="ppSend"){
     const n=$("ppn").value.trim(),m=$("ppm").value.replace(/\D/g,""),em=$("ppe").value.trim().toLowerCase(),er=$("ppErr");
     if(!n){er.textContent="Enter your name or gym name.";return}
     if(m.length!==10){er.textContent="Enter a 10-digit mobile number.";return}
     if(em&&!/^\S+@\S+\.\S+$/.test(em)){er.textContent="Enter a valid email, or leave it empty.";return}
     er.textContent="";const p=ppCur;
-    const code=btoa(unescape(encodeURIComponent(JSON.stringify({n,m,e:em,p:p.id,pn:p.name,pr:Number(p.price)||0,t:Date.now()}))));
+    const pay={rid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),n,m,e:em,p:p.id,pn:p.name,pr:Number(p.price)||0,t:Date.now()};
+    const code=btoa(unescape(encodeURIComponent(JSON.stringify(pay))));
     const t="Hello, I would like to request a plan.\nPlan: "+p.name+" ("+rs(p.price)+", "+lpDur(+p.months)+")\nName: "+n+"\nMobile: "+m+(em?"\nEmail: "+em:"")+"\n\nRequest code: "+code;
-    let sl="";try{sl=String(syncGet().seller||"").replace(/\D/g,"")}catch(x){}
-    if(sl.length===10)sl="91"+sl;
-    if(sl.length<10){$("ppPv").value=t;$("ppPv").hidden=false;$("ppDone").textContent="The seller's number is not set yet. Copy this message and send it to the seller. "+ppAfter()}
-    else{window.open("https://wa.me/"+sl+"?text="+encodeURIComponent(t),"_blank","noopener");$("ppDone").textContent="WhatsApp is open with your request. Press Send there so the seller receives it. "+ppAfter()}}
+    ppMsg=t;let inbox="";try{inbox=syncGet().inbox||""}catch(x){}
+    if(!inbox){ppWhats(t);return}
+    const bt=$("ppSend");bt.disabled=true;$("ppDone").textContent="Sending your request…";
+    fetch(inbox,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(pay)})
+      .then(()=>{$("ppDone").textContent="Your request was sent to the seller. "+ppAfter();if(ppSellerNo())$("ppWa").hidden=false})
+      .catch(()=>{$("ppDone").textContent="Could not reach the seller online. Send your request on WhatsApp instead.";if(ppSellerNo())$("ppWa").hidden=false;else{$("ppPv").value=t;$("ppPv").hidden=false}})
+      .finally(()=>{bt.disabled=false})}
 });
 function licUI(){const st=$("actSt"),b=$("lic");try{if(!$("amob").value)$("amob").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
   if(LIC.ok){st.textContent="Active"+(LIC.name?" for "+LIC.name:"")+". "+(LIC.plan?"Plan: "+LIC.plan+". ":"")+(LIC.exp?"Expires on "+fd(LIC.exp)+".":"No expiry (lifetime).");b.hidden=true}
@@ -389,7 +399,7 @@ let lastSync=0;
 async function syncLic(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);
     const r=await fetch("licenses.json?t="+Date.now(),{cache:"no-store",signal:c.signal});
     clearTimeout(t);if(!r.ok)return false;const j=await r.json();
-    localStorage.setItem("gymdesk-sync",JSON.stringify({at:Date.now(),customers:(j.customers&&typeof j.customers==="object")?j.customers:{},plans:Array.isArray(j.plans)?j.plans:null,seller:String(j.seller||"")}));return true}catch(e){return false}}
+    localStorage.setItem("gymdesk-sync",JSON.stringify({at:Date.now(),customers:(j.customers&&typeof j.customers==="object")?j.customers:{},plans:Array.isArray(j.plans)?j.plans:null,seller:String(j.seller||""),inbox:/^https:\/\//.test(String(j.inbox||""))?String(j.inbox):""}));return true}catch(e){return false}}
 async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync=Date.now();await syncLic();lpUI();const n=await checkLic();if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan){LIC=n;load();fillSettings();licUI();abUI();render()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 async function init(){if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();render();abInit();startRefresh();relic(true);
