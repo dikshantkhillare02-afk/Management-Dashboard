@@ -205,7 +205,7 @@ main section:not([hidden]){animation:rise .45s ease both}
 </section>
 
 <section id="p-settings" hidden>
-  <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="f2" style="margin-top:10px"><div><label for="akey">Activation key</label><input id="akey" placeholder="Paste your key here" autocomplete="off"></div><div><label for="aem">Your email (the one your key was issued to)</label><input id="aem" type="email" autocomplete="email" placeholder="owner@example.com"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div><h3>Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p></div>
+  <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div><h3>Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p></div>
   <div class="card">
     <h2>Your gym</h2>
     <div class="f2">
@@ -271,25 +271,21 @@ function seed(){
 }
 /*LIC-START*/
 const SELLER=""; /* Put your contact here, e.g. "WhatsApp +91 98XXXXXXXX". Shown to customers in demo mode. */
-const PUB={"kty":"EC","crv":"P-256","x":"wJYmFpiReq5bD0NYrIrS7eaQnVxMd47nx4SHfKm12pA","y":"cSAeETFhBwVC0PWzkApvADGXdmuoaKYMv7dIQwURfxs"};
 let LIC={ok:false};
-const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
-function devId(){try{let d=localStorage.getItem("gymdesk-dev");if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();localStorage.setItem("gymdesk-dev",d)}return d}catch(e){return "NO-STORAGE"}}
-async function verifyKey(k,em){
-  try{const[p,sg]=k.trim().split(".");if(!p||!sg)return{ok:false,why:"The key format is wrong."};
-    const pk=await crypto.subtle.importKey("jwk",PUB,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
-    const good=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},pk,b64u(sg),b64u(p));
-    if(!good)return{ok:false,why:"This key is not valid."};
-    const d=JSON.parse(new TextDecoder().decode(b64u(p)));
-    if(d.d&&String(d.d).toUpperCase()!==devId())return{ok:false,why:"This key was made for a different device."};
-    if(d.e&&String(d.e).toLowerCase()!==String(em||"").trim().toLowerCase())return{ok:false,why:"This key is tied to an email address. Enter the email it was issued to."};
-    let en=null;try{en=(JSON.parse(localStorage.getItem("gymdesk-sync")||"{}").keys||{})[d.i]||null}catch(e){}
-    if(en&&en.on===false)return{ok:false,why:"This license is switched off. Please contact the seller."};
-    const ex=(en&&en.exp)||d.x||"";
-    if(ex&&ex<T())return{ok:false,why:"This license expired on "+fd(ex)+". Contact the seller to renew."};
-    return{ok:true,name:d.n||"",email:d.e||"",id:d.i||"",exp:ex==="9999-12-31"?"":ex}}catch(e){return{ok:false,why:"Could not read this key."}}}
-async function checkLic(){let k="",em="";try{k=localStorage.getItem("gymdesk-key")||"";em=localStorage.getItem("gymdesk-email")||""}catch(e){}
-  if(!k)return{ok:false};const r=await verifyKey(k,em);return r.ok?Object.assign(r,{key:k}):{ok:false,why:r.why}}
+function sbCall(fn,body){const sb=lpSb();if(!sb)return Promise.reject(new Error("nosb"));const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
+  return fetch(sb.url.replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:Object.assign({apikey:sb.key,"Content-Type":"application/json"},sb.key.startsWith("eyJ")?{Authorization:"Bearer "+sb.key}:{}),body:JSON.stringify(body),signal:c.signal}).then(r=>{clearTimeout(tm);if(!r.ok)throw new Error("http "+r.status);return r.json()})}
+function licFrom(d,mobile){const ex=d.exp||"";
+  if(!d.on)return{ok:false,why:"This license is switched off. Please contact the seller."};
+  if(ex&&ex<T())return{ok:false,why:"This license expired on "+fd(ex)+". Contact the seller to renew."};
+  return{ok:true,name:d.name||"",plan:d.plan||"",mobile,exp:ex}}
+async function checkLic(){let mob="";try{mob=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
+  if(!mob)return{ok:false};
+  try{const d=await sbCall("app_status",{p_mobile:mob});
+    if(!d)return{ok:false,why:"This mobile number is not registered. Contact the seller."};
+    try{localStorage.setItem("gymdesk-status",JSON.stringify({mobile:mob,d,at:Date.now()}))}catch(e){}
+    return licFrom(d,mob)}
+  catch(e){try{const c=JSON.parse(localStorage.getItem("gymdesk-status")||"null");if(c&&c.mobile===mob&&c.d&&Date.now()-c.at<7*864e5)return licFrom(c.d,mob)}catch(x){}
+    return{ok:false,why:"Could not check your license. Connect to the internet and try again."}}}
 /*LIC-END*/
 const LP_DEF=[{id:"l1",name:"1 Month",price:499,months:1},{id:"l3",name:"3 Months",price:1299,months:3},{id:"l12",name:"1 Year",price:4499,months:12},{id:"life",name:"Lifetime",price:9999,months:0}];
 function lpGet(){try{const x=JSON.parse(localStorage.getItem("gymdesk-sync")||"{}");if(Array.isArray(x.plans)&&x.plans.length)return x.plans}catch(e){}return LP_DEF}
@@ -301,11 +297,26 @@ function ppOpen(id){const L=lpGet(),p=L.find(x=>String(x.id)===String(id))||L[0]
   const pts=String(p.details||"").split("\n").map(x=>x.trim()).filter(Boolean);
   $("pp").innerHTML=`<div class="in"><button class="btn" id="ppBack" type="button">Back to the app</button>
   <div class="card" style="margin-top:12px"><h2 style="font-size:26px">${esc(p.name)}</h2><div style="font:800 38px Sora,Archivo,sans-serif;color:var(--brand)">${rs(p.price)}</div><p class="note">${lpDur(+p.months)}</p>${pts.length?`<ul style="list-style:none;padding:0;margin:0">${pts.map(x=>`<li style="padding:8px 0;border-top:1px solid var(--line)">${esc(x)}</li>`).join("")}</ul>`:""}</div>
-  <div class="card"><h2>Request this plan</h2><p class="note">There is no payment on this page. The seller will contact you to arrange it.</p>
+  <div class="card"><h2>Request this plan</h2><p class="note">Enter your details and press Next. Your plan is activated on your mobile number after payment is confirmed.</p>
   <div class="f2" style="margin:12px 0"><div><label for="ppn">Your name or gym name</label><input id="ppn"></div><div><label for="ppm">Mobile number</label><input id="ppm" inputmode="numeric" maxlength="10" placeholder="10 digits"></div><div><label for="ppe">Email (optional)</label><input id="ppe" type="email" placeholder="owner@example.com"></div></div>
-  <div id="ppErr" style="color:var(--bad);font-size:14px;min-height:20px"></div><div class="acts"><button class="btn pri" id="ppSend" type="button">Request plan</button></div><p class="note" id="ppDone"></p><textarea id="ppPv" readonly hidden aria-label="Request message"></textarea></div></div>`;
-  try{if(cfg.gym&&cfg.gym!=="IronDesk Fitness")$("ppn").value=cfg.gym;$("ppe").value=localStorage.getItem("gymdesk-email")||""}catch(e){}
+  <div id="ppErr" style="color:var(--bad);font-size:14px;min-height:20px"></div><div class="acts"><button class="btn pri" id="ppSend" type="button">Next</button></div><p class="note" id="ppDone"></p><textarea id="ppPv" readonly hidden aria-label="Request message"></textarea></div></div>`;
+  try{if(cfg.gym&&cfg.gym!=="IronDesk Fitness")$("ppn").value=cfg.gym;$("ppm").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
   $("pp").hidden=false;$("pp").scrollTop=0;document.body.style.overflow="hidden"}
+function ppAfter(p){const u=String(p.payUrl||"");
+  if(/^https:\/\/\S+$/.test(u)){window.open(u,"_blank","noopener");return"The payment page is open. After payment is confirmed, your plan is activated on your mobile number. Then open Settings > Activation, enter your mobile number and check your plan and expiry date."}
+  return"Your request was sent. The seller will confirm payment and activate your mobile number. Then open Settings > Activation, enter your mobile number and check your plan and expiry date."}
+let pwT=null;
+function pendingWatch(){let p=null;try{p=JSON.parse(localStorage.getItem("gymdesk-pending")||"null")}catch(e){}
+  if(!p)return;if(LIC.ok||Date.now()-p.at>6*3600e3){try{localStorage.removeItem("gymdesk-pending")}catch(e){}return}
+  if(pwT)return;let n=0;
+  const tick=async()=>{n++;
+    try{const d=await sbCall("app_status",{p_mobile:p.mobile});
+      if(d){const r=licFrom(d,p.mobile);
+        if(r.ok){try{localStorage.setItem("gymdesk-mobile",p.mobile);localStorage.setItem("gymdesk-status",JSON.stringify({mobile:p.mobile,d,at:Date.now()}));localStorage.removeItem("gymdesk-pending")}catch(e){}
+          clearInterval(pwT);pwT=null;LIC=r;save();licUI();abUI();render();toast("Payment confirmed. Your plan "+(r.plan||"")+" is active"+(r.exp?" until "+fd(r.exp):"")+".");return}}}catch(e){}
+    if(n>=40){clearInterval(pwT);pwT=null}};
+  pwT=setInterval(tick,8000);tick()}
+function payReturn(){try{const q=new URLSearchParams(location.search);if(q.get("razorpay_payment_link_status")==="paid"){toast("Payment received. Activating your plan…");history.replaceState(null,"",location.pathname)}}catch(e){}}
 function ppClose(){$("pp").hidden=true;document.body.style.overflow=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("pp").hidden)ppClose()});
 document.addEventListener("click",async e=>{
@@ -319,28 +330,40 @@ document.addEventListener("click",async e=>{
     er.textContent="";const p=ppCur;
     const code=btoa(unescape(encodeURIComponent(JSON.stringify({n,m,e:em,p:p.id,pn:p.name}))));
     const t="Hello, I would like to request a plan.\nPlan: "+p.name+" ("+rs(p.price)+", "+lpDur(+p.months)+")\nName: "+n+"\nMobile: "+m+(em?"\nEmail: "+em:"")+"\n\nRequest code: "+code;
+    const cs=(()=>{try{return JSON.parse(localStorage.getItem("gymdesk-sync")||"{}")}catch(x){return{}}})(),sbp=lpSb();
+    if(sbp&&cs.pay&&!p.payUrl){const bt=$("ppSend");bt.disabled=true;$("ppDone").textContent="Opening the payment page…";
+      try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),25000);
+        const r=await fetch(sbp.url.replace(/\/+$/,"")+"/functions/v1/create-payment",{method:"POST",headers:Object.assign({apikey:sbp.key,"Content-Type":"application/json"},sbp.key.startsWith("eyJ")?{Authorization:"Bearer "+sbp.key}:{}),body:JSON.stringify({name:n,mobile:m,email:em,plan_id:String(p.id),return_url:location.protocol==="https:"?location.origin+location.pathname:""}),signal:c.signal});
+        clearTimeout(tm);const j=await r.json().catch(()=>({}));
+        if(r.ok&&j.url){try{localStorage.setItem("gymdesk-pending",JSON.stringify({mobile:m,at:Date.now()}))}catch(x){}location.href=j.url;return}
+        if(r.status===400||r.status===429){$("ppDone").textContent=j.error||"Could not start the payment.";bt.disabled=false;return}
+      }catch(x){}
+      bt.disabled=false;$("ppDone").textContent=""}
     const sb=lpSb();
     if(sb){const bt=$("ppSend");bt.disabled=true;$("ppDone").textContent="Sending your request…";
       try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),15000);
-        const r=await fetch(sb.url.replace(/\/+$/,"")+"/rest/v1/plan_requests",{method:"POST",headers:{apikey:sb.key,Authorization:"Bearer "+sb.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({name:n,mobile:m,email:em,plan_id:String(p.id),plan_name:p.name,price:Number(p.price)||0}),signal:c.signal});
+        const r=await fetch(sb.url.replace(/\/+$/,"")+"/rest/v1/plan_requests",{method:"POST",headers:Object.assign({apikey:sb.key,"Content-Type":"application/json",Prefer:"return=minimal"},sb.key.startsWith("eyJ")?{Authorization:"Bearer "+sb.key}:{}),body:JSON.stringify({name:n,mobile:m,email:em,plan_id:String(p.id),plan_name:p.name,price:Number(p.price)||0}),signal:c.signal});
         clearTimeout(tm);
-        if(r.ok){$("ppDone").textContent="Your request was sent. The seller will contact you to arrange payment.";bt.disabled=false;return}
+        if(r.ok){$("ppDone").textContent=ppAfter(p);bt.disabled=false;return}
       }catch(x){}
       bt.disabled=false;$("ppDone").textContent="";}
     let sl="";try{sl=String(JSON.parse(localStorage.getItem("gymdesk-sync")||"{}").seller||"").replace(/\D/g,"")}catch(x){}
     if(sl.length===10)sl="91"+sl;
     if(sl.length<10){$("ppPv").value=t;$("ppPv").hidden=false;$("ppDone").textContent="The seller's number is not set yet. Copy this message and send it to the seller."}
-    else{window.open("https://wa.me/"+sl+"?text="+encodeURIComponent(t),"_blank","noopener");$("ppDone").textContent="WhatsApp is open with your request. Press Send there so the seller receives it."}}
+    else{window.open("https://wa.me/"+sl+"?text="+encodeURIComponent(t),"_blank","noopener");$("ppDone").textContent="WhatsApp is open with your request. Press Send there so the seller receives it. "+ppAfter(p)}}
 });
-function licUI(){const st=$("actSt"),b=$("lic");try{if(!$("aem").value)$("aem").value=localStorage.getItem("gymdesk-email")||""}catch(e){}
-  if(LIC.ok){st.textContent="Activated"+(LIC.name?" for "+LIC.name:"")+(LIC.email?" ("+LIC.email+")":"")+(LIC.exp?". Valid until "+fd(LIC.exp)+".":". Lifetime license.");b.hidden=true;$("akey").value=""}
-  else{st.textContent="Demo mode: you can try everything, but nothing is saved. Enter your activation key and email to unlock saving."+(SELLER?" To get a key: "+SELLER+".":"")+(LIC.why?" "+LIC.why:"");
+function licUI(){const st=$("actSt"),b=$("lic");try{if(!$("amob").value)$("amob").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
+  if(LIC.ok){st.textContent="Active"+(LIC.name?" for "+LIC.name:"")+". "+(LIC.plan?"Plan: "+LIC.plan+". ":"")+(LIC.exp?"Expires on "+fd(LIC.exp)+".":"No expiry (lifetime).");b.hidden=true}
+  else{st.textContent="Demo mode: you can try everything, but nothing is saved. Enter your registered mobile number to unlock saving."+(SELLER?" To register: "+SELLER+".":"")+(LIC.why?" "+LIC.why:"");
     b.hidden=false;b.innerHTML="<span><b>Demo mode</b> · changes are not saved.</span><button class=\"btn sm pri\" id=\"goAct\" type=\"button\">Activate</button>"}}
 document.addEventListener("click",e=>{if(e.target.id==="goAct")showTab("settings")});
-$("act").onclick=async()=>{const k=$("akey").value.trim(),em=$("aem").value.trim();if(!k)return;const r=await verifyKey(k,em);
-  if(!r.ok){toast(r.why);return}
-  try{localStorage.setItem("gymdesk-key",k);localStorage.setItem("gymdesk-email",em)}catch(e){toast("Could not store the key on this device.");return}
-  LIC=Object.assign(r,{key:k});save();licUI();abUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
+$("act").onclick=async()=>{const mob=$("amob").value.replace(/\D/g,"");if(mob.length!==10){toast("Enter your 10-digit registered mobile number.");return}
+  if(!lpSb())await syncLic();
+  let d;try{d=await sbCall("app_status",{p_mobile:mob})}catch(e){toast("Could not check right now. Check your internet and try again.");return}
+  if(!d){toast("This mobile number is not registered. Contact the seller.");return}
+  const r=licFrom(d,mob);if(!r.ok){toast(r.why);return}
+  try{localStorage.setItem("gymdesk-mobile",mob);localStorage.setItem("gymdesk-status",JSON.stringify({mobile:mob,d,at:Date.now()}))}catch(e){toast("Could not store this on the device.");return}
+  LIC=r;save();licUI();abUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
 const FSA=typeof window.showDirectoryPicker==="function";
 let abH=null,abT=null,abMsg="",abOK=false;
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("gymdesk-fs",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -384,10 +407,10 @@ let lastSync=0;
 async function syncLic(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);
     const r=await fetch("licenses.json?t="+Date.now(),{cache:"no-store",signal:c.signal});
     clearTimeout(t);if(!r.ok)return false;const j=await r.json();
-    localStorage.setItem("gymdesk-sync",JSON.stringify({at:Date.now(),keys:j.keys||{},plans:Array.isArray(j.plans)?j.plans:null,seller:String(j.seller||""),sb:(j.sb&&j.sb.url&&j.sb.key)?{url:String(j.sb.url),key:String(j.sb.key)}:null}));return true}catch(e){return false}}
-async function relic(force){if(!force&&Date.now()-lastSync<20000)return;lastSync=Date.now();if(!(await syncLic()))return;lpUI();const n=await checkLic();if(n.ok!==LIC.ok||n.exp!==LIC.exp){LIC=n;load();fillSettings();licUI();abUI();render()}}
+    localStorage.setItem("gymdesk-sync",JSON.stringify({at:Date.now(),keys:j.keys||{},plans:Array.isArray(j.plans)?j.plans:null,seller:String(j.seller||""),pay:!!j.pay,sb:(j.sb&&j.sb.url&&j.sb.key)?{url:String(j.sb.url),key:String(j.sb.key)}:null}));return true}catch(e){return false}}
+async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync=Date.now();await syncLic();lpUI();const n=await checkLic();if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan){LIC=n;load();fillSettings();licUI();abUI();render()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
-async function init(){LIC=await checkLic();load();fillSettings();licUI();lpUI();render();abInit();startRefresh();relic(true);
+async function init(){LIC=await checkLic();load();fillSettings();licUI();lpUI();render();abInit();payReturn();pendingWatch();startRefresh();relic(true);
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 function load(){if(!LIC.ok){members=seed();return}try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.members){members=r.members;removed=Array.isArray(r.removed)?r.removed:[];cfg=mergeCfg(r.cfg);return}}catch(e){}members=seed()}
 function save(){if(!LIC.ok)return;try{localStorage.setItem(KEY,JSON.stringify({members,cfg,removed}))}catch(e){}queueAB()}
