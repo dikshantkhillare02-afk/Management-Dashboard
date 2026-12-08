@@ -205,6 +205,7 @@ main section:not([hidden]){animation:rise .45s ease both}
 </section>
 
 <section id="p-settings" hidden>
+  <div class="card" id="instCard" hidden><h2>Install as an app</h2><p class="note" id="instTx"></p><div class="acts"><button class="btn pri" id="instBtn" type="button" hidden>Install app</button></div></div>
   <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="lps one" id="actPlan" hidden></div><div id="actForm"><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" id="actChg" type="button" hidden>Use another mobile number</button></div><h3 id="lpH">Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p></div>
   <div class="card">
     <h2>Your gym</h2>
@@ -425,7 +426,18 @@ async function syncLic(){try{const c=new AbortController(),t=setTimeout(()=>c.ab
     localStorage.setItem("gymdesk-sync",JSON.stringify({at:Date.now(),customers:(j.customers&&typeof j.customers==="object")?j.customers:{},plans:Array.isArray(j.plans)?j.plans:null,seller:String(j.seller||""),inbox:/^https:\/\//.test(String(j.inbox||""))?String(j.inbox):""}));return true}catch(e){return false}}
 async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync=Date.now();await syncLic();lpUI();licUI();const n=await checkLic();if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){LIC=n;load();fillSettings();licUI();abUI();render()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
-async function init(){if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();render();abInit();startRefresh();relic(true);
+/* Install as an app (own icon, no browser bar) */
+let instEv=null;
+const isApp=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+function instUI(){const c=$("instCard");if(!c)return;if(isApp()){c.hidden=true;return}
+  c.hidden=false;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),b=$("instBtn"),tx=$("instTx");
+  if(instEv){b.hidden=false;tx.textContent="Install this on your phone so it opens like a normal app, with its own icon and no browser bar."}
+  else if(ios){b.hidden=true;tx.textContent="On iPhone, open this page in Safari (not Chrome), tap the Share button, then Add to Home Screen."}
+  else{b.hidden=true;tx.textContent="To use this as an app, open the browser menu (three dots) and tap Install app. If you only see Add to Home screen, reload this page once and check again. Then open it from the new icon on your home screen."}}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;instUI()});
+window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installed. Open it from your home screen.")});
+document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
+async function init(){if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();abInit();startRefresh();relic(true);
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 function load(){if(!LIC.ok){members=seed();return}try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.members){members=r.members;removed=Array.isArray(r.removed)?r.removed:[];cfg=mergeCfg(r.cfg);return}}catch(e){}members=seed()}
 function save(){if(!LIC.ok)return;try{localStorage.setItem(KEY,JSON.stringify({members,cfg,removed}))}catch(e){}queueAB()}
