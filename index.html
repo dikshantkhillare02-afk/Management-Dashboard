@@ -135,7 +135,7 @@ main section:not([hidden]){animation:rise .45s ease both}
 .lp:hover{transform:translateY(-2px);border-color:var(--brand)}
 .lp .pr{font:800 22px Sora,Archivo,sans-serif;margin:2px 0}.lp .go{color:var(--brand);font-size:13px;font-weight:600;margin-top:4px}
 @media(prefers-reduced-motion:reduce){.lp{transition:none}.lp:hover{transform:none}}
-.lp b{display:block}button.lp{font:inherit;text-align:left;cursor:pointer;width:100%}
+.lp.mine{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--bg))}.lp b{display:block}.lp.cur{border-color:var(--brand);cursor:default;position:relative}.lp.cur:hover{transform:none}.lps.one{grid-template-columns:minmax(0,340px)}.lp .go.warn{color:var(--warn)}.lp .tag{display:inline-block;margin-bottom:6px}button.lp{font:inherit;text-align:left;cursor:pointer;width:100%}
 .pp{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 40px}.pp .in{max-width:720px;margin:0 auto}
 </style>
 </head>
@@ -205,7 +205,7 @@ main section:not([hidden]){animation:rise .45s ease both}
 </section>
 
 <section id="p-settings" hidden>
-  <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div><h3>Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p></div>
+  <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="lps one" id="actPlan" hidden></div><div id="actForm"><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" id="actChg" type="button" hidden>Use another mobile number</button></div><h3 id="lpH">Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p></div>
   <div class="card">
     <h2>Your gym</h2>
     <div class="f2">
@@ -290,6 +290,13 @@ function sha256(str){const b=unescape(encodeURIComponent(str)),n=b.length,w=[],r
 const licKey=mob=>sha256("gymdesk:"+mob);
 function syncGet(){try{return JSON.parse(localStorage.getItem("gymdesk-sync")||"{}")}catch(e){return{}}}
 function licFor(mob){const c=(syncGet().customers||{})[licKey(mob)];return c?{on:!!c.o,exp:c.x||"",name:c.n||"",plan:c.p||""}:null}
+function devId(){let d="";try{d=localStorage.getItem("gymdesk-device")||"";if(!d){const a=new Uint8Array(12);crypto.getRandomValues(a);d=Array.from(a,x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("")+Date.now().toString(36);localStorage.setItem("gymdesk-device",d)}}catch(e){}return d||"nodevice00"}
+/* One mobile number = one device. The inbox script remembers which device first claimed each number. */
+async function claimDev(mob){const ib=syncGet().inbox;if(!ib)return"skip";
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+    const r=await fetch(ib+(ib.includes("?")?"&":"?")+"action=claim&m="+mob+"&d="+encodeURIComponent(devId())+"&_="+Date.now(),{cache:"no-store",signal:c.signal});
+    clearTimeout(t);const j=await r.json();
+    if(j.ok)return"ok";if(j.error==="used")return"used";if(j.error==="key")return"skip";return"err"}catch(e){return"err"}}
 function licFrom(d,mobile){const ex=d.exp||"";
   if(!d.on)return{ok:false,why:"This license is switched off. Please contact the seller."};
   if(ex&&ex<T())return{ok:false,why:"This license expired on "+fd(ex)+". Contact the seller to renew."};
@@ -299,12 +306,17 @@ async function checkLic(){let mob="";try{mob=localStorage.getItem("gymdesk-mobil
   if(!syncGet().at)return{ok:false,why:"Could not check your license. Connect to the internet and try again."};
   const d=licFor(mob);
   if(!d)return{ok:false,why:"This mobile number is not registered. Contact the seller."};
-  return licFrom(d,mob)}
+  const r=licFrom(d,mob);if(!r.ok)return r;
+  let at=0;try{at=+localStorage.getItem("gymdesk-claim-at")||0}catch(e){}
+  if(Date.now()-at>30*60000){const cl=await claimDev(mob);
+    if(cl==="used")return{ok:false,why:"This mobile number is already active on another device. Ask the seller to release it."};
+    if(cl==="ok"||cl==="skip"){try{localStorage.setItem("gymdesk-claim-at",String(Date.now()))}catch(e){}}}
+  return r}
 /*LIC-END*/
 const LP_DEF=[{id:"l1",name:"1 Month",price:499,months:1},{id:"l3",name:"3 Months",price:1299,months:3},{id:"l12",name:"1 Year",price:4499,months:12},{id:"life",name:"Lifetime",price:9999,months:0}];
 function lpGet(){try{const x=JSON.parse(localStorage.getItem("gymdesk-sync")||"{}");if(Array.isArray(x.plans)&&x.plans.length)return x.plans}catch(e){}return LP_DEF}
 const lpDur=n=>!n?"Lifetime":n%12===0?(n/12)+(n===12?" year":" years"):n+(n===1?" month":" months");
-function lpUI(){const L=lpGet();$("lps").innerHTML=L.map(p=>`<button class="lp" type="button" data-lp="${esc(p.id)}"><b>${esc(p.name)}</b><div class="pr">${rs(p.price)}</div><span class="note">${lpDur(+p.months)}</span><div class="go">View details</div></button>`).join("");$("lpn").hidden=!L.length}
+function lpUI(){const L=lpGet();$("lps").innerHTML=L.map(p=>{const mine=LIC.ok&&LIC.plan&&p.name===LIC.plan;return `<button class="lp${mine?" mine":""}" type="button" data-lp="${esc(p.id)}">${mine?'<span class="pill ok tag">Your plan</span>':""}<b>${esc(p.name)}</b><div class="pr">${rs(p.price)}</div><span class="note">${lpDur(+p.months)}</span><div class="go">${mine?"Renew this plan":"View details"}</div></button>`}).join("");$("lpn").hidden=!L.length}
 let ppCur=null;
 function ppOpen(id){const L=lpGet(),p=L.find(x=>String(x.id)===String(id))||L[0];if(!p)return;ppCur=p;
   const pts=String(p.details||"").split("\n").map(x=>x.trim()).filter(Boolean);
@@ -333,7 +345,7 @@ document.addEventListener("click",async e=>{
     if(m.length!==10){er.textContent="Enter a 10-digit mobile number.";return}
     if(em&&!/^\S+@\S+\.\S+$/.test(em)){er.textContent="Enter a valid email, or leave it empty.";return}
     er.textContent="";const p=ppCur;
-    const pay={rid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),n,m,e:em,p:p.id,pn:p.name,pr:Number(p.price)||0,t:Date.now()};
+    const pay={rid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),n,m,e:em,p:p.id,pn:p.name,pr:Number(p.price)||0,t:Date.now(),dv:devId()};
     const code=btoa(unescape(encodeURIComponent(JSON.stringify(pay))));
     const t="Hello, I would like to request a plan.\nPlan: "+p.name+" ("+rs(p.price)+", "+lpDur(+p.months)+")\nName: "+n+"\nMobile: "+m+(em?"\nEmail: "+em:"")+"\n\nRequest code: "+code;
     ppMsg=t;let inbox="";try{inbox=syncGet().inbox||""}catch(x){}
@@ -344,18 +356,29 @@ document.addEventListener("click",async e=>{
       .catch(()=>{$("ppDone").textContent="Could not reach the seller online. Send your request on WhatsApp instead.";if(ppSellerNo())$("ppWa").hidden=false;else{$("ppPv").value=t;$("ppPv").hidden=false}})
       .finally(()=>{bt.disabled=false})}
 });
-function licUI(){const st=$("actSt"),b=$("lic");try{if(!$("amob").value)$("amob").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
-  if(LIC.ok){st.textContent="Active"+(LIC.name?" for "+LIC.name:"")+". "+(LIC.plan?"Plan: "+LIC.plan+". ":"")+(LIC.exp?"Expires on "+fd(LIC.exp)+".":"No expiry (lifetime).");b.hidden=true}
-  else{st.textContent="Demo mode: you can try everything, but nothing is saved. Enter your registered mobile number to unlock saving."+(SELLER?" To register: "+SELLER+".":"")+(LIC.why?" "+LIC.why:"");
+let actEdit=false;
+function licUI(){const st=$("actSt"),b=$("lic"),box=$("actPlan");try{if(!$("amob").value)$("amob").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
+  if(LIC.ok){
+    const L=lpGet(),pl=L.find(x=>x.name===LIC.plan),left=LIC.exp?diff(LIC.exp,T()):null;
+    const when=LIC.exp?"Active until "+fd(LIC.exp)+(left===0?" · expires today":" · "+left+" day"+(left===1?"":"s")+" left"):"Lifetime · no expiry";
+    box.innerHTML='<div class="lp cur"><span class="pill ok tag">Active plan</span><b>'+esc(LIC.plan||"Your plan")+'</b>'+(pl?'<div class="pr">'+rs(pl.price)+'</div><span class="note">'+lpDur(+pl.months)+'</span>':'')+'<div class="go'+(left!==null&&left<=7?' warn':'')+'">'+esc(when)+'</div></div>';
+    box.hidden=false;st.textContent="Active"+(LIC.name?" for "+LIC.name:"")+". Your current plan and expiry date are shown below.";lpUI();
+    $("actForm").hidden=!actEdit;$("actChg").hidden=actEdit;$("lpH").textContent="Renew or change plan";b.hidden=true}
+  else{lpUI();box.hidden=true;$("actForm").hidden=false;$("actChg").hidden=true;$("lpH").textContent="Plans and prices";
+    st.textContent="Demo mode: you can try everything, but nothing is saved. Enter your registered mobile number to unlock saving."+(SELLER?" To register: "+SELLER+".":"")+(LIC.why?" "+LIC.why:"");
     b.hidden=false;b.innerHTML="<span><b>Demo mode</b> · changes are not saved.</span><button class=\"btn sm pri\" id=\"goAct\" type=\"button\">Activate</button>"}}
+document.addEventListener("click",e=>{if(e.target.id==="actChg"){actEdit=true;licUI();$("amob").focus()}});
 document.addEventListener("click",e=>{if(e.target.id==="goAct")showTab("settings")});
 $("act").onclick=async()=>{const mob=$("amob").value.replace(/\D/g,"");if(mob.length!==10){toast("Enter your 10-digit registered mobile number.");return}
   const ok=await syncLic();if(!ok&&!syncGet().at){toast("Could not check right now. Check your internet and try again.");return}
   const d=licFor(mob);
   if(!d){toast("This mobile number is not registered. Contact the seller.");return}
   const r=licFrom(d,mob);if(!r.ok){toast(r.why);return}
-  try{localStorage.setItem("gymdesk-mobile",mob)}catch(e){toast("Could not store this on the device.");return}
-  LIC=r;save();licUI();abUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
+  const cl=await claimDev(mob);
+  if(cl==="used"){toast("This mobile number is already active on another device. Ask the seller to release it.");return}
+  if(cl==="err"){toast("Could not verify this device right now. Check your internet and try again.");return}
+  try{localStorage.setItem("gymdesk-mobile",mob);localStorage.setItem("gymdesk-claim-at",String(Date.now()))}catch(e){toast("Could not store this on the device.");return}
+  LIC=r;actEdit=false;save();licUI();abUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
 const FSA=typeof window.showDirectoryPicker==="function";
 let abH=null,abT=null,abMsg="",abOK=false;
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("gymdesk-fs",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -400,7 +423,7 @@ async function syncLic(){try{const c=new AbortController(),t=setTimeout(()=>c.ab
     const r=await fetch("licenses.json?t="+Date.now(),{cache:"no-store",signal:c.signal});
     clearTimeout(t);if(!r.ok)return false;const j=await r.json();
     localStorage.setItem("gymdesk-sync",JSON.stringify({at:Date.now(),customers:(j.customers&&typeof j.customers==="object")?j.customers:{},plans:Array.isArray(j.plans)?j.plans:null,seller:String(j.seller||""),inbox:/^https:\/\//.test(String(j.inbox||""))?String(j.inbox):""}));return true}catch(e){return false}}
-async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync=Date.now();await syncLic();lpUI();const n=await checkLic();if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan){LIC=n;load();fillSettings();licUI();abUI();render()}}
+async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync=Date.now();await syncLic();lpUI();licUI();const n=await checkLic();if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){LIC=n;load();fillSettings();licUI();abUI();render()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 async function init(){if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();render();abInit();startRefresh();relic(true);
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(()=>{})}
