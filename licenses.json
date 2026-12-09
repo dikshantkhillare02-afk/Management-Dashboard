@@ -1,7 +1,14 @@
 {
  "v": 3,
- "updated": "2026-12-09T09:27:47.877Z",
- "customers": {},
+ "updated": "2026-12-09T09:30:35.602Z",
+ "customers": {
+  "522d898ba66583ab93ced6192e3c41166312f2571cfaa73b06c43fca13327ff2": {
+   "o": 1,
+   "x": "",
+   "n": "Client Dashboard",
+   "p": ""
+  }
+ },
  "plans": [
   {
    "id": "l1",
