@@ -233,6 +233,7 @@ main section:not([hidden]){animation:rise .45s ease both}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="backup-config.js"></script>
+<script src="backup-config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const PM={},PN={},PU={};
@@ -664,7 +665,6 @@ $("cloudConnect").onclick = () => cloudSync(true);
 window.addEventListener("online",queueCloud);
 setInterval(() => { if (!document.hidden) queueCloud(); },30000);
 
-init();
 </script>
 </body>
 </html>
