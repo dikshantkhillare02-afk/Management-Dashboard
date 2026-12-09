@@ -233,7 +233,6 @@ main section:not([hidden]){animation:rise .45s ease both}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="backup-config.js"></script>
-<script src="backup-config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const PM={},PN={},PU={};
@@ -248,6 +247,7 @@ const addM=(s,n)=>{const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth(d.ge
 const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
 const fd=s=>parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const hm=()=>new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
 const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defCfg=()=>({gym:"IronDesk Fitness",tag:"Daily members and fees",logo:"🏋️",upi:"",color:COLORS[0],tpl:DEF_TPL,refresh:"30",plans:defPlans(),sess:{s1:"Morning (6-9 AM)",s2:"Afternoon (12-3 PM)",s3:"Evening (5-9 PM)"},fees:{monthly:1000,quarterly:2700,annual:9000}});
@@ -664,6 +664,7 @@ async function cloudSync(connect) {
 $("cloudConnect").onclick = () => cloudSync(true);
 window.addEventListener("online",queueCloud);
 setInterval(() => { if (!document.hidden) queueCloud(); },30000);
+init().catch(e=>{try{console.error(e);toast("Startup problem: "+(e&&e.message||e))}catch(x){}});
 
 </script>
 </body>

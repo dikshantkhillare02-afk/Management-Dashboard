@@ -1,7 +1,6 @@
 {
-  "v": "2026-12-09.2",
+  "v": "2026-12-09.5",
   "notes": [
-    "Folder backup asks for access when you choose or reconnect a folder.",
-    "Google Sheets backup and recovery are available after owner setup."
+    "Fixed the app not starting up properly."
   ]
 }
