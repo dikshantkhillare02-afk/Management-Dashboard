@@ -224,7 +224,7 @@ main section:not([hidden]){animation:rise .45s ease both}
   <div class="card"><h2>Auto-refresh</h2><p class="note">Keeps the dashboard up to date while the app stays open: member statuses change at midnight, the screen refreshes when you come back to the app, and changes made in another window appear here too.</p><div class="f2"><div><label for="rfs">Refresh every</label><select id="rfs"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div></div></div>
   <div class="card"><h2>Time sessions</h2><p class="note">Add as many batches as you need (up to 12), for example "Morning (6-9 AM)". You pick one for each member when you add them.</p><div id="sessList"></div><div class="acts"><button class="btn pri" id="addSess" type="button">Add session</button></div></div>
   <div class="card"><h2>Google Sheets backup</h2><p class="note" id="cloudStatus" role="status">Activate your gym to connect cloud backup.</p><label for="cloudCode">Private recovery code</label><input id="cloudCode" type="password" autocomplete="off"><button class="btn" type="button" id="cloudConnect">Connect or restore</button></div>
-  <div class="card"><h2>Auto-backup to a folder</h2><p class="note" id="abSt"></p><p class="note" id="abLast"></p><div class="acts"><button class="btn pri" id="abPick" type="button">Choose backup file location</button><button class="btn" id="abSave" type="button" hidden>Save backup file now</button><button class="btn" id="abRe" type="button" hidden>Reconnect</button><button class="btn" id="abOff" type="button" hidden>Turn off</button></div></div>
+  <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
   <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. Turn on Auto-backup above to also keep a copy in a file you choose.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
 </section>
 </main>
@@ -383,45 +383,12 @@ $("act").onclick=async()=>{const mob=$("amob").value.replace(/\D/g,"");if(mob.le
   if(cl==="used"){toast("This mobile number is already active on another device. Ask the seller to release it.");return}
   if(cl==="err"){toast("Could not verify this device right now. Check your internet and try again.");return}
   try{localStorage.setItem("gymdesk-mobile",mob);localStorage.setItem("gymdesk-claim-at",String(Date.now()))}catch(e){toast("Could not store this on the device.");return}
-  LIC=r;actEdit=false;load();fillSettings();queueCloud();licUI();abUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
-const FSA=typeof window.showDirectoryPicker==="function";
-let abH=null,abT=null,abMsg="",abOK=false;
-function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("gymdesk-fs",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function hGet(){try{const d=await idb();return await new Promise((res,rej)=>{const q=d.transaction("h").objectStore("h").get("backup");q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(e){return null}}
-async function hSet(v){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction("h","readwrite");if(v)t.objectStore("h").put(v,"backup");else t.objectStore("h").delete("backup");t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
-const hm=()=>new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
-async function perm(h,ask){try{let p=await h.queryPermission({mode:"readwrite"});if(p!=="granted"&&ask)p=await h.requestPermission({mode:"readwrite"});return p==="granted"}catch(e){return false}}
-async function abWrite(){if(!abH||!LIC.ok)return;
-  try{if(!(await perm(abH,false))){abOK=false;abUI();return}
-    let old=[],oc=null,bad=false;
-    try{const fh=await abH.getFileHandle("gym-backup.json");try{const j=JSON.parse(await (await fh.getFile()).text());if(Array.isArray(j.members))old=j.members;oc=j.cfg||null}catch(e){bad=true}}catch(e){}
-    if(bad){abOK=true;abMsg="The backup file in this folder could not be read, so it was not changed. Choose another folder.";abUI();return}
-    const real=m=>m&&m.id>1000,cur=new Set(members.filter(real).map(m=>String(m.id)));
-    const keep=old.filter(m=>real(m)&&!cur.has(String(m.id)));
-    const cfgOut=(oc&&oc.gym&&cfg.gym===defCfg().gym&&oc.gym!==cfg.gym)?oc:cfg;
-    const data=JSON.stringify({app:"gymdesk",v:4,saved:new Date().toISOString(),members:[...members.filter(real),...keep],cfg:cfgOut,removed:[]},null,1);
-    const f=await abH.getFileHandle("gym-backup.json",{create:true}),w=await f.createWritable();await w.write(data);await w.close();
-    abOK=true;abMsg="Last saved at "+hm()+".";abUI()}
-  catch(e){abOK=false;abMsg="Could not write to the folder. Choose the folder again.";abUI()}}
-function queueAB(){if(!abH)return;clearTimeout(abT);abT=setTimeout(abWrite,700)}
-function abUI(){const st=$("abSt"),pk=$("abPick"),re=$("abRe"),off=$("abOff"),sv=$("abSave"),ls=$("abLast");
-  if(!LIC.ok){st.textContent="Available after activation.";pk.hidden=re.hidden=off.hidden=sv.hidden=true;ls.textContent="";return}
-  sv.hidden=false;let lb="";try{lb=localStorage.getItem("gymdesk-lastbk")||""}catch(e){}ls.textContent=lb?"Last backup file saved on "+fd(lb)+".":"You have not saved a backup file yet.";
-  if(!FSA){st.textContent="This browser cannot save to a folder by itself. On a phone, tap Save backup file now to keep a copy in your Downloads (do this now and then). Folder auto-backup works in Chrome or Edge on a computer. Your data is also saved automatically inside the app.";pk.hidden=re.hidden=off.hidden=true;return}
-  pk.hidden=false;
-  if(!abH){st.textContent="Off. Choose a folder once. Every change is saved to one file, gym-backup.json, inside it. The file keeps all your members, even ones you remove in the app. "+abMsg;pk.textContent="Choose backup folder";re.hidden=true;off.hidden=true;return}
-  pk.textContent="Change folder";off.hidden=false;re.hidden=abOK;
-  st.textContent=abOK?"On: saving automatically to the folder \u201c"+(abH.name||"chosen folder")+"\u201d. "+abMsg:"Folder backup is paused. Tap Reconnect when you want to resume saving to this folder. "+abMsg}
+  LIC=r;actEdit=false;load();fillSettings();queueCloud();licUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
 function abDownload(){const real=m=>m&&m.id>1000;
   const data=JSON.stringify({app:"gymdesk",v:4,saved:new Date().toISOString(),members:members.filter(real),cfg,removed:removed.filter(real)},null,1);
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="gym-backup-"+T()+".json";document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);try{localStorage.setItem("gymdesk-lastbk",T())}catch(e){}abUI();toast("Backup file saved. Look in your Downloads.")}
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);try{localStorage.setItem("gymdesk-lastbk",T())}catch(e){}toast("Backup file saved. Look in your Downloads.")}
 $("abSave").onclick=abDownload;
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&FSA&&abH&&!abOK)perm(abH,false).then(ok=>{if(ok){abOK=true;abWrite()}else abUI()})});
-$("abPick").onclick=async()=>{try{const h=await window.showDirectoryPicker({mode:"readwrite"});abH=h;await hSet(h);abOK=true;abMsg="";await abWrite()}catch(e){if(e&&e.name!=="AbortError")toast("Could not set up the backup folder.")}};
-$("abRe").onclick=async()=>{if(abH&&await perm(abH,true)){abOK=true;await abWrite()}else toast("Permission was not given.")};
-$("abOff").onclick=async()=>{abH=null;abOK=false;await hSet(null);abUI();toast("Auto-backup turned off.")};
-async function abInit(){if(FSA){abH=await hGet();if(abH&&abH.kind!=="directory"){abH=null;await hSet(null);abMsg="Auto-backup now uses a folder. Please choose one."}if(abH)abOK=await perm(abH,false)}abUI()}
 let lastDay=T(),rfT=null;
 function refreshNow(force){const a=document.activeElement,busy=!!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)),dc=T()!==lastDay;
   if(busy&&!dc&&!force)return;
@@ -448,7 +415,7 @@ function licNotes(o,n){const L=[];
 async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync=Date.now();
   const had=!!syncGet().at,before=plansSig();await syncLic();const plansChanged=had&&before!==plansSig();
   lpUI();licUI();const n=await checkLic();const notes=[];
-  if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){notes.push(...licNotes(LIC,n));LIC=n;load();fillSettings();licUI();abUI();render()}
+  if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){notes.push(...licNotes(LIC,n));LIC=n;load();fillSettings();licUI();render()}
   if(plansChanged)notes.push("Plans, prices or the seller's contact were updated.");
   if(notes.length){showBar("Updated just now:",notes,false);toast(notes[0])}}
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
@@ -480,10 +447,10 @@ function instUI(){const c=$("instCard");if(!c)return;if(isApp()){c.hidden=true;r
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;instUI()});
 window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installed. Open it from your home screen.")});
 document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
-async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();abInit();startRefresh();relic(true);whatsNew();updCheck();queueCloud();
+async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 function load(){members=seed();removed=[];cfg=defCfg();if(!LIC.ok)return;try{const r=JSON.parse(localStorage.getItem(recordKey())||"null");if(r&&r.members){members=r.members;removed=Array.isArray(r.removed)?r.removed:[];cfg=mergeCfg(r.cfg);return}}catch(e){}members=seed()}
-function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.")}queueAB()}
+function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.")}}
 function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
 function st(m){const d=diff(m.paidUntil,T());
   if(d<0)return{k:"pending",d,label:"Pending · "+(-d)+"d overdue",cls:"bad"};
