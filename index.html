@@ -633,7 +633,11 @@ async function fingerprint(raw) {
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
 }
 async function cloudSync(connect) {
-  if (cloudBusy || !LIC.ok || localStorage.getItem("gymdesk-mobile") !== LIC.mobile) return;
+  if (cloudBusy) return;
+  if (!LIC.ok || localStorage.getItem("gymdesk-mobile") !== LIC.mobile) {
+    if (connect) cloudStatus("This device is not activated yet. In Activation above, enter the same registered mobile number you use on your phone and tap Activate. Then connect the backup. If it says the number is active on another device, ask the seller to release it first.");
+    return;
+  }
   const mobile = LIC.mobile, key = recordKey(), stateKey = key + ":cloud";
   const current = () => LIC.ok && LIC.mobile === mobile && localStorage.getItem("gymdesk-mobile") === mobile;
   if (!BACKUP_WEB_APP) return cloudStatus("Cloud backup is awaiting setup by the dashboard owner.");
@@ -670,6 +674,7 @@ async function cloudSync(connect) {
         if (current()) { load(); fillSettings(); render(); $("cloudCode").value=""; cloudStatus("Cloud backup connected. Saved dashboard restored."); }
         return;
       }
+      if (raw === null) return cloudStatus("No saved backup was found for this mobile number and recovery code. Check both are exactly the same as on your phone, and make sure the phone shows 'All local changes backed up'. Nothing was changed on this device.");
     }
     if (raw == null) raw = JSON.stringify({members,cfg,removed});
     const hash = await fingerprint(raw);

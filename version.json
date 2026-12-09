@@ -1,7 +1,6 @@
 {
-  "v": "2026-12-09.6",
+  "v": "2026-12-09.7",
   "notes": [
-    "Phone screens now fit with no sideways swiping.",
-    "Member and reminder lists show as easy cards on phones."
+    "Cloud backup now explains clearly why a restore did not work."
   ]
 }
