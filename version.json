@@ -1,6 +1,6 @@
 {
-  "v": "2026-12-09.8",
+  "v": "2026-12-09.9",
   "notes": [
-    "You can now connect your own Google Sheet for backup (optional)."
+    "Backup: you can now create and show your private recovery code."
   ]
 }
