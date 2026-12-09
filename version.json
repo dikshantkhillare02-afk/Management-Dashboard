@@ -1,6 +1,6 @@
 {
-  "v": "2026-12-09.7",
+  "v": "2026-12-09.8",
   "notes": [
-    "Cloud backup now explains clearly why a restore did not work."
+    "You can now connect your own Google Sheet for backup (optional)."
   ]
 }
