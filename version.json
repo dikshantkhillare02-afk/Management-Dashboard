@@ -1,9 +1,7 @@
 {
- "v": "2026-12-09",
- "notes": [
-  "The app now updates itself when a new version is published.",
-  "You are told when your plan, expiry date or prices change.",
-  "Removed members stay in Recently removed for 2 days.",
-  "New Save backup file now button for phones."
- ]
+  "v": "2026-12-09.2",
+  "notes": [
+    "Folder backup asks for access when you choose or reconnect a folder.",
+    "Google Sheets backup and recovery are available after owner setup."
+  ]
 }
