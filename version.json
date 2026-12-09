@@ -1,6 +1,7 @@
 {
-  "v": "2026-12-09.5",
+  "v": "2026-12-09.6",
   "notes": [
-    "Fixed the app not starting up properly."
+    "Phone screens now fit with no sideways swiping.",
+    "Member and reminder lists show as easy cards on phones."
   ]
 }

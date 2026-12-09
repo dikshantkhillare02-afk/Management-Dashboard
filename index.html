@@ -138,6 +138,31 @@ main section:not([hidden]){animation:rise .45s ease both}
 .lp.mine{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--bg))}.lp b{display:block}.lp.cur{border-color:var(--brand);cursor:default;position:relative}.lp.cur:hover{transform:none}.lps.one{grid-template-columns:minmax(0,340px)}.lp .go.warn{color:var(--warn)}.lp .tag{display:inline-block;margin-bottom:6px}button.lp{font:inherit;text-align:left;cursor:pointer;width:100%}
 .pp{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 40px}.pp .in{max-width:720px;margin:0 auto}
 #updBar{position:sticky;top:0;z-index:70;background:var(--brand);color:var(--brand-ink);padding:10px 14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;font-size:14px;line-height:1.4}#updBar[hidden],#updBar [hidden]{display:none!important}#updBar ul{margin:4px 0 0 18px;padding:0}#updTx{flex:1 1 220px}#updBar button{border:0;border-radius:8px;padding:8px 12px;font:600 14px inherit;cursor:pointer;background:rgba(0,0,0,.2);color:inherit}
+
+/* ===== Phone layout: no sideways swiping ===== */
+html,body{max-width:100%;overflow-x:hidden}
+@media(max-width:640px){
+  .wrap{padding:0 12px}
+  .band{padding:24px 0 70px}
+  .tabs{overflow:visible;gap:2px;padding:4px}
+  .tabs button{padding:9px 2px;font-size:13px;min-width:0}
+  .card{padding:14px}
+  .scroll{overflow-x:visible}
+  #tbl,#tbl tbody,#tbl tr,#tbl td,#rOver,#rOver tbody,#rOver tr,#rOver td,#rSoon,#rSoon tbody,#rSoon tr,#rSoon td,#bin,#bin tbody,#bin tr,#bin td{display:block;width:100%}
+  #tbl tr:has(th),#rOver tr:has(th),#rSoon tr:has(th),#bin tr:has(th){display:none}
+  #tbl tr,#rOver tr,#rSoon tr,#bin tr{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+  #tbl td,#rOver td,#rSoon td,#bin td{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:7px 0;text-align:right;min-width:0}
+  #tbl td:last-child,#rOver td:last-child,#rSoon td:last-child,#bin td:last-child{border-bottom:0}
+  #tbl td:not(:only-child)::before,#rOver td:not(:only-child)::before,#rSoon td:not(:only-child)::before,#bin td:not(:only-child)::before{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;text-align:left;flex:0 0 auto}
+  #tbl td:nth-child(1)::before{content:"Name"}#tbl td:nth-child(2)::before{content:"Phone"}#tbl td:nth-child(3)::before{content:"Session"}#tbl td:nth-child(4)::before{content:"Plan"}#tbl td:nth-child(5)::before{content:"Joined"}#tbl td:nth-child(6)::before{content:"Paid until"}#tbl td:nth-child(7)::before{content:"Status"}#tbl td:nth-child(8)::before{content:"Note"}#tbl td:nth-child(9)::before{content:""}
+  #rOver td:nth-child(1)::before,#rSoon td:nth-child(1)::before{content:"Member"}#rOver td:nth-child(2)::before,#rSoon td:nth-child(2)::before{content:"Amount"}#rOver td:nth-child(3)::before,#rSoon td:nth-child(3)::before{content:"Status"}#rOver td:nth-child(4)::before,#rSoon td:nth-child(4)::before{content:"Last reminded"}#rOver td:nth-child(5)::before,#rSoon td:nth-child(5)::before{content:""}
+  #bin td:nth-child(1)::before{content:"Name"}#bin td:nth-child(2)::before{content:"Phone"}#bin td:nth-child(3)::before{content:"Removed"}#bin td:nth-child(4)::before{content:""}
+  #tbl .noteinp{width:100%;max-width:200px}
+  #tbl td:nth-child(9),#rOver td:nth-child(5),#rSoon td:nth-child(5),#bin td:nth-child(4){justify-content:flex-end}
+  .acts{justify-content:flex-end}
+  .form{grid-template-columns:1fr 1fr}
+  .tools{flex-direction:column;align-items:stretch}
+}
 </style>
 </head>
 <body>
