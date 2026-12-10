@@ -1,8 +1,8 @@
 {
-  "v": "2026-12-09.13",
+  "v": "2026-12-09.14",
   "notes": [
-    "Data folder connects automatically once your plan is active.",
-    "Members are kept in one file; a new file starts every 90 days and the old one is archived.",
-    "Adding a member now checks if the phone number already exists."
+    "New online backup: sign in with your email and password.",
+    "Google Sheets backup is now clearer and recovers by itself from a clash between two devices.",
+    "The Data folder was removed."
   ]
 }

@@ -248,15 +248,14 @@ html,body{max-width:100%;overflow-x:hidden}
   <div class="card"><h2>Membership plans and fees</h2><p class="note">Add any membership option, for example "Student 3 months" or "Couple annual". Choose Days or Months, set how long it lasts and its fee in ₹. Use a day plan for one-day visitors, for example a customer who rents a book or uses the gym for a day.</p><div id="planList"></div><div class="acts"><button class="btn pri" id="addPlan" type="button">Add plan</button></div></div>
   <div class="card"><h2>Auto-refresh</h2><p class="note">Keeps the dashboard up to date while the app stays open: member statuses change at midnight, the screen refreshes when you come back to the app, and changes made in another window appear here too.</p><div class="f2"><div><label for="rfs">Refresh every</label><select id="rfs"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div></div></div>
   <div class="card"><h2>Time sessions</h2><p class="note">Add as many batches as you need (up to 12), for example "Morning (6-9 AM)". You pick one for each member when you add them.</p><div id="sessList"></div><div class="acts"><button class="btn pri" id="addSess" type="button">Add session</button></div></div>
-  <div class="card"><h2>Google Sheets backup</h2><p class="note" id="cloudStatus" role="status">Activate your gym to connect cloud backup.</p><label for="cloudUrl">Your own backup link (optional)</label><input id="cloudUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"><p class="note" style="margin:4px 0 10px">Leave empty to use the standard backup. Paste the link from your own Google Sheet to keep your data in your own sheet.</p><label for="cloudCode">Private recovery code</label><input id="cloudCode" type="password" autocomplete="off"><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudGen">Create a new code</button><button class="btn" type="button" id="cloudShow">Show code</button></div><p class="note" id="cloudGenNote" hidden></p><button class="btn" type="button" id="cloudConnect">Connect or restore</button></div>
-  <div class="card" id="fsCard"><h2>Data folder (automatic save)</h2><p class="note" id="fsStatus" role="status">Activate your gym to turn this on.</p>
-    <div class="f2"><div><label for="fsEmailIn">Email ID</label><input id="fsEmailIn" type="email" autocomplete="email" placeholder="you@example.com"></div><div><label for="fsMobile">Mobile number</label><input id="fsMobile" inputmode="numeric" maxlength="10" placeholder="10 digits"></div></div>
-    <div class="acts"><button class="btn pri" id="fsOn" type="button">Save details and turn on</button><button class="btn" id="fsChoose" type="button">Choose PC folder</button><button class="btn" id="fsReconn" type="button" hidden>Reconnect PC folder</button></div>
-    <div class="acts"><button class="btn" id="fsDlBtn" type="button">Daily copy to Downloads: Off</button></div><p class="note" id="fsNote"></p>
-    <h3>Restore</h3><div class="f2"><div><label for="fsSnapSel">Saved copy</label><select id="fsSnapSel"></select></div></div>
-    <div class="acts"><button class="btn" id="fsRestore" type="button">Restore from folder</button><button class="btn" id="fsShare" type="button">Share backup</button></div></div>
+  <div class="card" id="bkModeCard" hidden><h2>Online backup</h2><p class="note">Choose where this gym's members are backed up online. Email and password is the standard choice. Google Sheets is for permanent (lifetime) plans.</p><div class="acts"><button class="btn" id="bkAcc" type="button">Email and password</button><button class="btn" id="bkSh" type="button">Google Sheets (permanent plan)</button></div></div>
+  <div class="card" id="sbCard" hidden><h2>Online backup (email and password)</h2><p class="note" id="sbStatus" role="status">Activate your gym first.</p>
+    <div id="sbForm"><label for="sbEmail">Email ID</label><input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="sbPass">Password</label><input id="sbPass" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+    <div class="acts" style="margin-top:10px"><button class="btn pri" id="sbIn" type="button">Sign in</button><button class="btn" id="sbUp" type="button">Create account</button><button class="btn" id="sbForgot" type="button">Forgot password</button></div></div>
+    <div class="acts"><button class="btn" id="sbOut" type="button" hidden>Sign out</button></div></div>
+  <div class="card" id="shCard"><h2>Google Sheets backup</h2><p class="note" id="cloudStatus" role="status">Activate your gym to connect cloud backup.</p><label for="cloudUrl">Your own backup link (optional)</label><input id="cloudUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"><p class="note" style="margin:4px 0 10px">Leave empty to use the standard backup. Paste the link from your own Google Sheet to keep your data in your own sheet.</p><label for="cloudCode">Private recovery code</label><input id="cloudCode" type="password" autocomplete="off"><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudGen">Create a new code</button><button class="btn" type="button" id="cloudShow">Show code</button></div><p class="note" id="cloudGenNote" hidden></p><button class="btn" type="button" id="cloudConnect">Connect or restore</button></div>
   <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
-  <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. The Data folder connects automatically once your gym is active and keeps your members in one file that starts a new file every 90 days.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
+  <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. Use Online backup above to also keep your members safe online.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
 </section>
 </main>
 <div class="foot">Works on phone and desktop · Your data is saved on this device</div>
@@ -479,10 +478,10 @@ function instUI(){const c=$("instCard");if(!c)return;if(isApp()){c.hidden=true;r
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;instUI()});
 window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installed. Open it from your home screen.")});
 document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
-async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();fsInit();
+async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 function load(){members=seed();removed=[];cfg=defCfg();if(!LIC.ok)return;try{const r=JSON.parse(localStorage.getItem(recordKey())||"null");if(r&&r.members){members=r.members;removed=Array.isArray(r.removed)?r.removed:[];cfg=mergeCfg(r.cfg);return}}catch(e){}members=seed()}
-function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud();fsSoon()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.")}}
+function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.")}}
 function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
 function st(m){const d=diff(m.paidUntil,T());
   if(d<0)return{k:"pending",d,label:"Pending · "+(-d)+"d overdue",cls:"bad"};
@@ -564,7 +563,7 @@ function fillSess(){const sig=JSON.stringify(cfg.sess);if(sig===sessSig)return;s
   const a=$("fsn"),v=a.value;a.innerHTML=o;if(v)a.value=v;
   const f=$("sf"),w=f.value||"all";f.innerHTML='<option value="all">All sessions</option>'+o+'<option value="none">Not set</option>';f.value=w}
 function showTab(t){tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings"].forEach(n=>$("p-"+n).hidden=n!==t)}
-function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;planList();drawSw();fillCloudUrl();fsFill()}
+function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;planList();drawSw();fillCloudUrl();bkApply()}
 function drawSw(){const dz=locked?" disabled":"";$("sw").innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${cfg.color===c}"${dz}></button>`).join("")+`<input type="color" id="cc" value="${cfg.color}" aria-label="Custom color"${dz}>`}
 document.addEventListener("click",e=>{
   const tb=e.target.closest("#tabs button");if(tb)showTab(tb.dataset.t);
@@ -646,7 +645,18 @@ const OWN_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 function ownUrl(){try{const u=localStorage.getItem("gymdesk-backup-url")||"";return OWN_RE.test(u)?u:""}catch(e){return ""}}
 function backupUrl(){return ownUrl()||(typeof BACKUP_WEB_APP!=="undefined"?BACKUP_WEB_APP:"")}
 function fillCloudUrl(){const el=$("cloudUrl");if(el&&document.activeElement!==el)el.value=ownUrl()}
+function cloudErr(e) {
+  const m = String(e && e.message || e);
+  if (e && e.name === "AbortError") return "The backup took too long. Check the internet and try again.";
+  if (/Failed to fetch|NetworkError|Load failed|Unexpected token|JSON/i.test(m)) return "Could not reach the backup link. Check the internet, and that the script is deployed with Who has access: Anyone.";
+  return m;
+}
 async function cloudSync(connect) {
+  if (bkMode() === "account") return sbSync(connect);
+  const r = await cloudSyncOnce(connect);
+  if (r === "conflict") await cloudSyncOnce(true, true);
+}
+async function cloudSyncOnce(connect, auto) {
   if (cloudBusy) return;
   if (!LIC.ok || localStorage.getItem("gymdesk-mobile") !== LIC.mobile) {
     if (connect) cloudStatus("This device is not activated yet. In Activation above, enter the same registered mobile number you use on your phone and tap Activate. Then connect the backup. If it says the number is active on another device, ask the seller to release it first.");
@@ -654,9 +664,14 @@ async function cloudSync(connect) {
   }
   const mobile = LIC.mobile, key = recordKey(), stateKey = key + ":cloud";
   const current = () => LIC.ok && LIC.mobile === mobile && localStorage.getItem("gymdesk-mobile") === mobile;
-  if (connect && $("cloudUrl")) {
+  if (connect && !auto && $("cloudUrl")) {
     const typed = $("cloudUrl").value.trim();
     if (typed && !OWN_RE.test(typed)) { cloudBusy = false; return cloudStatus("That backup link is not valid. It must look like https://script.google.com/macros/s/.../exec"); }
+    if (typed && typed !== ownUrl()) {
+      cloudStatus("Checking the backup link...");
+      try { const r = await fetch(typed, {credentials:"omit", referrerPolicy:"no-referrer"}); const j = await r.json(); if (!j || j.ok !== true) throw new Error("not a backup script"); }
+      catch (e) { return cloudStatus("This link did not respond like a gym backup script. Open the link in a browser tab: it should show {\"ok\":true...}. If it shows a Google sign-in page, go to Deploy > Manage deployments and set Who has access to Anyone."); }
+    }
     if (typed !== ownUrl()) {
       try { typed ? localStorage.setItem("gymdesk-backup-url", typed) : localStorage.removeItem("gymdesk-backup-url"); localStorage.removeItem(stateKey); } catch (e) {}
     }
@@ -666,7 +681,7 @@ async function cloudSync(connect) {
   cloudBusy = true;
   try {
     const state = JSON.parse(localStorage.getItem(stateKey) || "{}");
-    const code = connect ? $("cloudCode").value.trim() || state.code : state.code;
+    const code = connect && !auto ? $("cloudCode").value.trim() || state.code : state.code;
     if (!code) return cloudStatus("Enter your private recovery code to connect this gym.");
     if (!/^[a-f0-9]{64}$/.test(code)) return cloudStatus("Check the recovery code supplied by your administrator.");
     async function call(action, extra) {
@@ -703,14 +718,14 @@ async function cloudSync(connect) {
     if (!connect && state.rev && state.hash === hash) return cloudStatus("All local changes backed up.");
     if (!current()) return;
     const reply = await call("write",{rev,data:JSON.parse(raw)});
-    if (reply.conflict) return cloudStatus("The cloud copy has changed. Export any local edits, then use Connect or restore with your saved code.");
+    if (reply.conflict) { cloudStatus("Another device saved newer data. Checking the cloud copy..."); return "conflict"; }
     if (!current()) return;
     if (localStorage.getItem(key) == null) localStorage.setItem(key,raw);
     localStorage.setItem(stateKey,JSON.stringify({code,rev:reply.rev,hash}));
     $("cloudCode").value="";
     cloudStatus("All local changes backed up.");
     if (localStorage.getItem(key) !== raw) queueCloud();
-  } catch (error) { cloudStatus("Cloud backup pending. " + error.message); }
+  } catch (error) { cloudStatus("Cloud backup pending. " + cloudErr(error)); }
   finally { cloudBusy = false; }
 }
 $("cloudConnect").onclick = () => cloudSync(true);
@@ -725,207 +740,168 @@ $("cloudShow").onclick = () => { const el = $("cloudCode"); el.type = el.type ==
 window.addEventListener("online",queueCloud);
 setInterval(() => { if (!document.hidden) queueCloud(); },30000);
 
-/* ===== Data folder: automatic save file + daily copies when something changed ===== */
-const FS_PERIOD = 90;
-let fsHandle = null, fsTimer = null, fsBusy = false, fsLast = "";
-const fsReady = () => LIC.ok && localStorage.getItem("gymdesk-mobile") === LIC.mobile;
-const fsEm = () => { try { return localStorage.getItem("gymdesk-email:" + LIC.mobile) || ""; } catch (e) { return ""; } };
-const fsGood = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
-function fsIdb() { return new Promise((res, rej) => { const r = indexedDB.open("gymdesk-fs", 1); r.onupgradeneeded = () => r.result.createObjectStore("h"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-async function fsGet(k) { const d = await fsIdb(); return new Promise((res, rej) => { const q = d.transaction("h").objectStore("h").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
-async function fsSet(k, v) { const d = await fsIdb(); return new Promise((res, rej) => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
-async function fsInternal() { try { if (!navigator.storage || !navigator.storage.getDirectory) return null; const root = await navigator.storage.getDirectory(); return await root.getDirectoryHandle("GymDesk-" + LIC.mobile, {create:true}); } catch (e) { return null; } }
-async function fsVisible(ask) { if (!fsHandle) return null; try { let p = await fsHandle.queryPermission({mode:"readwrite"}); if (p !== "granted" && ask) p = await fsHandle.requestPermission({mode:"readwrite"}); return p === "granted" ? fsHandle : null; } catch (e) { return null; } }
-async function fsWrite(dir, name, text) { const fh = await dir.getFileHandle(name, {create:true}); const w = await fh.createWritable(); await w.write(text); await w.close(); }
-async function fsRead(dir, name) { const fh = await dir.getFileHandle(name); return (await fh.getFile()).text(); }
-function fsBuild(periodStart) { return JSON.stringify({app:"gymdesk", v:5, mobile:LIC.mobile, email:fsEm(), periodStart, savedAt:new Date().toISOString(), members, cfg, removed}, null, 1); }
-async function fsBackupNames(dir) { const out = []; try { const bd = await dir.getDirectoryHandle("Backups"); for await (const [n] of bd.entries()) if (/^backup-\d{4}-\d{2}-\d{2}\.json$/.test(n)) out.push(n); } catch (e) {} return out.sort(); }
-async function fsArchiveNames(dir) { const out = []; try { const ad = await dir.getDirectoryHandle("Archive"); for await (const [n] of ad.entries()) if (/^data-\d{4}-\d{2}-\d{2}_to_\d{4}-\d{2}-\d{2}\.json$/.test(n)) out.push(n); } catch (e) {} return out.sort(); }
-function fsSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(fsNow, 1500); }
-async function fsNow() {
-  if (fsBusy || !fsReady() || localStorage.getItem(recordKey()) == null) return;
-  fsBusy = true;
-  const core = JSON.stringify({members, cfg, removed}), done = [], kept = []; let problem = "", archived = "";
+
+/* ===== Online backup with email and password (Supabase) ===== */
+const SB_OK = () => typeof SUPABASE_URL !== "undefined" && !!SUPABASE_URL && typeof SUPABASE_ANON_KEY !== "undefined" && !!SUPABASE_ANON_KEY;
+function bkMode() {
+  let m = ""; try { m = localStorage.getItem("gymdesk-bkmode") || ""; } catch (e) {}
+  if (!SB_OK()) return "sheets";
+  return m === "sheets" ? "sheets" : "account";
+}
+const actOk = () => LIC.ok && localStorage.getItem("gymdesk-mobile") === LIC.mobile;
+const sbKey = () => "gymdesk-sb:" + LIC.mobile;
+function sbSess() { try { return JSON.parse(localStorage.getItem(sbKey()) || "null"); } catch (e) { return null; } }
+function sbSave(r, email) {
+  const s = {access_token:r.access_token, refresh_token:r.refresh_token, expires_at:Math.floor(Date.now() / 1000) + (r.expires_in || 3600), user_id:(r.user && r.user.id) || (sbSess() || {}).user_id, email:email || (r.user && r.user.email) || ""};
+  try { localStorage.setItem(sbKey(), JSON.stringify(s)); } catch (e) {}
+  return s;
+}
+let sbNote = "";
+function sbSay(m) { sbNote = m; const el = $("sbStatus"); if (el) el.textContent = m; }
+function sbUI() {
+  const el = $("sbStatus"); if (!el) return;
+  const s = actOk() ? sbSess() : null;
+  $("sbForm").hidden = !!s; $("sbOut").hidden = !s;
+  if (sbNote) el.textContent = sbNote;
+  else if (!actOk()) el.textContent = "Activate your gym first (Settings > Activation). Then create your account here.";
+  else if (s) el.textContent = "Signed in as " + s.email + ". Your members are backed up online automatically.";
+  else el.textContent = "Create an account once with your email and a password. Then every change is backed up online by itself.";
+}
+function bkApply() {
+  const card = $("bkModeCard"); if (!card) return;
+  const ok = SB_OK(), m = bkMode();
+  card.hidden = !ok; $("sbCard").hidden = !(ok && m === "account"); $("shCard").hidden = ok && m !== "sheets";
+  $("bkAcc").classList.toggle("pri", m === "account"); $("bkSh").classList.toggle("pri", m === "sheets");
+  sbUI();
+}
+function sbWords(j) {
+  const t = String(j.error_code || j.code || "") + " " + String(j.msg || j.message || j.error_description || j.error || "");
+  if (/invalid_credentials|Invalid login/i.test(t)) return "Wrong email or password.";
+  if (/user_already_exists|already registered/i.test(t)) return "This email already has an account. Tap Sign in.";
+  if (/weak_password|at least \d+ char/i.test(t)) return "Choose a stronger password (at least 8 characters).";
+  if (/email_not_confirmed/i.test(t)) return "Please confirm your email first (check your inbox), then sign in.";
+  if (/rate.?limit|too many/i.test(t)) return "Too many tries or emails. Wait a while and try again.";
+  return String(j.msg || j.message || j.error_description || j.error || "Something went wrong. Try again.");
+}
+async function sbAuth(path, body, method, token) {
+  let r;
+  try { r = await fetch(SUPABASE_URL + "/auth/v1/" + path, {method:method || "POST", credentials:"omit", referrerPolicy:"no-referrer", headers:Object.assign({apikey:SUPABASE_ANON_KEY, "Content-Type":"application/json"}, token ? {Authorization:"Bearer " + token} : {}), body:JSON.stringify(body)}); }
+  catch (e) { throw new Error("Could not reach the online backup. Check the internet."); }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(sbWords(j));
+  return j;
+}
+async function sbToken() {
+  let s = sbSess(); if (!s) throw new Error("Please sign in again.");
+  if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
+  try { s = sbSave(await sbAuth("token?grant_type=refresh_token", {refresh_token:s.refresh_token}), s.email); return s.access_token; }
+  catch (e) { try { localStorage.removeItem(sbKey()); } catch (x) {} sbUI(); throw new Error("Please sign in again."); }
+}
+async function sbRest(method, path, body, token, prefer) {
+  let r;
+  try { r = await fetch(SUPABASE_URL + "/rest/v1/" + path, {method, credentials:"omit", referrerPolicy:"no-referrer", headers:Object.assign({apikey:SUPABASE_ANON_KEY, Authorization:"Bearer " + token, "Content-Type":"application/json"}, prefer ? {Prefer:prefer} : {}), body:body == null ? undefined : JSON.stringify(body)}); }
+  catch (e) { throw new Error("Could not reach the online backup. Check the internet."); }
+  if (r.status === 401) { try { localStorage.removeItem(sbKey()); } catch (x) {} sbUI(); throw new Error("Please sign in again."); }
+  if (r.status === 409) return {conflict:true};
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  if (!r.ok) throw new Error((j && (j.message || j.hint)) || "Online backup error (" + r.status + ").");
+  return {json:j};
+}
+async function sbSync(connect) {
+  const r = await sbOnce(connect);
+  if (r === "conflict") await sbOnce(true);
+}
+async function sbOnce(connect) {
+  if (cloudBusy) return;
+  if (!actOk()) { if (connect) sbSay("This device is not activated yet. Activate with your registered mobile number first."); return; }
+  if (!sbSess()) { return; }
+  const mobile = LIC.mobile, key = recordKey(), stateKey = key + ":sb";
+  const current = () => actOk() && LIC.mobile === mobile;
+  cloudBusy = true;
   try {
-    for (const [label, dir] of [["app folder", await fsInternal()], ["PC folder", await fsVisible(false)]]) {
-      if (!dir) continue;
-      try {
-        let old = null, oldText = "", other = false;
-        try { oldText = await fsRead(dir, "data.json"); const o = JSON.parse(oldText); if (o && o.app === "gymdesk") { if (String(o.mobile) !== LIC.mobile) other = true; else old = o; } } catch (e) {}
-        if (other) { problem = "The " + label + " has data from a different mobile number, so nothing was saved there."; continue; }
-        let start = old ? (old.periodStart || String(old.savedAt || "").slice(0, 10) || T()) : T();
-        const due = old && diff(T(), start) >= FS_PERIOD;
-        const same = old && JSON.stringify({members:old.members, cfg:old.cfg, removed:old.removed}) === core;
-        if (same && !due) { kept.push(label); continue; }
-        if (due) {
-          const ad = await dir.getDirectoryHandle("Archive", {create:true});
-          await fsWrite(ad, "data-" + start + "_to_" + T() + ".json", oldText);
-          archived = start + " to " + T(); start = T();
-        }
-        await fsWrite(dir, "data.json", fsBuild(start)); done.push(label);
-      } catch (e) { problem = "Could not save to the " + label + ". " + (e && e.message || ""); }
+    const token = await sbToken(), sess = sbSess();
+    const state = JSON.parse(localStorage.getItem(stateKey) || "{}");
+    let raw = localStorage.getItem(key), rev = state.rev;
+    if (connect || rev == null || raw == null) {
+      const got = await sbRest("GET", "gym_backups?select=rev,mobile,data&limit=1", null, token);
+      if (!current() || localStorage.getItem(key) !== raw) return;
+      const row = got.json && got.json[0];
+      if (row) {
+        if (String(row.mobile) !== mobile) throw new Error("This account belongs to a different mobile number. Sign in with the email you used for this gym.");
+        const d = row.data;
+        if (!d || !Array.isArray(d.members) || !Array.isArray(d.removed) || !d.cfg) throw new Error("Invalid online backup.");
+        const recovered = JSON.stringify({members:d.members, cfg:d.cfg, removed:d.removed});
+        if (raw !== null && raw !== recovered && !confirm("Replace this device's dashboard with the saved online copy? Cancel to keep this device's data.")) { sbNote = ""; return sbSay("Restore cancelled. Your data on this device is unchanged."); }
+        localStorage.setItem(key, recovered);
+        localStorage.setItem(stateKey, JSON.stringify({rev:row.rev, hash:await fingerprint(recovered)}));
+        if (current()) { load(); fillSettings(); render(); sbNote = "Signed in. Your saved members were restored."; sbUI(); }
+        return;
+      }
+      rev = 0;
+      if (raw === null) { sbNote = "Signed in. Your backup will start as soon as you add your first member."; return sbUI(); }
     }
-  } finally { fsBusy = false; }
-  if (done.length) fsLast = "Saved to the " + done.join(" and the ") + " at " + hm() + "." + (archived ? " The old 90-day file was kept in Archive (" + archived + ") and a new file was started." : "");
-  else if (problem) fsLast = problem;
-  else if (kept.length) fsLast = "Up to date. No changes since the last save.";
-  fsUI(); fsDlArm();
+    const hash = await fingerprint(raw);
+    if (!connect && state.rev && state.hash === hash) { sbNote = ""; return sbUI(); }
+    if (!current()) return;
+    let newRev;
+    if (!rev) {
+      const res = await sbRest("POST", "gym_backups", {mobile, rev:1, data:JSON.parse(raw)}, token, "return=representation");
+      if (res.conflict) return "conflict";
+      newRev = 1;
+    } else {
+      const res = await sbRest("PATCH", "gym_backups?user_id=eq." + encodeURIComponent(sess.user_id) + "&rev=eq." + rev, {rev:rev + 1, mobile, data:JSON.parse(raw), updated_at:new Date().toISOString()}, token, "return=representation");
+      if (!res.json || !res.json.length) return "conflict";
+      newRev = rev + 1;
+    }
+    localStorage.setItem(stateKey, JSON.stringify({rev:newRev, hash}));
+    sbNote = ""; sbUI();
+    if (localStorage.getItem(key) !== raw) queueCloud();
+  } catch (error) { sbNote = "Online backup pending. " + (error && error.message || error); sbUI(); }
+  finally { cloudBusy = false; }
 }
-async function fsUI() {
-  const st = $("fsStatus"); if (!st) return;
-  const picker = typeof window.showDirectoryPicker === "function";
-  $("fsChoose").hidden = !picker || !LIC.ok;
-  const vis = fsHandle ? await fsVisible(false) : null;
-  $("fsReconn").hidden = !(fsHandle && !vis);
-  let msg;
-  if (!LIC.ok) msg = "Activate your gym and the data folder connects automatically.";
-  else if (fsLast) msg = fsLast;
-  else if (localStorage.getItem(recordKey()) == null) msg = "Connected automatically. Saving starts when you add your first member.";
-  else msg = "Connected automatically. Every change is saved in one file.";
-  if (fsHandle && !vis && LIC.ok) msg += " The PC folder \"" + fsHandle.name + "\" needs your permission again. Tap anywhere in the app, then choose Allow (choose \"Allow on every visit\" if Chrome offers it).";
-  if (LIC.ok && !vis && localStorage.getItem(recordKey()) != null) {
-    const age = fsExtAge();
-    if (age === null) msg += " No copy exists outside this device yet. Tap Share backup, or turn on Daily copy to Downloads.";
-    else if (age >= 7) msg += " Your last copy outside this device is " + age + " days old. Tap Share backup.";
-  }
-  const dlb = $("fsDlBtn"); if (dlb) dlb.textContent = "Daily copy to Downloads: " + (LIC.ok && fsDlOn() ? "On" : "Off");
-  st.textContent = msg;
-  $("fsNote").textContent = picker ? "The app folder is kept inside this browser. Choose a PC folder to also keep visible files on your computer. These files stay even if you delete the app. Do not delete or rename the files inside it." : "On a phone the data is kept in the app's own folder, in one file that starts a new file every 90 days. If the app or its browser data is deleted, this folder is deleted too, so tap Share backup now and then to copy it to WhatsApp, Drive or email.";
-  const sel = $("fsSnapSel"); if (!sel) return;
-  const dir = vis || await fsInternal(), keep = sel.value;
-  sel.innerHTML = "";
-  const add = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); };
-  add("data.json", "Latest auto-save");
-  if (dir) {
-    (await fsArchiveNames(dir)).reverse().forEach(n => add("Archive/" + n, "Old file " + n.slice(5, 15) + " to " + n.slice(19, 29)));
-    (await fsBackupNames(dir)).reverse().forEach(n => add("Backups/" + n, "Daily copy " + n.slice(7, 17)));
-  }
-  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+function sbInputs() {
+  if (!actOk()) { sbSay("Activate your gym first (Settings > Activation)."); return null; }
+  const email = $("sbEmail").value.trim(), pw = $("sbPass").value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { sbSay("Enter a valid email ID."); return null; }
+  return {email, pw};
 }
-function fsFill() {
-  const e = $("fsEmailIn"), m = $("fsMobile"); if (!e) return;
-  if (document.activeElement !== e && !e.value) e.value = LIC.ok ? fsEm() : "";
-  if (document.activeElement !== m && !m.value && LIC.ok) m.value = LIC.mobile;
-  fsUI();
-}
-function fsCheckInputs() {
-  if (!fsReady()) return "Activate your gym first (Settings > Activation).";
-  const e = $("fsEmailIn").value.trim(), m = $("fsMobile").value.trim();
-  if (!fsGood(e)) return "Enter a valid email ID.";
-  if (m !== LIC.mobile) return "Enter the same mobile number this gym is activated with.";
-  try { localStorage.setItem("gymdesk-email:" + LIC.mobile, e); } catch (x) {}
-  return "";
-}
-function fsVerify(o) {
-  if (!o || o.app !== "gymdesk" || !Array.isArray(o.members) || !Array.isArray(o.removed) || !o.cfg) return "This is not a valid gym data file.";
-  if (String(o.mobile) !== LIC.mobile) return "This folder belongs to a different mobile number" + (o.mobile ? " (" + String(o.mobile).slice(0, 2) + "XXXXXX" + String(o.mobile).slice(-2) + ")" : "") + ". Nothing was changed.";
-  if (o.email && String(o.email).toLowerCase() !== fsEm().toLowerCase()) return "The email ID does not match the one saved in this folder. Nothing was changed.";
-  return "";
-}
-function fsApply(o) {
-  const vf = m => m && m.name && m.phone && m.plan && m.start && m.paidUntil;
-  localStorage.setItem(recordKey(), JSON.stringify({members:o.members.filter(vf), cfg:o.cfg, removed:o.removed.filter(vf)}));
-  load(); fillSettings(); render(); queueCloud();
-}
-function fsSame(o) { try { return JSON.stringify({members, cfg, removed}) === JSON.stringify({members:o.members, cfg:o.cfg, removed:o.removed}); } catch (e) { return false; } }
-$("fsOn").onclick = async () => {
-  const bad = fsCheckInputs(); if (bad) return toast(bad);
-  if (localStorage.getItem(recordKey()) == null) { try { localStorage.setItem(recordKey(), JSON.stringify({members, cfg, removed})); } catch (e) {} }
-  fsPersist(); fsLast = ""; await fsNow(); fsUI(); toast("Data folder is on.");
+async function sbSignedIn(j, email) { sbSave(j, email); $("sbPass").value = ""; sbNote = "Signed in. Checking your online backup..."; sbUI(); await sbSync(true); sbUI(); }
+$("bkAcc").onclick = () => { try { localStorage.setItem("gymdesk-bkmode", "account"); } catch (e) {} bkApply(); queueCloud(); };
+$("bkSh").onclick = () => { try { localStorage.setItem("gymdesk-bkmode", "sheets"); } catch (e) {} bkApply(); };
+$("sbUp").onclick = async () => {
+  const v = sbInputs(); if (!v) return;
+  if (v.pw.length < 8) return sbSay("Choose a password with at least 8 characters.");
+  try {
+    sbSay("Creating your account...");
+    const j = await sbAuth("signup", {email:v.email, password:v.pw, data:{mobile:LIC.mobile}});
+    if (j.access_token) return sbSignedIn(j, v.email);
+    sbNote = ""; sbSay("Account created. Check your email to confirm it, then tap Sign in.");
+  } catch (e) { sbSay(e.message); }
 };
-$("fsChoose").onclick = async () => {
-  const bad = fsCheckInputs(); if (bad) return toast(bad);
-  let h;
-  try { h = await window.showDirectoryPicker({mode:"readwrite"}); }
-  catch (e) { if (e && e.name !== "AbortError") { fsLast = "That folder was not allowed. Create a new folder (for example GymDesk Data) and choose it."; fsUI(); } return; }
-  let text = null; try { text = await fsRead(h, "data.json"); } catch (e) {}
-  if (text !== null) {
-    let o = null; try { o = JSON.parse(text); } catch (e) {}
-    const err = o ? fsVerify(o) : "A file named data.json is already in this folder but it can not be read. Choose another folder. Nothing was changed.";
-    if (err) { fsLast = err; return fsUI(); }
-    if (!fsSame(o) && !confirm("This folder already has saved gym data (" + o.members.length + " members, saved " + String(o.savedAt || "").slice(0, 10) + "). OK = load it here and replace the data on this device. Cancel = keep this device's data and do not use this folder.")) { fsLast = "Folder not used. Your data on this device is unchanged."; return fsUI(); }
-    if (!fsSame(o)) fsApply(o);
-  }
-  fsHandle = h; try { await fsSet("dir:" + LIC.mobile, h); } catch (e) {}
-  fsLast = ""; await fsNow(); fsUI(); toast("PC folder connected.");
+$("sbIn").onclick = async () => {
+  const v = sbInputs(); if (!v) return;
+  if (!v.pw) return sbSay("Enter your password.");
+  try { sbSay("Signing in..."); sbSignedIn(await sbAuth("token?grant_type=password", {email:v.email, password:v.pw}), v.email); }
+  catch (e) { sbSay(e.message); }
 };
-$("fsReconn").onclick = async () => { await fsVisible(true); await fsNow(); fsUI(); };
-$("fsRestore").onclick = async () => {
-  const bad = fsCheckInputs(); if (bad) return toast(bad);
-  const dir = (await fsVisible(false)) || (await fsInternal());
-  if (!dir) return toast("No data folder found on this device.");
-  const name = $("fsSnapSel").value || "data.json";
-  let o = null;
-  try { const parts = name.split("/"); let d = dir; if (parts.length > 1) d = await dir.getDirectoryHandle(parts[0]); o = JSON.parse(await fsRead(d, parts[parts.length - 1])); } catch (e) { return toast("Could not read that saved copy."); }
-  const err = fsVerify(o); if (err) { fsLast = err; return fsUI(); }
-  if (!fsSame(o) && !confirm("Replace the data on this device with the saved copy (" + o.members.length + " members, saved " + String(o.savedAt || "").slice(0, 10) + ")?")) return;
-  fsApply(o); fsLast = "Restored from the folder at " + hm() + "."; fsUI(); toast("Data restored.");
+$("sbForgot").onclick = async () => {
+  const email = $("sbEmail").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return sbSay("Type your email ID above, then tap Forgot password.");
+  try { await sbAuth("recover?redirect_to=" + encodeURIComponent(location.origin + location.pathname), {email}); sbSay("If this email has an account, a reset link was sent. Open it on this device."); }
+  catch (e) { sbSay(e.message); }
 };
-$("fsShare").onclick = async () => {
-  if (!fsReady()) return toast("Activate your gym first.");
-  const text = fsBuild(), file = new File([text], "gym-backup-" + T() + ".json", {type:"application/json"});
-  try { if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Gym backup"}); fsExtMark(); fsUI(); return; } } catch (e) { if (e && e.name === "AbortError") return; }
-  abDownload(); fsExtMark(); fsUI();
-};
-/* Phone safety: protect storage, daily copy to Downloads, reminder */
-const fsDlOn = () => { try { return localStorage.getItem("gymdesk-fsdl:" + LIC.mobile) === "1"; } catch (e) { return false; } };
-const fsExtMark = () => { try { localStorage.setItem("gymdesk-ext:" + LIC.mobile, T()); } catch (e) {} };
-const fsExtAge = () => { try { const d = localStorage.getItem("gymdesk-ext:" + LIC.mobile); return d ? diff(T(), d) : null; } catch (e) { return null; } };
-async function fsPersist() { try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) {} }
-async function fsDlNeeded() {
-  if (!fsReady() || !fsDlOn() || localStorage.getItem(recordKey()) == null) return false;
-  const h = await fingerprint(JSON.stringify({members, cfg, removed}));
-  let st = {}; try { st = JSON.parse(localStorage.getItem("gymdesk-fsdlst:" + LIC.mobile) || "{}"); } catch (e) {}
-  return st.day !== T() && st.hash !== h;
+$("sbOut").onclick = () => { try { localStorage.removeItem(sbKey()); } catch (e) {} sbNote = "Signed out. Your members stay on this device."; sbUI(); };
+async function sbRecovery() {
+  const h = location.hash || "";
+  if (!/type=recovery/.test(h) || !/access_token=/.test(h) || !SB_OK()) return;
+  const q = new URLSearchParams(h.replace(/^#/, ""));
+  const pw = prompt("Enter a new password for your online backup (at least 8 characters):");
+  history.replaceState(null, "", location.pathname + location.search);
+  if (!pw || pw.length < 8) return toast("Password was not changed. Use the reset link again.");
+  try { const j = await sbAuth("user", {password:pw}, "PUT", q.get("access_token")); if (actOk()) { sbSave({access_token:q.get("access_token"), refresh_token:q.get("refresh_token"), expires_in:Number(q.get("expires_in")) || 3600, user:j}, j.email); sbNote = ""; sbUI(); sbSync(true); } toast("Password changed."); }
+  catch (e) { toast(e.message); }
 }
-let fsDlArmed = false;
-async function fsDlArm() {
-  if (fsDlArmed || !(await fsDlNeeded())) return;
-  fsDlArmed = true;
-  const go = async () => {
-    document.removeEventListener("pointerup", go); document.removeEventListener("keydown", go); fsDlArmed = false;
-    if (!(await fsDlNeeded())) return;
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([fsBuild()], {type:"application/json"})); a.download = "gym-backup-" + T() + ".json";
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    try { localStorage.setItem("gymdesk-fsdlst:" + LIC.mobile, JSON.stringify({day:T(), hash:await fingerprint(JSON.stringify({members, cfg, removed}))})); } catch (e) {}
-    fsExtMark(); toast("Daily copy saved to Downloads."); fsUI();
-  };
-  document.addEventListener("pointerup", go); document.addEventListener("keydown", go);
-}
-$("fsDlBtn").onclick = () => {
-  if (!fsReady()) return toast("Activate your gym first.");
-  const on = !fsDlOn(); try { localStorage.setItem("gymdesk-fsdl:" + LIC.mobile, on ? "1" : "0"); } catch (e) {}
-  fsUI(); if (on) { fsDlArm(); toast("On. A copy is saved to Downloads on your first tap each day something changed."); } else toast("Daily copy is off.");
-};
-let fsArmed = false;
-function fsArm() {
-  if (fsArmed || !fsHandle) return; fsArmed = true;
-  const go = async () => { document.removeEventListener("pointerup", go); document.removeEventListener("keydown", go); fsArmed = false; await fsVisible(true); await fsNow(); fsUI(); };
-  document.addEventListener("pointerup", go); document.addEventListener("keydown", go);
-}
-async function fsAuto() {
-  if (!fsReady() || localStorage.getItem(recordKey()) != null) return false;
-  for (const dir of [await fsVisible(false), await fsInternal()]) {
-    if (!dir) continue;
-    let o = null; try { o = JSON.parse(await fsRead(dir, "data.json")); } catch (e) { continue; }
-    if (!o || o.app !== "gymdesk" || String(o.mobile) !== LIC.mobile) continue;
-    if (!fsVerify(o)) { fsApply(o); fsLast = "Your saved data was found and connected automatically at " + hm() + "."; toast("Saved members restored automatically."); return true; }
-    fsLast = "Saved data was found for this mobile number. Enter your email ID and tap Restore from folder."; return false;
-  }
-  return false;
-}
-let fsMob = "";
-function fsOnLic() { if (LIC && LIC.ok && LIC.mobile && LIC.mobile !== fsMob && typeof fsInit === "function") fsInit(); }
-const _licUI = licUI; licUI = function () { _licUI.apply(this, arguments); try { fsOnLic(); } catch (e) {} };
-async function fsInit() {
-  fsMob = LIC.ok ? LIC.mobile : "";
-  try { fsHandle = LIC.ok ? ((await fsGet("dir:" + LIC.mobile)) || null) : null; } catch (e) { fsHandle = null; }
-  await fsAuto();
-  fsFill(); fsNow(); fsPersist(); fsDlArm();
-  if (fsHandle && !(await fsVisible(false))) fsArm();
-}
-document.addEventListener("visibilitychange", () => { if (!document.hidden) fsNow(); });
-init().catch(e=>{try{console.error(e);toast("Startup problem: "+(e&&e.message||e))}catch(x){}});
+init().then(()=>sbRecovery()).catch(e=>{try{console.error(e);toast("Startup problem: "+(e&&e.message||e))}catch(x){}});
 
 </script>
 </body>
