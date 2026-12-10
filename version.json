@@ -1,6 +1,8 @@
 {
-  "v": "2026-12-09.9",
+  "v": "2026-12-09.13",
   "notes": [
-    "Backup: you can now create and show your private recovery code."
+    "Data folder connects automatically once your plan is active.",
+    "Members are kept in one file; a new file starts every 90 days and the old one is archived.",
+    "Adding a member now checks if the phone number already exists."
   ]
 }
