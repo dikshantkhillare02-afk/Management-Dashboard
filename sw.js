@@ -1,5 +1,5 @@
 // Cache only this dashboard's static assets. Customer storage is untouched.
-const CACHE='dashboard-mobile-20261211-v4';
+const CACHE='dashboard-mobile-20261211-v5';
 const ASSETS=['./','./index.html','./backup-config.js','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));

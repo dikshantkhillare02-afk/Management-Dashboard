@@ -1,9 +1,7 @@
 {
-  "version": "2026-12-11-mobile-4",
+  "version": "2026-12-11-mobile-5",
   "notes": [
-    "Edit member details and membership plans.",
-    "English, Hindi and Marathi reminders.",
-    "Recover removed members for seven days.",
-    "Improved phone cards and action button alignment."
+    "Choose a month, then expand View members to see only members who joined that month.",
+    "Member lists start collapsed so Time sessions stays easy to reach."
   ]
 }

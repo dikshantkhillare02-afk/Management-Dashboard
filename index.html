@@ -207,6 +207,14 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 }
 
 #memberEditor{width:min(560px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:20px}#memberEditor::backdrop{background:#000a}#memberEditor .acts{margin-top:18px}#memberEditor label{margin-top:10px}#tbl .acts{display:grid;grid-template-columns:repeat(2,minmax(84px,1fr));gap:8px}#tbl .acts .btn{text-align:center;display:flex;justify-content:center;align-items:center;min-height:44px;margin:0}@media(max-width:640px){#tbl td:last-child{display:block}#tbl .acts{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#monthMembers{margin-top:12px}
+#monthMembers>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;background:#0c1020;border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-height:48px;font-weight:600}
+#monthMembers>summary::-webkit-details-marker{display:none}
+#monthMembers>summary:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+#monthMembers[open]>summary .month-chevron{transform:rotate(180deg)}
+#monthMembers:not([open])>.scroll{display:none}
+#monthMembers>.scroll{margin-top:10px}
 </style>
 </head>
 <body>
@@ -586,9 +594,10 @@ function renderMonths(){
   if(!mSel||!list.includes(mSel))mSel=cur;
   const lab=k=>{const[a,b]=k.split("-").map(Number);return new Date(a,b-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"})};
   const sel=members.filter(m=>ym(m.start)===mSel).sort((a,b)=>a.start.localeCompare(b.start));
+  const prior=$("monthMembers"),expanded=prior&&prior.dataset.month===mSel&&prior.open;
   $("months").innerHTML=`<label for="mSel">Choose a month</label><select id="mSel">${list.map(k=>`<option value="${k}"${k===mSel?" selected":""}>${lab(k)} (${counts[k]||0})</option>`).join("")}</select>`
    +`<p class="note" style="margin:10px 0 6px"><b>${sel.length}</b> member${sel.length===1?"":"s"} joined in ${lab(mSel)}</p>`
-   +(sel.length?`<div class="scroll"><table><tr><th>Name</th><th>Plan</th><th>Joined</th><th>Status</th></tr>${sel.map(m=>{const s=st(m);return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${PN[m.plan]}</td><td>${fd(m.start)}</td><td><span class="pill ${s.cls}">${s.label}</span><br><button class="btn sm" type="button" data-month-view="${m.id}">View member</button></td></tr>`}).join("")}</table></div>`:`<p class="note">Nobody joined this month.</p>`);
+   +(sel.length?`<details id="monthMembers" data-month="${mSel}"${expanded?" open":""}><summary><span>View members · ${sel.length}</span><span class="month-chevron" aria-hidden="true">⌄</span></summary><div class="scroll"><table><tr><th>Name</th><th>Plan</th><th>Joined</th><th>Status</th></tr>${sel.map(m=>{const s=st(m);return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${PN[m.plan]}</td><td>${fd(m.start)}</td><td><span class="pill ${s.cls}">${s.label}</span><br><button class="btn sm" type="button" data-month-view="${m.id}">View member</button></td></tr>`}).join("")}</table></div></details>`:`<p class="note">Nobody joined this month.</p>`);
 }
 let rsArm=null,rsT;
 function sessList(){const ks=SKs(),dz=locked?" disabled":"";$("sessList").innerHTML=ks.map(k=>`<div class="srow"><input id="sn-${k}" maxlength="30" value="${esc(cfg.sess[k]||"")}" aria-label="Session name"${dz}><button class="btn sm danger${rsArm===k?" arm":""}" data-rs="${k}" type="button"${(ks.length<2||locked)?" disabled":""}>${rsArm===k?"Tap again to remove":"Remove"}</button></div>`).join("")}
