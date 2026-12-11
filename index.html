@@ -588,7 +588,7 @@ function renderMonths(){
   const sel=members.filter(m=>ym(m.start)===mSel).sort((a,b)=>a.start.localeCompare(b.start));
   $("months").innerHTML=`<label for="mSel">Choose a month</label><select id="mSel">${list.map(k=>`<option value="${k}"${k===mSel?" selected":""}>${lab(k)} (${counts[k]||0})</option>`).join("")}</select>`
    +`<p class="note" style="margin:10px 0 6px"><b>${sel.length}</b> member${sel.length===1?"":"s"} joined in ${lab(mSel)}</p>`
-   +(sel.length?`<div class="scroll"><table><tr><th>Name</th><th>Plan</th><th>Joined</th><th>Status</th></tr>${sel.map(m=>{const s=st(m);return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${PN[m.plan]}</td><td>${fd(m.start)}</td><td><span class="pill ${s.cls}">${s.label}</span></td></tr>`}).join("")}</table></div>`:`<p class="note">Nobody joined this month.</p>`);
+   +(sel.length?`<div class="scroll"><table><tr><th>Name</th><th>Plan</th><th>Joined</th><th>Status</th></tr>${sel.map(m=>{const s=st(m);return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${PN[m.plan]}</td><td>${fd(m.start)}</td><td><span class="pill ${s.cls}">${s.label}</span><br><button class="btn sm" type="button" data-month-view="${m.id}">View member</button></td></tr>`}).join("")}</table></div>`:`<p class="note">Nobody joined this month.</p>`);
 }
 let rsArm=null,rsT;
 function sessList(){const ks=SKs(),dz=locked?" disabled":"";$("sessList").innerHTML=ks.map(k=>`<div class="srow"><input id="sn-${k}" maxlength="30" value="${esc(cfg.sess[k]||"")}" aria-label="Session name"${dz}><button class="btn sm danger${rsArm===k?" arm":""}" data-rs="${k}" type="button"${(ks.length<2||locked)?" disabled":""}>${rsArm===k?"Tap again to remove":"Remove"}</button></div>`).join("")}
@@ -617,6 +617,7 @@ document.addEventListener("click",e=>{
   const bb=e.target.closest("[data-bb]");
   if(bb){const m=removed.splice(+bb.dataset.bb,1)[0];if(m){delete m.removedAt;members.push(m);save();render();toast(m.name+" is back.")}}
   if(e.target.id==="binAll"){const n=removed.length;removed.forEach(m=>{delete m.removedAt;members.push(m)});removed=[];save();render();toast(n+" member"+(n>1?"s":"")+" brought back.")}
+  const mv=e.target.closest("[data-month-view]");if(mv){q=members.find(m=>String(m.id)===mv.dataset.monthView)?.name||"";flt="all";sf="all";showTab("members");render();$("q").value=q;$("q").focus();return}
   const sv=e.target.closest("[data-sv]");
   if(sv){sf=sv.dataset.sv;$("sf").value=sf;showTab("members");render()}
   const rpb=e.target.closest("[data-rp]");
