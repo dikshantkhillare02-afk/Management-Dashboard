@@ -178,6 +178,35 @@ button,.btn,input,select{min-height:44px}.sw button{min-width:44px;min-height:44
  .band .date{text-align:left}.pp{padding-left:12px;padding-right:12px}
 }
 @media(max-width:380px){.form{grid-template-columns:1fr}.brief{font-size:15px}.wrap{padding:0 10px}}
+
+/* Consistent mobile rendering across Safari and Android browsers. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:dark}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a2bd' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+#months{min-width:0}#months select{display:block;width:100%;max-width:100%}
+@media(max-width:640px){
+ #plans,#months table{table-layout:fixed;width:100%}
+ #plans th,#plans td,#months th,#months td{padding:9px 5px;overflow-wrap:anywhere;font-size:13px}
+ #plans th,#months th{font-size:10px;letter-spacing:.03em}
+ #plans th:first-child,#months th:first-child{width:30%}
+ #months td .pill{white-space:normal;padding:2px 7px}
+ #months td .note{font-size:12px;overflow-wrap:anywhere}
+}
+
+/* Month members: status length must not determine phone column widths. */
+@media(max-width:640px){
+ #months table,#months tbody{display:block;width:100%}
+ #months tr:has(th){display:none}
+ #months tr:has(td){display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+ #months td{display:block;width:auto;padding:8px 0;border:0;text-align:left;font-size:15px;overflow-wrap:break-word;word-break:normal}
+ #months td:first-child{padding-top:0;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:17px}
+ #months td:first-child .note{display:inline-block;font-size:14px;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+ #months td:nth-child(2)::before{content:'Plan';display:block;color:var(--muted);font-size:12px}
+ #months td:nth-child(3)::before{content:'Joined';display:block;color:var(--muted);font-size:12px}
+ #months td:last-child{padding-bottom:0}
+ #months td .pill{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:break-word;font-size:14px;padding:4px 10px}
+}
+
+#memberEditor{width:min(560px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:20px}#memberEditor::backdrop{background:#000a}#memberEditor .acts{margin-top:18px}#memberEditor label{margin-top:10px}#tbl .acts{display:grid;grid-template-columns:repeat(2,minmax(84px,1fr));gap:8px}#tbl .acts .btn{text-align:center;display:flex;justify-content:center;align-items:center;min-height:44px;margin:0}@media(max-width:640px){#tbl td:last-child{display:block}#tbl .acts{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -230,14 +259,14 @@ button,.btn,input,select{min-height:44px}.sw button{min-width:44px;min-height:44
     </div>
     <div class="scroll"><table id="tbl"></table></div>
   </div>
-<div class="card" id="binCard" hidden><h2>Recently removed</h2><p class="note">Removed members stay here for 2 days. Bring them back with one tap.</p><div class="scroll"><table id="bin"></table></div><div class="acts" style="margin-top:10px"><button class="btn pri" id="binAll" type="button">Bring back all</button></div></div>
+<div class="card" id="binCard" hidden><h2>Recently removed</h2><p class="note">Removed members stay here for 7 days. Bring them back with one tap.</p><div class="scroll"><table id="bin"></table></div><div class="acts" style="margin-top:10px"><button class="btn pri" id="binAll" type="button">Bring back all</button></div></div>
 </section>
 
 <section id="p-reminders" hidden>
   <div class="card">
     <h2>Reminder message</h2>
     <label for="tpl">Write your message. Placeholders fill in automatically: {name} {amount} {plan} {when} {pay} {gym}</label>
-    <textarea id="tpl"></textarea>
+    <label for="remLang">Reminder language</label><select id="remLang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select><textarea id="tpl"></textarea>
     <h3>Preview</h3>
     <div class="preview" id="prev"></div>
   </div>
@@ -272,6 +301,7 @@ button,.btn,input,select{min-height:44px}.sw button{min-width:44px;min-height:44
 <div class="pp" id="pp" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 
+<dialog id="memberEditor" aria-labelledby="editTitle"><form id="editForm"><h2 id="editTitle">Edit member</h2><label for="editName">Name</label><input id="editName" required maxlength="80"><label for="editPhone">Phone number</label><input id="editPhone" required inputmode="tel" pattern="[0-9]{10}" maxlength="10"><label for="editPlan">Membership plan</label><select id="editPlan"></select><label for="editSession">Session</label><select id="editSession"></select><div class="f2"><div><label for="editStart">Joined</label><input type="date" id="editStart" required></div><div><label for="editUntil">Paid until</label><input type="date" id="editUntil" required></div></div><p class="note">Changing the plan keeps the paid-until date. Adjust it above if you agreed a new date.</p><label for="editNote">Note</label><textarea id="editNote" maxlength="1000"></textarea><div class="acts"><button class="btn pri" type="submit">Save changes</button><button class="btn" id="editCancel" type="button">Cancel</button></div></form></dialog>
 <script src="backup-config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -292,7 +322,7 @@ const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defCfg=()=>({gym:"IronDesk Fitness",tag:"Daily members and fees",logo:"🏋️",upi:"",color:COLORS[0],tpl:DEF_TPL,refresh:"30",plans:defPlans(),sess:{s1:"Morning (6-9 AM)",s2:"Afternoon (12-3 PM)",s3:"Evening (5-9 PM)"},fees:{monthly:1000,quarterly:2700,annual:9000}});
 let cfg=defCfg(),members=[],flt="all",q="",tab="overview",tt,delArm=null,delT,mSel="",sf="all",removed=[],locked=false;
-function trash(l){const t=new Date().toISOString();removed=[...l.map(m=>Object.assign({},m,{removedAt:t})),...removed].filter(x=>Date.now()-new Date(x.removedAt)<2*864e5).slice(0,300)}
+function trash(l){const t=new Date().toISOString();removed=[...l.map(m=>Object.assign({},m,{removedAt:t})),...removed].filter(x=>Date.now()-new Date(x.removedAt)<7*864e5).slice(0,300)}
 const SKs=()=>Object.keys(cfg.sess||{});
 const mergeCfg=rc=>{const c=Object.assign(defCfg(),rc||{});if(rc&&!Array.isArray(rc.plans)&&rc.fees)c.plans=defPlans().map(p=>Object.assign(p,{fee:rc.fees[p.id]!=null?Number(rc.fees[p.id]):p.fee}));return c};
 function syncPlans(){if(!Array.isArray(cfg.plans)||!cfg.plans.length)cfg.plans=defPlans();
@@ -489,7 +519,7 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;in
 window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installed. Open it from your home screen.")});
 document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
 async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
-  if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(()=>{})}
+  if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{})}
 function load(){members=seed();removed=[];cfg=defCfg();if(!LIC.ok)return;try{const r=JSON.parse(localStorage.getItem(recordKey())||"null");if(r&&r.members){members=r.members;removed=Array.isArray(r.removed)?r.removed:[];cfg=mergeCfg(r.cfg);return}}catch(e){}members=seed()}
 function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.")}}
 function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
@@ -497,8 +527,9 @@ function st(m){const d=diff(m.paidUntil,T());
   if(d<0)return{k:"pending",d,label:"Pending · "+(-d)+"d overdue",cls:"bad"};
   if(d<=7)return{k:"active",d,label:"Active · ends in "+d+"d",cls:"warn"};
   return{k:"active",d,label:"Active",cls:"ok"}}
-function msg(m){const d=diff(m.paidUntil,T()),pay="the front desk"+(cfg.upi?" or UPI ("+cfg.upi+")":"");
-  const when=(d<0?"was due on ":"is due on ")+fd(m.paidUntil);
+function msg(m){const d=diff(m.paidUntil,T()),pay=(cfg.remLang==="hi"?"रिसेप्शन पर":cfg.remLang==="mr"?"रिसेप्शनवर":"the front desk")+(cfg.upi?" or UPI ("+cfg.upi+")":"");
+  const lang=cfg.remLang||"en";
+  const when=lang==="hi"?(d<0?"की अंतिम तिथि थी ":"की अंतिम तिथि है ")+fd(m.paidUntil):lang==="mr"?(d<0?"ची अंतिम तारीख होती ":"ची अंतिम तारीख आहे ")+fd(m.paidUntil):(d<0?"was due on ":"is due on ")+fd(m.paidUntil);
   return cfg.tpl.replace(/\{name\}/g,m.name.split(" ")[0]).replace(/\{gym\}/g,cfg.gym).replace(/\{amount\}/g,rs(cfg.fees[m.plan])).replace(/\{plan\}/g,PN[m.plan].toLowerCase()).replace(/\{when\}/g,when).replace(/\{pay\}/g,pay)}
 const waL=m=>"https://wa.me/91"+m.phone+"?text="+encodeURIComponent(msg(m));
 
@@ -517,7 +548,7 @@ const inEd=id=>{const a=document.activeElement,e=$(id);return !!(a&&e&&e.contain
 function render(){
   syncPlans();applyTheme();fillPlans();fillSess();
   locked=!LIC.ok;
-  ["fn","fp","fsn","fl","fs","fd","fnote","add","addPlan","addSess","fresh","reset","rf","sName","sTag","sLogo","sUpi","tpl","rfs"].forEach(id=>{const el=$(id);if(el)el.disabled=locked});
+  ["fn","fp","fsn","fl","fs","fd","fnote","add","addPlan","addSess","fresh","reset","rf","sName","sTag","sLogo","sUpi","tpl","remLang","rfs"].forEach(id=>{const el=$(id);if(el)el.disabled=locked});
   $("addLock").hidden=!locked;
   if(!inEd("planList"))planList();if(!inEd("sessList"))sessList();drawSw();
   const t=T(),pend=members.filter(m=>st(m).k==="pending"),soonL=members.filter(m=>{const d=diff(m.paidUntil,t);return d>=0&&d<=7});
@@ -536,10 +567,10 @@ function render(){
   renderMonths();
   const qq=q.toLowerCase(),list=members.filter(m=>(flt==="all"||st(m).k===flt)&&(sf==="all"||(m.session||"none")===sf)&&(!qq||m.name.toLowerCase().includes(qq)||m.phone.includes(qq))).sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil));
   $("tbl").innerHTML=list.length?`<tr><th>Name</th><th>Phone</th><th>Session</th><th>Plan</th><th>Joined</th><th>Paid until</th><th>Status</th><th>Note</th><th></th></tr>`+list.map(m=>{const s=st(m),dz=locked?" disabled":"";
-    return `<tr><td><b>${esc(m.name)}</b></td><td><a href="tel:+91${m.phone}" style="color:inherit">${m.phone}</a></td><td>${esc(sn(m.session))}</td><td>${PN[m.plan]}<br><span class="note">${rs(cfg.fees[m.plan])}</span></td><td>${fd(m.start)}</td><td>${fd(m.paidUntil)}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td><input class="noteinp" data-note="${m.id}" value="${esc(m.note||'')}" placeholder="e.g. book lent" aria-label="Note for ${esc(m.name)}"${dz}></td><td><div class="acts">${s.cls!=="ok"?`<button class="btn sm pri" data-pay="${m.id}" type="button"${dz}>Mark paid</button>`:""}${(s.k==="pending"||s.cls==="warn")?`<a class="btn sm" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">Remind</a>`:""}<button class="btn sm danger${delArm==m.id?" arm":""}" data-del="${m.id}" type="button"${dz}>${delArm==m.id?"Tap again to remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td class="note">No members match.</td></tr>`;
+    return `<tr><td><b>${esc(m.name)}</b></td><td><a href="tel:+91${m.phone}" style="color:inherit">${m.phone}</a></td><td>${esc(sn(m.session))}</td><td>${PN[m.plan]}<br><span class="note">${rs(cfg.fees[m.plan])}</span></td><td>${fd(m.start)}</td><td>${fd(m.paidUntil)}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td><input class="noteinp" data-note="${m.id}" value="${esc(m.note||'')}" placeholder="e.g. book lent" aria-label="Note for ${esc(m.name)}"${dz}></td><td><div class="acts"><button class="btn sm" type="button" data-edit="${m.id}"${dz}>Edit</button>${s.cls!=="ok"?`<button class="btn sm pri" data-pay="${m.id}" type="button"${dz}>Mark paid</button>`:""}${(s.k==="pending"||s.cls==="warn")?`<a class="btn sm" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">Remind</a>`:""}<button class="btn sm danger${delArm==m.id?" arm":""}" data-del="${m.id}" type="button"${dz}>${delArm==m.id?"Tap again to remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td class="note">No members match.</td></tr>`;
   $("rOver").innerHTML=rowsReminder(pend.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
   $("rSoon").innerHTML=rowsReminder(soonL.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
-  removed=removed.filter(x=>Date.now()-new Date(x.removedAt)<2*864e5);
+  removed=removed.filter(x=>Date.now()-new Date(x.removedAt)<7*864e5);
   $("binCard").hidden=!removed.length;
   if(removed.length)$("bin").innerHTML="<tr><th>Name</th><th>Phone</th><th>Removed</th><th></th></tr>"+removed.map((m,i)=>`<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.phone)}</td><td>${new Date(m.removedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short"})}</td><td><button class="btn sm pri" data-bb="${i}" type="button"${locked?" disabled":""}>Bring back</button></td></tr>`).join("");
   $("binAll").disabled=locked;
@@ -573,7 +604,7 @@ function fillSess(){const sig=JSON.stringify(cfg.sess);if(sig===sessSig)return;s
   const a=$("fsn"),v=a.value;a.innerHTML=o;if(v)a.value=v;
   const f=$("sf"),w=f.value||"all";f.innerHTML='<option value="all">All sessions</option>'+o+'<option value="none">Not set</option>';f.value=w}
 function showTab(t){tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings"].forEach(n=>$("p-"+n).hidden=n!==t)}
-function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;planList();drawSw();fillCloudUrl()}
+function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;$("remLang").value=cfg.remLang||"en";planList();drawSw();fillCloudUrl()}
 function drawSw(){const dz=locked?" disabled":"";$("sw").innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${cfg.color===c}"${dz}></button>`).join("")+`<input type="color" id="cc" value="${cfg.color}" aria-label="Custom color"${dz}>`}
 document.addEventListener("click",e=>{
   const tb=e.target.closest("#tabs button");if(tb)showTab(tb.dataset.t);
@@ -751,6 +782,14 @@ $("cloudShow").onclick = () => { const el = $("cloudCode"); el.type = el.type ==
 window.addEventListener("online",queueCloud);
 setInterval(() => { if (!document.hidden) queueCloud(); },30000);
 
+
+
+const REMINDER_TEMPLATES={en:DEF_TPL,hi:"नमस्ते {name}, यह {gym} की ओर से सदस्यता शुल्क का रिमाइंडर है। आपके {plan} प्लान के {amount} शुल्क {when}। कृपया भुगतान {pay} करें। धन्यवाद!",mr:"नमस्कार {name}, हा {gym} कडून सदस्यत्व शुल्काचा स्मरण संदेश आहे. आपल्या {plan} योजनेच्या {amount} शुल्काची देय तारीख: {when}. कृपया {pay} पैसे भरा. धन्यवाद!"};
+$("remLang").onchange=()=>{if(locked)return;const next=$("remLang").value,previous=cfg.remLang||"en";cfg.reminderTemplates=cfg.reminderTemplates||{};cfg.reminderTemplates[previous]=cfg.tpl;cfg.remLang=next;cfg.tpl=cfg.reminderTemplates[next]||REMINDER_TEMPLATES[next];$("tpl").value=cfg.tpl;save();render()};
+let editingMember=null,editingCustomer=null;
+document.addEventListener("click",e=>{const button=e.target.closest("[data-edit]");if(!button||locked)return;const m=members.find(x=>String(x.id)===button.dataset.edit);if(!m)return;editingMember=m.id;editingCustomer=LIC.mobile;$("editName").value=m.name;$("editPhone").value=m.phone;$("editPlan").innerHTML=Object.keys(PN).map(id=>'<option value="'+esc(id)+'">'+esc(PN[id])+'</option>').join('');$("editPlan").value=m.plan;$("editSession").innerHTML='<option value="">Not set</option>'+SKs().map(id=>'<option value="'+esc(id)+'">'+esc(sn(id))+'</option>').join('');$("editSession").value=m.session||"";$("editStart").value=m.start;$("editUntil").value=m.paidUntil;$("editNote").value=m.note||"";$("memberEditor").showModal()});
+$("editCancel").onclick=()=>$("memberEditor").close();
+$("editForm").onsubmit=e=>{e.preventDefault();if(locked||LIC.mobile!==editingCustomer){$("memberEditor").close();return}const m=members.find(x=>x.id===editingMember);if(!m)return;const name=$("editName").value.trim(),phone=$("editPhone").value.trim();if(!name||!/^\d{10}$/.test(phone)){toast("Enter a name and a 10-digit phone number.");return}Object.assign(m,{name,phone,plan:$("editPlan").value,session:$("editSession").value,start:$("editStart").value,paidUntil:$("editUntil").value,note:$("editNote").value.trim()});save();render();$("memberEditor").close();toast("Member updated.")};
 
 init().catch(e=>{console.error(e);toast("Startup problem: "+e.message)});
 </script>

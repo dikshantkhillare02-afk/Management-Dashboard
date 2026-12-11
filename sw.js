@@ -1,6 +1,13 @@
-// Cache app assets only; never cache customer data or API responses.
-const CACHE='dashboard-rebuild-v1';
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./backup-config.js','./icon-192.png','./icon-512.png','./manifest.webmanifest']))));
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('message',e=>{if(e.data && (e.data.type==='SKIP_WAITING'||e.data==='SKIP_WAITING'))self.skipWaiting()});
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||u.search||!['/','index.html','backup-config.js','icon-192.png','icon-512.png','manifest.webmanifest'].some(p=>u.pathname.endsWith(p)))return;e.respondWith(fetch(e.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return r}).catch(()=>caches.match(e.request))) });
+// Cache only this dashboard's static assets. Customer storage is untouched.
+const CACHE='dashboard-mobile-20261211-v4';
+const ASSETS=['./','./index.html','./backup-config.js','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('message',event=>{if(event.data==='SKIP_WAITING'||event.data?.type==='SKIP_WAITING')self.skipWaiting()});
+self.addEventListener('fetch',event=>{
+ const url=new URL(event.request.url),base=new URL(self.registration.scope);
+ if(event.request.method!=='GET'||url.origin!==base.origin||url.search||!ASSETS.some(asset=>new URL(asset,base).pathname===url.pathname))return;
+ event.respondWith(fetch(new Request(event.request,{cache:'no-cache'})).then(response=>{
+  if(response.ok){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put(event.request,copy)))}return response;
+ }).catch(()=>caches.match(event.request,{cacheName:CACHE})));
+});

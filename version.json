@@ -1,8 +1,9 @@
 {
-  "v": "2026-12-09.14",
+  "version": "2026-12-11-mobile-4",
   "notes": [
-    "New online backup: sign in with your email and password.",
-    "Google Sheets backup is now clearer and recovers by itself from a clash between two devices.",
-    "The Data folder was removed."
+    "Edit member details and membership plans.",
+    "English, Hindi and Marathi reminders.",
+    "Recover removed members for seven days.",
+    "Improved phone cards and action button alignment."
   ]
 }
