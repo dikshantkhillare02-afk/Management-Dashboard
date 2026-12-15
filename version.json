@@ -1,0 +1,7 @@
+{
+  "version": "2026-12-15-devices-2",
+  "notes": [
+    "Each registered mobile number can now be used on up to 2 devices. A 3rd device is refused and nothing is changed.",
+    "Security and stability fixes."
+  ]
+}

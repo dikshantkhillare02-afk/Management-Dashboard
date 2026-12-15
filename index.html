@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090b13">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Management Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f2f3f7;--surface:#fff;--ink:#141824;--muted:#5f667a;--line:#dfe2ec;--band:#141824;--bandink:#fff;--brand:#ff5a1f;--brand-ink:#141824;--bad:#c4301c;--badbg:#fde6e1;--warn:#9a5b00;--warnbg:#fdf0d6;--ok:#13744a;--okbg:#dcf3e5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1019;--surface:#171b29;--ink:#eceef6;--muted:#9aa1b8;--line:#272d42;--band:#090b12;--bad:#ff8a78;--badbg:#3a1c17;--warn:#f0b24d;--warnbg:#3a2c10;--ok:#6fdca0;--okbg:#14352a}}
+:root[data-theme="dark"]{--bg:#0d1019;--surface:#171b29;--ink:#eceef6;--muted:#9aa1b8;--line:#272d42;--band:#090b12;--bad:#ff8a78;--badbg:#3a1c17;--warn:#f0b24d;--warnbg:#3a2c10;--ok:#6fdca0;--okbg:#14352a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.band{background:var(--band);color:var(--bandink);padding:26px 0 70px}
+.band .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.brandrow{display:flex;align-items:center;gap:14px}
+.logo{width:54px;height:54px;border-radius:14px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-size:28px}
+.band h1{font:800 clamp(28px,5vw,44px)/1 Archivo,sans-serif;margin:0;letter-spacing:-.02em}
+.band .tag{opacity:.7;margin-top:4px;font-size:15px}
+.band .date{opacity:.7;font-size:14px;text-align:right}
+main{margin-top:-46px;padding-bottom:60px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px;overflow-x:auto}
+.tabs button{flex:1;font:600 15px Archivo,sans-serif;border:0;background:transparent;color:var(--muted);padding:10px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink)}
+.brief{border-left:6px solid var(--brand);background:var(--surface);border-radius:0 12px 12px 0;padding:14px 18px;margin-bottom:16px;font-size:18px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:var(--surface);border-radius:12px;padding:14px 16px;border-bottom:4px solid var(--line)}
+.tile.bad{border-bottom-color:var(--bad)}.tile.good{border-bottom-color:var(--brand)}
+.tile .n{font:800 34px/1.1 Archivo,sans-serif}
+.tile .l{color:var(--muted);font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid2 .card{margin-bottom:0}
+h2{font:800 20px Archivo,sans-serif;margin:0 0 12px}
+h3{font:600 15px Archivo,sans-serif;margin:16px 0 8px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.mrow{display:grid;grid-template-columns:74px 1fr;gap:10px;margin-bottom:10px;font-size:14px}
+.mrow .lab{color:var(--muted)}
+.bar{height:8px;background:var(--brand);border-radius:4px;margin:6px 0 5px;min-width:3px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:var(--bg);border-radius:999px;padding:1px 9px;font-size:13px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+textarea{min-height:100px;resize:vertical}
+input[type=color]{padding:2px;height:38px;width:56px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.btn{font:600 14px Archivo,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;text-decoration:none;display:inline-block;width:auto}
+.btn.pri{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn,.tabs button,.seg button,.sw button{transition:transform .15s ease,box-shadow .15s ease,filter .15s ease,background-color .15s ease,color .15s ease}
+.btn:hover,.seg button:hover,.sw button:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.2)}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn:active,.seg button:active,.tabs button:active,.sw button:active{transform:translateY(1px) scale(.96);box-shadow:none}
+.tabs button:not([aria-selected="true"]):hover{background:var(--bg);color:var(--ink)}
+.btn.danger{color:var(--bad)}
+.btn.danger:hover,.btn.danger.arm{background:var(--bad);border-color:var(--bad);color:#fff}
+@media(prefers-reduced-motion:reduce){.btn,.tabs button,.seg button,.sw button{transition:none}.btn:hover,.seg button:hover,.sw button:hover,.btn:active,.seg button:active,.tabs button:active,.sw button:active{transform:none}}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tools input{flex:1;min-width:170px}
+.seg{display:flex;gap:6px}
+.seg button{font:600 14px Archivo,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.warn{background:var(--warnbg);color:var(--warn)}
+.form{display:grid;grid-template-columns:repeat(6,1fr) auto;gap:10px;align-items:end}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.form{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.f2{grid-template-columns:1fr}}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw button[aria-pressed="true"]{border-color:var(--ink)}
+.preview{background:var(--bg);border-radius:10px;padding:12px 14px;white-space:pre-wrap;font-size:15px;border:1px dashed var(--line)}
+.note{color:var(--muted);font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+html:root:not(#x){--bg:#090b13;--surface:#121829;--ink:#f2f4fa;--muted:#98a2bd;--line:rgba(255,255,255,.09);--band:#090b13;--gold:#e8c982;--bad:#ff8f7e;--badbg:rgba(255,120,100,.15);--warn:#f3b955;--warnbg:rgba(243,185,85,.15);--ok:#5fe0a0;--okbg:rgba(95,224,160,.14)}
+body{background:radial-gradient(1100px 560px at 85% -8%,color-mix(in srgb,var(--brand) 16%,transparent),transparent) fixed,var(--bg)}
+.band h1,h2,.tile .n,.brief{font-family:Sora,Archivo,sans-serif}
+.band{background:radial-gradient(820px 330px at 8% 0%,color-mix(in srgb,var(--brand) 40%,transparent),transparent),linear-gradient(180deg,#0e1222,#090b13);padding:36px 0 88px;border-bottom:1px solid var(--line)}
+.band h1{background:linear-gradient(90deg,#fff 40%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.logo{width:62px;height:62px;border-radius:18px;font-size:30px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 55%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 12px 34px color-mix(in srgb,var(--brand) 55%,transparent)}
+.card,.tile,.brief,.tabs{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),var(--surface);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.38);border-radius:18px}
+.tabs{border-radius:999px;padding:5px}
+.tabs button{border-radius:999px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 70%,#fff));box-shadow:0 6px 18px color-mix(in srgb,var(--brand) 45%,transparent)}
+.brief{border-left:4px solid var(--brand);font-size:17px;font-weight:600}
+.tile{position:relative;overflow:hidden;transition:transform .2s ease}
+.tile:hover{transform:translateY(-3px)}
+.tile::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--brand),transparent)}
+.tile.bad::before{background:linear-gradient(90deg,var(--bad),transparent)}
+.tile .ic{position:absolute;right:14px;top:12px;font-size:22px}
+.tile .n{font-size:34px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:18px;letter-spacing:-.01em}
+th{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+tr:hover td{background:rgba(255,255,255,.03)}
+input,select,textarea{background:#0c1020;border-color:var(--line)}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+.btn{background:rgba(255,255,255,.06);color:var(--ink)}
+.btn.pri{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 70%,#fff));color:var(--brand-ink);border-color:transparent}
+.btn.pri:hover{box-shadow:0 8px 22px color-mix(in srgb,var(--brand) 50%,transparent)}
+.preview{background:#0c1020}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:6px 0 40px}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+main section:not([hidden]){animation:rise .45s ease both}
+.tile{animation:rise .5s ease both}.tile:nth-child(2){animation-delay:.06s}.tile:nth-child(3){animation-delay:.12s}.tile:nth-child(4){animation-delay:.18s}
+@media(prefers-reduced-motion:reduce){main section,.tile{animation:none}.tile:hover{transform:none}}
+.lic{background:var(--warnbg);color:var(--warn);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:15px}
+.srow{display:flex;gap:8px;margin-bottom:8px;align-items:center}.srow input{flex:1}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.sh{margin:6px 0 12px}.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:16px}
+.sbox{margin-bottom:0;display:flex;flex-direction:column;gap:10px}.sbox h3{margin:0;color:var(--ink);font-size:17px}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:8px}.scount{font:800 28px Sora,Archivo,sans-serif}
+.sstats{display:flex;gap:6px;flex-wrap:wrap}.chip.cb{border:1px solid var(--bad);color:var(--bad)}.sbox .btn{align-self:flex-start;margin-top:auto}
+.prow{display:grid;grid-template-columns:2fr .8fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}.phead{color:var(--muted);font-size:13px;margin-bottom:4px}
+@media(max-width:560px){.prow{grid-template-columns:1fr 1fr}.phead{display:none}}
+.noteinp{width:150px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.lps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+.lp{display:block;text-decoration:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:transform .15s ease,border-color .15s ease}
+.lp:hover{transform:translateY(-2px);border-color:var(--brand)}
+.lp .pr{font:800 22px Sora,Archivo,sans-serif;margin:2px 0}.lp .go{color:var(--brand);font-size:13px;font-weight:600;margin-top:4px}
+@media(prefers-reduced-motion:reduce){.lp{transition:none}.lp:hover{transform:none}}
+.lp.mine{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--bg))}.lp b{display:block}.lp.cur{border-color:var(--brand);cursor:default;position:relative}.lp.cur:hover{transform:none}.lps.one{grid-template-columns:minmax(0,340px)}.lp .go.warn{color:var(--warn)}.lp .tag{display:inline-block;margin-bottom:6px}button.lp{font:inherit;text-align:left;cursor:pointer;width:100%}
+.pp{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 40px}.pp .in{max-width:720px;margin:0 auto}
+#updBar{position:sticky;top:0;z-index:70;background:var(--brand);color:var(--brand-ink);padding:10px 14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;font-size:14px;line-height:1.4}#updBar[hidden],#updBar [hidden]{display:none!important}#updBar ul{margin:4px 0 0 18px;padding:0}#updTx{flex:1 1 220px}#updBar button{border:0;border-radius:8px;padding:8px 12px;font:600 14px inherit;cursor:pointer;background:rgba(0,0,0,.2);color:inherit}
+
+/* ===== Phone layout: no sideways swiping ===== */
+html,body{max-width:100%;overflow-x:hidden}
+@media(max-width:640px){
+  .wrap{padding:0 12px}
+  .band{padding:24px 0 70px}
+  .tabs{overflow:visible;gap:2px;padding:4px}
+  .tabs button{padding:9px 2px;font-size:13px;min-width:0}
+  .card{padding:14px}
+  .scroll{overflow-x:visible}
+  #tbl,#tbl tbody,#tbl tr,#tbl td,#rOver,#rOver tbody,#rOver tr,#rOver td,#rSoon,#rSoon tbody,#rSoon tr,#rSoon td,#bin,#bin tbody,#bin tr,#bin td{display:block;width:100%}
+  #tbl tr:has(th),#rOver tr:has(th),#rSoon tr:has(th),#bin tr:has(th){display:none}
+  #tbl tr,#rOver tr,#rSoon tr,#bin tr{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+  #tbl td,#rOver td,#rSoon td,#bin td{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:7px 0;text-align:right;min-width:0}
+  #tbl td:last-child,#rOver td:last-child,#rSoon td:last-child,#bin td:last-child{border-bottom:0}
+  #tbl td:not(:only-child)::before,#rOver td:not(:only-child)::before,#rSoon td:not(:only-child)::before,#bin td:not(:only-child)::before{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;text-align:left;flex:0 0 auto}
+  #tbl td:nth-child(1)::before{content:"Name"}#tbl td:nth-child(2)::before{content:"Phone"}#tbl td:nth-child(3)::before{content:"Session"}#tbl td:nth-child(4)::before{content:"Plan"}#tbl td:nth-child(5)::before{content:"Joined"}#tbl td:nth-child(6)::before{content:"Paid until"}#tbl td:nth-child(7)::before{content:"Status"}#tbl td:nth-child(8)::before{content:"Note"}#tbl td:nth-child(9)::before{content:""}
+  #rOver td:nth-child(1)::before,#rSoon td:nth-child(1)::before{content:"Member"}#rOver td:nth-child(2)::before,#rSoon td:nth-child(2)::before{content:"Amount"}#rOver td:nth-child(3)::before,#rSoon td:nth-child(3)::before{content:"Status"}#rOver td:nth-child(4)::before,#rSoon td:nth-child(4)::before{content:"Last reminded"}#rOver td:nth-child(5)::before,#rSoon td:nth-child(5)::before{content:""}
+  #bin td:nth-child(1)::before{content:"Name"}#bin td:nth-child(2)::before{content:"Phone"}#bin td:nth-child(3)::before{content:"Removed"}#bin td:nth-child(4)::before{content:""}
+  #tbl .noteinp{width:100%;max-width:200px}
+  #tbl td:nth-child(9),#rOver td:nth-child(5),#rSoon td:nth-child(5),#bin td:nth-child(4){justify-content:flex-end}
+  .acts{justify-content:flex-end}
+  .form{grid-template-columns:1fr 1fr}
+  .tools{flex-direction:column;align-items:stretch}
+}
+
+/* Mobile usability improvements; original desktop appearance retained. */
+.brandrow>div:last-child{min-width:0}.brandrow{max-width:100%}h1,h2,.brief,.note{overflow-wrap:anywhere}
+button,.btn,input,select{min-height:44px}.sw button{min-width:44px;min-height:44px}
+.grid2>*,.tiles>*,.f2>*,.form>*{min-width:0}.toast{max-width:calc(100vw - 24px);width:max-content;z-index:100;text-align:center}
+@media(max-width:640px){
+ .band h1{font-size:clamp(24px,7vw,36px)}.logo{flex-shrink:0;width:48px;height:48px}.brandrow{gap:10px}
+ .tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;border-radius:14px;background:var(--surface)}
+ .tabs button{font-size:12px;min-height:48px}.tile{padding:16px 12px}.tile .n{font-size:clamp(22px,6vw,32px)}
+ .tile .ic{position:static;float:right}.seg{flex-wrap:wrap}.seg button{flex:1}.acts .btn{min-height:44px}
+ td{overflow-wrap:anywhere}input,select,textarea{font-size:16px}.sgrid{grid-template-columns:minmax(0,1fr)}
+ #tbl td,#rOver td,#rSoon td,#bin td{flex-wrap:wrap}.card{min-width:0}.srow{flex-wrap:wrap}
+ .band .date{text-align:left}.pp{padding-left:12px;padding-right:12px}
+}
+@media(max-width:380px){.form{grid-template-columns:1fr}.brief{font-size:15px}.wrap{padding:0 10px}}
+
+/* Consistent mobile rendering across Safari and Android browsers. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:dark}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a2bd' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+#months{min-width:0}#months select{display:block;width:100%;max-width:100%}
+@media(max-width:640px){
+ #plans,#months table{table-layout:fixed;width:100%}
+ #plans th,#plans td,#months th,#months td{padding:9px 5px;overflow-wrap:anywhere;font-size:13px}
+ #plans th,#months th{font-size:10px;letter-spacing:.03em}
+ #plans th:first-child,#months th:first-child{width:30%}
+ #months td .pill{white-space:normal;padding:2px 7px}
+ #months td .note{font-size:12px;overflow-wrap:anywhere}
+}
+
+/* Month members: status length must not determine phone column widths. */
+@media(max-width:640px){
+ #months table,#months tbody{display:block;width:100%}
+ #months tr:has(th){display:none}
+ #months tr:has(td){display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+ #months td{display:block;width:auto;padding:8px 0;border:0;text-align:left;font-size:15px;overflow-wrap:break-word;word-break:normal}
+ #months td:first-child{padding-top:0;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:17px}
+ #months td:first-child .note{display:inline-block;font-size:14px;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+ #months td:nth-child(2)::before{content:'Plan';display:block;color:var(--muted);font-size:12px}
+ #months td:nth-child(3)::before{content:'Joined';display:block;color:var(--muted);font-size:12px}
+ #months td:last-child{padding-bottom:0}
+ #months td .pill{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:break-word;font-size:14px;padding:4px 10px}
+}
+
+#memberEditor{width:min(560px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:20px}#memberEditor::backdrop{background:#000a}#memberEditor .acts{margin-top:18px}#memberEditor label{margin-top:10px}#tbl .acts{display:grid;grid-template-columns:repeat(2,minmax(84px,1fr));gap:8px}#tbl .acts .btn{text-align:center;display:flex;justify-content:center;align-items:center;min-height:44px;margin:0}@media(max-width:640px){#tbl td:last-child{display:block}#tbl .acts{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#monthMembers{margin-top:12px}
+#monthMembers>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;background:#0c1020;border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-height:48px;font-weight:600}
+#monthMembers>summary::-webkit-details-marker{display:none}
+#monthMembers>summary:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+#monthMembers[open]>summary .month-chevron{transform:rotate(180deg)}
+#monthMembers:not([open])>.scroll{display:none}
+#monthMembers>.scroll{margin-top:10px}
+</style>
+</head>
+<body>
+<div id="updBar" role="status" hidden><div id="updTx"></div><button id="updGo" type="button" hidden>Update now</button><button id="updX" type="button">Dismiss</button></div>
+<div class="band"><div class="wrap">
+  <div class="brandrow"><div class="logo" id="logo"></div><div><h1 id="gname"></h1><div class="tag" id="gtag"></div></div></div>
+  <div class="date" id="today"></div>
+</div></div>
+
+<main class="wrap"><div class="lic" id="lic" hidden></div>
+<div class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-t="overview" aria-selected="true">Overview</button>
+  <button role="tab" data-t="members" aria-selected="false">Members</button>
+  <button role="tab" data-t="reminders" aria-selected="false">Reminders</button>
+  <button role="tab" data-t="settings" aria-selected="false">Settings</button>
+</div>
+
+<section id="p-overview">
+  <div class="brief" id="brief"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="grid2">
+    <div class="card"><h2>Plans and fees</h2><div class="scroll"><table id="plans"></table></div></div>
+    <div class="card"><h2>Members by joining month</h2><div id="months"></div></div>
+  </div>
+<h2 class="sh">Time sessions</h2><div class="sgrid" id="sgrid"></div>
+</section>
+
+<section id="p-members" hidden>
+  <div class="card">
+    <h2>Add a member</h2>
+    <div class="form">
+      <div><label for="fn">Name</label><input id="fn" placeholder="Full name"></div>
+      <div><label for="fp">Phone</label><input id="fp" inputmode="numeric" maxlength="10" placeholder="10 digits"></div>
+      <div><label for="fsn">Time session</label><select id="fsn"></select></div>
+      <div><label for="fl">Plan</label><select id="fl"></select></div>
+      <div><label for="fs">Start date</label><input id="fs" type="date"></div>
+      <div><label for="fd">First fee</label><select id="fd"><option value="paid">Paid</option><option value="unpaid">Not paid yet</option></select></div>
+      <button class="btn pri" id="add" type="button">Add member</button>
+    </div>
+    <div class="field" style="margin-top:4px"><label for="fnote">Note (optional)</label><input id="fnote" placeholder="e.g. Rented: Atomic Habits, locker 12, anything you want to remember"></div>
+    <div id="err" style="color:var(--bad);font-size:14px;margin-top:8px;min-height:20px"></div>
+    <p class="note" id="addLock" hidden>This app isn't activated yet, so new members can't be added or saved. Go to Settings &gt; Activation once it's activated to start adding members.</p>
+  </div>
+  <div class="card">
+    <h2>All members</h2>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search by name or phone" aria-label="Search members">
+      <select id="sf" aria-label="Filter by session" style="width:auto"></select>
+      <div class="seg" id="flt"><button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="active" aria-pressed="false">Active</button><button type="button" data-v="pending" aria-pressed="false">Pending fees</button></div>
+    </div>
+    <div class="scroll"><table id="tbl"></table></div>
+  </div>
+<div class="card" id="binCard" hidden><h2>Recently removed</h2><p class="note">Removed members stay here for 7 days. Bring them back with one tap.</p><div class="scroll"><table id="bin"></table></div><div class="acts" style="margin-top:10px"><button class="btn pri" id="binAll" type="button">Bring back all</button></div></div>
+</section>
+
+<section id="p-reminders" hidden>
+  <div class="card">
+    <h2>Reminder message</h2>
+    <label for="tpl">Write your message. Placeholders fill in automatically: {name} {amount} {plan} {when} {pay} {gym}</label>
+    <label for="remLang">Reminder language</label><select id="remLang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select><textarea id="tpl"></textarea>
+    <h3>Preview</h3>
+    <div class="preview" id="prev"></div>
+  </div>
+  <div class="card"><h2>Fees overdue</h2><div class="scroll"><table id="rOver"></table></div></div>
+  <div class="card"><h2>Expiring in the next 7 days</h2><div class="scroll"><table id="rSoon"></table></div>
+    <p class="note">Tap WhatsApp to open the message ready to send. The date is saved so you can see who you already reminded.</p></div>
+</section>
+
+<section id="p-settings" hidden>
+  <div class="card" id="instCard" hidden><h2>Install as an app</h2><p class="note" id="instTx"></p><div class="acts"><button class="btn pri" id="instBtn" type="button" hidden>Install app</button></div></div>
+  <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="lps one" id="actPlan" hidden></div><div id="actForm"><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" id="actChg" type="button" hidden>Use another mobile number</button></div><h3 id="lpH">Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p></div>
+  <div class="card">
+    <h2>Your gym</h2>
+    <div class="f2">
+      <div><label for="sName">Gym name</label><input id="sName" maxlength="40"></div>
+      <div><label for="sTag">Tagline</label><input id="sTag" maxlength="60"></div>
+      <div><label for="sLogo">Logo (an emoji or 1 to 2 letters)</label><input id="sLogo" maxlength="2"></div>
+      <div><label for="sUpi">UPI ID for payments (optional)</label><input id="sUpi" placeholder="yourgym@upi"></div>
+    </div>
+    <h3>Brand color</h3>
+    <div class="sw" id="sw"></div>
+  </div>
+  <div class="card"><h2>Membership plans and fees</h2><p class="note">Add any membership option, for example "Student 3 months" or "Couple annual". Choose Days or Months, set how long it lasts and its fee in ₹. Use a day plan for one-day visitors, for example a customer who rents a book or uses the gym for a day.</p><div id="planList"></div><div class="acts"><button class="btn pri" id="addPlan" type="button">Add plan</button></div></div>
+  <div class="card"><h2>Auto-refresh</h2><p class="note">Keeps the dashboard up to date while the app stays open: member statuses change at midnight, the screen refreshes when you come back to the app, and changes made in another window appear here too.</p><div class="f2"><div><label for="rfs">Refresh every</label><select id="rfs"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div></div></div>
+  <div class="card"><h2>Time sessions</h2><p class="note">Add as many batches as you need (up to 12), for example "Morning (6-9 AM)". You pick one for each member when you add them.</p><div id="sessList"></div><div class="acts"><button class="btn pri" id="addSess" type="button">Add session</button></div></div>
+  <div class="card" id="shCard"><h2>Google Sheets backup</h2><p class="note" id="cloudStatus" role="status">Activate your gym to connect cloud backup.</p><label for="cloudUrl">This customer’s Google Sheets connection</label><input id="cloudUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"><p class="note" style="margin:4px 0 10px">Paste the deployed Apps Script link for this customer’s own Google Sheet. This connection is saved separately for each customer.</p><label for="cloudCode">Private recovery code</label><input id="cloudCode" type="password" autocomplete="off"><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudGen">Create a new code</button><button class="btn" type="button" id="cloudShow">Show code</button></div><p class="note" id="cloudGenNote" hidden></p><button class="btn" type="button" id="cloudConnect">Connect or restore</button></div>
+  <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
+  <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. Use Online backup above to also keep your members safe online.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
+</section>
+</main>
+<div class="foot">Works on phone and desktop · Your data is saved on this device</div>
+<div class="pp" id="pp" hidden></div>
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="memberEditor" aria-labelledby="editTitle"><form id="editForm"><h2 id="editTitle">Edit member</h2><label for="editName">Name</label><input id="editName" required maxlength="80"><label for="editPhone">Phone number</label><input id="editPhone" required inputmode="tel" pattern="[0-9]{10}" maxlength="10"><label for="editPlan">Membership plan</label><select id="editPlan"></select><label for="editSession">Session</label><select id="editSession"></select><div class="f2"><div><label for="editStart">Joined</label><input type="date" id="editStart" required></div><div><label for="editUntil">Paid until</label><input type="date" id="editUntil" required></div></div><p class="note">Changing the plan keeps the paid-until date. Adjust it above if you agreed a new date.</p><label for="editNote">Note</label><textarea id="editNote" maxlength="1000"></textarea><div class="acts"><button class="btn pri" type="submit">Save changes</button><button class="btn" id="editCancel" type="button">Cancel</button></div></form></dialog>
+<script src="backup-config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const PM=Object.create(null),PN=Object.create(null),PU=Object.create(null);
+const defPlans=()=>[{id:"monthly",name:"Monthly",months:1,unit:"m",fee:1000},{id:"quarterly",name:"Quarterly",months:3,unit:"m",fee:2700},{id:"annual",name:"Annual",months:12,unit:"m",fee:9000}];
+const SK=["s1","s2","s3"];
+const INBOX_RE=/^https:\/\/script\.google\.com\/(?:a\/macros\/[A-Za-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/;
+const KEY="gymdesk-v2",COLORS=["#ff5a1f","#0fa58d","#2f6bff","#d81b72","#7c4dff","#e3a008"];
+const DEF_TPL="Hello {name}, this is a reminder from {gym}. Your {plan} membership fee of {amount} {when}. Please pay at {pay}. Thank you!";
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const T=()=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()))};
+const addM=(s,n)=>{const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const fd=s=>parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const hm=()=>new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const defCfg=()=>({gym:"IronDesk Fitness",tag:"Daily members and fees",logo:"🏋️",upi:"",color:COLORS[0],tpl:DEF_TPL,refresh:"30",plans:defPlans(),sess:{s1:"Morning (6-9 AM)",s2:"Afternoon (12-3 PM)",s3:"Evening (5-9 PM)"},fees:{monthly:1000,quarterly:2700,annual:9000}});
+let cfg=defCfg(),members=[],flt="all",q="",tab="overview",tt,delArm=null,delT,mSel="",sf="all",removed=[],locked=false;
+function trash(l){const t=new Date().toISOString();removed=[...l.map(m=>Object.assign({},m,{removedAt:t})),...removed].filter(x=>Date.now()-new Date(x.removedAt)<7*864e5).slice(0,300)}
+const SKs=()=>Object.keys(cfg.sess||{});
+/* Data from backup files or the cloud is never trusted: it is rebuilt field by field so it cannot inject HTML or break the app. */
+const ISO_D=/^\d{4}-\d{2}-\d{2}$/,HEX_C=/^#[0-9a-fA-F]{6}$/,sid=v=>String(v==null?"":v).replace(/[^A-Za-z0-9_-]/g,"").slice(0,24);
+const strv=(v,n)=>(typeof v==="string"||typeof v==="number")?String(v).slice(0,n):"";
+function cleanPlans(a){const seen=Object.create(null),out=[];(Array.isArray(a)?a:[]).forEach(p=>{if(!p||typeof p!=="object")return;const id=sid(p.id);if(!id||seen[id])return;seen[id]=1;const unit=p.unit==="d"?"d":"m",f=Number(p.fee);out.push({id,name:strv(p.name,60)||id,months:Math.max(1,Math.min(unit==="d"?365:60,parseInt(p.months)||1)),unit,fee:Number.isFinite(f)?Math.max(0,f):0})});return out.slice(0,12)}
+const mergeCfg=rc=>{rc=(rc&&typeof rc==="object"&&!Array.isArray(rc))?rc:{};const c=defCfg(),s=(k,n)=>typeof rc[k]==="string"?rc[k].slice(0,n):c[k];
+  c.gym=s("gym",80);c.tag=s("tag",120);c.logo=s("logo",8);c.upi=s("upi",80);c.tpl=s("tpl",2000);
+  if(typeof rc.color==="string"&&HEX_C.test(rc.color))c.color=rc.color;
+  if(["0","30","60","300"].includes(String(rc.refresh)))c.refresh=String(rc.refresh);
+  if(Array.isArray(rc.plans)){const p=cleanPlans(rc.plans);if(p.length)c.plans=p}
+  else if(rc.fees&&typeof rc.fees==="object")c.plans=defPlans().map(p=>Object.assign(p,{fee:Number.isFinite(Number(rc.fees[p.id]))&&rc.fees[p.id]!=null?Number(rc.fees[p.id]):p.fee}));
+  if(rc.sess&&typeof rc.sess==="object"&&!Array.isArray(rc.sess)){const o={};Object.keys(rc.sess).filter(k=>/^s\d{1,3}$/.test(k)).slice(0,12).forEach(k=>{o[k]=strv(rc.sess[k],60)});if(Object.keys(o).length)c.sess=o}
+  if(["en","hi","mr"].includes(rc.remLang))c.remLang=rc.remLang;
+  if(rc.reminderTemplates&&typeof rc.reminderTemplates==="object"){const o={};["en","hi","mr"].forEach(k=>{if(typeof rc.reminderTemplates[k]==="string")o[k]=rc.reminderTemplates[k].slice(0,2000)});c.reminderTemplates=o}
+  return c};
+function cleanList(list,c,isBin){const used=new Set(),out=[];let next=Date.now();const first=(c.plans[0]&&c.plans[0].id)||"monthly";
+  (Array.isArray(list)?list:[]).forEach((m,i)=>{if(!m||typeof m!=="object")return;
+    let id=(m.id!==""&&m.id!=null&&Number.isFinite(+m.id))?+m.id:NaN;if(!Number.isFinite(id)||used.has(id)){do{id=++next}while(used.has(id))}used.add(id);
+    const paid=ISO_D.test(String(m.paidUntil))?String(m.paidUntil):"",start=ISO_D.test(String(m.start))?String(m.start):(paid||T()),x={id,name:strv(m.name,200).trim()||"Member",phone:String(m.phone==null?"":m.phone).replace(/\D/g,"").slice(-10),plan:sid(m.plan)||first,start,paidUntil:paid||addD(T(),-1),last:ISO_D.test(String(m.last))?String(m.last):"",session:/^s\d{1,3}$/.test(String(m.session))?String(m.session):""};
+    if(m.note)x.note=strv(m.note,5000);
+    if(isBin)x.removedAt=(typeof m.removedAt==="string"&&!isNaN(new Date(m.removedAt)))?m.removedAt:new Date().toISOString();
+    out.push(x)});return out}
+function syncPlans(){if(!Array.isArray(cfg.plans)||!cfg.plans.length)cfg.plans=defPlans();
+  for(const k in PM)delete PM[k];for(const k in PN)delete PN[k];for(const k in PU)delete PU[k];cfg.fees=Object.create(null);
+  cfg.plans.forEach(p=>{PU[p.id]=p.unit==="d"?"d":"m";PM[p.id]=Math.max(1,parseInt(p.months)||1);PN[p.id]=p.name||p.id;cfg.fees[p.id]=Math.max(0,Number(p.fee)||0)});
+  [...members,...removed].forEach(m=>{if(m&&m.plan&&!(m.plan in PM)){PM[m.plan]=1;PU[m.plan]="m";PN[m.plan]=m.plan;cfg.fees[m.plan]=0}})}
+const addP=(s,id)=>PU[id]==="d"?addD(s,PM[id]):addM(s,PM[id]);
+const dur=id=>PM[id]+(PU[id]==="d"?" day":" month")+(PM[id]>1?"s":"");
+const pmo=id=>PU[id]==="d"?PM[id]/30:PM[id];
+let planSig="",rpArm=null,rpT;
+function fillPlans(){const sig=JSON.stringify(cfg.plans);if(sig===planSig)return;planSig=sig;const a=$("fl"),v=a.value;a.innerHTML=cfg.plans.map(p=>`<option value="${esc(p.id)}">${esc(PN[p.id])} · ${dur(p.id)}</option>`).join("");if(v&&PM[v])a.value=v}
+function planList(){const dz=locked?" disabled":"";$("planList").innerHTML='<div class="prow phead"><span>Name</span><span>Length</span><span>Days / months</span><span>Fee (₹)</span><span></span></div>'+cfg.plans.map(p=>{const d=p.unit==="d";return `<div class="prow"><input id="pn-${p.id}" maxlength="30" value="${esc(p.name)}" aria-label="Plan name"${dz}><input id="pm-${p.id}" type="number" min="1" max="${d?365:60}" value="${esc(p.months)}" aria-label="Length"${dz}><select id="pu-${p.id}" aria-label="Days or months"${dz}><option value="m"${d?"":" selected"}>Months</option><option value="d"${d?" selected":""}>Days</option></select><input id="pf-${p.id}" type="number" min="0" value="${esc(p.fee)}" aria-label="Fee"${dz}><button class="btn sm danger${rpArm===p.id?" arm":""}" data-rp="${p.id}" type="button"${(cfg.plans.length<2||locked)?" disabled":""}>${rpArm===p.id?"Tap again":"Remove"}</button></div>`}).join("")}
+const sn=id=>id?(cfg.sess&&cfg.sess[id]?cfg.sess[id]:"Session "+id.slice(1)):"Not set";
+
+function seed(){
+  // Each row: name, phone, plan, days from today that the fee is due (negative = already overdue), cycles already paid for.
+  // The join date is derived backwards from that, so start + cycles*planMonths always lands exactly on the due date.
+  const t=T(),SM={monthly:1,quarterly:3,annual:12},
+  L=[["Rahul Patil","9823011122","monthly",-6,5],["Sneha Kulkarni","9890455521","quarterly",22,2],["Amit Jadhav","9766120034","annual",140,1],["Pooja Shinde","8806512290","monthly",4,3],["Vikram Rathod","9422178830","monthly",-14,8],["Neha Deshmukh","7507801234","quarterly",-3,1],["Sagar More","9604123377","annual",310,1],["Kiran Pawar","9922334455","monthly",12,1],["Rohit Gaikwad","8605559090","quarterly",40,2],["Anjali Joshi","9370112266","monthly",26,1],["Mahesh Chavan","9158770021","monthly",-21,9],["Priya Salunke","9545008899","annual",330,1],["Deepak Wagh","9763341100","quarterly",6,1],["Swati Bhosale","8421907766","monthly",18,1]];
+  return L.map((m,i)=>{const paidUntil=addD(t,m[3]),start=addM(paidUntil,-(m[4]*SM[m[2]]));
+    return{id:i+1,name:m[0],phone:m[1],plan:m[2],start,paidUntil,last:"",session:SK[i%3]}});
+}
+/*LIC-START*/
+const SELLER=""; /* Put your contact here, e.g. "WhatsApp +91 98XXXXXXXX". Shown to customers in demo mode. */
+let LIC={ok:false};
+/* SHA-256 in plain JS, so it also works on http pages (crypto.subtle needs https). licenses.json stores only hashed mobile numbers. */
+function sha256(str){const b=unescape(encodeURIComponent(str)),n=b.length,w=[],ror=(v,a)=>(v>>>a)|(v<<(32-a));
+  for(let i=0;i<n;i++)w[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);
+  w[n>>2]|=0x80<<(24-(n%4)*8);
+  const L=(((n+8)>>6)+1)*16;for(let i=0;i<L;i++)w[i]|=0;w[L-1]=n*8;
+  const K=[],H=[];for(let c=2,p=0;p<64;c++){let pr=true;for(let d=2;d*d<=c;d++)if(c%d===0){pr=false;break}
+    if(pr){if(p<8)H[p]=Math.floor((Math.pow(c,.5)%1)*4294967296)|0;K[p++]=Math.floor((Math.pow(c,1/3)%1)*4294967296)|0}}
+  let h=H.slice();const W=new Array(64);
+  for(let o=0;o<L;o+=16){
+    for(let i=0;i<64;i++){if(i<16)W[i]=w[o+i];else{const a=W[i-15],c=W[i-2];W[i]=(W[i-16]+(ror(a,7)^ror(a,18)^(a>>>3))+W[i-7]+(ror(c,17)^ror(c,19)^(c>>>10)))|0}}
+    let [a,b2,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){const t1=(hh+(ror(e,6)^ror(e,11)^ror(e,25))+((e&f)^(~e&g))+K[i]+W[i])|0,t2=((ror(a,2)^ror(a,13)^ror(a,22))+((a&b2)^(a&c)^(b2&c)))|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b2;b2=a;a=(t1+t2)|0}
+    h=[(h[0]+a)|0,(h[1]+b2)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+hh)|0]}
+  return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("")}
+const licKey=mob=>sha256("gymdesk:"+mob);
+function syncGet(){try{return JSON.parse(localStorage.getItem("gymdesk-sync")||"{}")}catch(e){return{}}}
+function licFor(mob){const c=(syncGet().customers||{})[licKey(mob)];return c?{on:!!c.o,exp:c.x||"",name:c.n||"",plan:c.p||""}:null}
+function devId(){let d="";try{d=localStorage.getItem("gymdesk-device")||"";if(!d){const a=new Uint8Array(12);crypto.getRandomValues(a);d=Array.from(a,x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("")+Date.now().toString(36);localStorage.setItem("gymdesk-device",d)}}catch(e){}return d||"nodevice00"}
+/* One mobile number = up to 2 devices. The inbox script remembers which devices claimed each number and refuses a 3rd without changing anything. */
+async function claimDev(mob){const ib=syncGet().inbox;if(!ib||!INBOX_RE.test(ib))return"skip";
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+    const r=await fetch(ib+(ib.includes("?")?"&":"?")+"action=claim&m="+mob+"&d="+encodeURIComponent(devId())+"&_="+Date.now(),{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:c.signal});
+    clearTimeout(t);const j=await r.json();
+    if(j.ok)return"ok";if(j.error==="used")return"used";if(j.error==="key")return"skip";return"err"}catch(e){return"err"}}
+function licFrom(d,mobile){const ex=d.exp||"";
+  if(!d.on)return{ok:false,why:"This license is switched off. Please contact the seller."};
+  if(ex&&ex<T())return{ok:false,why:"This license expired on "+fd(ex)+". Contact the seller to renew."};
+  return{ok:true,name:d.name||"",plan:d.plan||"",mobile,exp:ex}}
+async function checkLic(){let mob="";try{mob=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
+  if(!mob)return{ok:false};
+  if(!syncGet().at)return{ok:false,why:"Could not check your license. Connect to the internet and try again."};
+  const d=licFor(mob);
+  if(!d)return{ok:false,why:"This mobile number is not registered. Contact the seller."};
+  const r=licFrom(d,mob);if(!r.ok)return r;
+  let at=0;try{at=+localStorage.getItem("gymdesk-claim-at")||0}catch(e){}
+  if(Date.now()-at>30*60000){const cl=await claimDev(mob);
+    if(cl==="used")return{ok:false,why:"This mobile number is already active on the maximum number of devices allowed (2). Ask the seller to release a device."};
+    if(cl==="ok"||cl==="skip"){try{localStorage.setItem("gymdesk-claim-at",String(Date.now()))}catch(e){}}}
+  return r}
+/*LIC-END*/
+const LP_DEF=[{id:"l1",name:"1 Month",price:499,months:1},{id:"l3",name:"3 Months",price:1299,months:3},{id:"l12",name:"1 Year",price:4499,months:12},{id:"life",name:"Lifetime",price:9999,months:0}];
+function lpGet(){try{const x=JSON.parse(localStorage.getItem("gymdesk-sync")||"{}");if(Array.isArray(x.plans)&&x.plans.length)return x.plans}catch(e){}return LP_DEF}
+const lpDur=n=>!n?"Lifetime":n%12===0?(n/12)+(n===12?" year":" years"):n+(n===1?" month":" months");
+function lpUI(){const L=lpGet();$("lps").innerHTML=L.map(p=>{const mine=LIC.ok&&LIC.plan&&p.name===LIC.plan;return `<button class="lp${mine?" mine":""}" type="button" data-lp="${esc(p.id)}">${mine?'<span class="pill ok tag">Your plan</span>':""}<b>${esc(p.name)}</b><div class="pr">${rs(p.price)}</div><span class="note">${lpDur(+p.months)}</span><div class="go">${mine?"Renew this plan":"View details"}</div></button>`}).join("");$("lpn").hidden=!L.length}
+let ppCur=null;
+function ppOpen(id){const L=lpGet(),p=L.find(x=>String(x.id)===String(id))||L[0];if(!p)return;ppCur=p;
+  const pts=String(p.details||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  $("pp").innerHTML=`<div class="in"><button class="btn" id="ppBack" type="button">Back to the app</button>
+  <div class="card" style="margin-top:12px"><h2 style="font-size:26px">${esc(p.name)}</h2><div style="font:800 38px Sora,Archivo,sans-serif;color:var(--brand)">${rs(p.price)}</div><p class="note">${lpDur(+p.months)}</p>${pts.length?`<ul style="list-style:none;padding:0;margin:0">${pts.map(x=>`<li style="padding:8px 0;border-top:1px solid var(--line)">${esc(x)}</li>`).join("")}</ul>`:""}</div>
+  <div class="card"><h2>Request this plan</h2><p class="note">Enter your details and press Next. Your request opens in WhatsApp for the seller. Your plan is activated on your mobile number after the seller confirms your payment.</p>
+  <div class="f2" style="margin:12px 0"><div><label for="ppn">Your name or gym name</label><input id="ppn"></div><div><label for="ppm">Mobile number</label><input id="ppm" inputmode="numeric" maxlength="10" placeholder="10 digits"></div><div><label for="ppe">Email (optional)</label><input id="ppe" type="email" placeholder="owner@example.com"></div></div>
+  <div id="ppErr" style="color:var(--bad);font-size:14px;min-height:20px"></div><div class="acts"><button class="btn pri" id="ppSend" type="button">Next</button><button class="btn" id="ppWa" type="button" hidden>Also send on WhatsApp</button></div><p class="note" id="ppDone"></p><textarea id="ppPv" readonly hidden aria-label="Request message"></textarea></div></div>`;
+  try{if(cfg.gym&&cfg.gym!=="IronDesk Fitness")$("ppn").value=cfg.gym;$("ppm").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
+  $("pp").hidden=false;$("pp").scrollTop=0;document.body.style.overflow="hidden"}
+function ppAfter(){return"The seller will confirm your payment and activate your mobile number. Then open Settings > Activation, enter your mobile number and tap Activate."}
+let ppMsg="";
+function ppSellerNo(){let sl="";try{sl=String(syncGet().seller||"").replace(/\D/g,"")}catch(x){}return sl.length===10?"91"+sl:(sl.length>10?sl:"")}
+function ppWhats(t){const sl=ppSellerNo();
+  if(!sl){$("ppPv").value=t;$("ppPv").hidden=false;$("ppDone").textContent="The seller's number is not set yet. Copy this message and send it to the seller. "+ppAfter();return}
+  window.open("https://wa.me/"+sl+"?text="+encodeURIComponent(t),"_blank","noopener");$("ppDone").textContent="WhatsApp is open with your request. Press Send there so the seller receives it. "+ppAfter()}
+function ppClose(){$("pp").hidden=true;document.body.style.overflow=""}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("pp").hidden)ppClose()});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-lp]");if(b){ppOpen(b.dataset.lp);return}
+  if(e.target.id==="ppBack"){ppClose();return}
+  if(e.target.id==="ppWa"){ppWhats(ppMsg)}
+  if(e.target.id==="ppSend"){
+    const n=$("ppn").value.trim(),m=$("ppm").value.replace(/\D/g,""),em=$("ppe").value.trim().toLowerCase(),er=$("ppErr");
+    if(!n){er.textContent="Enter your name or gym name.";return}
+    if(m.length!==10){er.textContent="Enter a 10-digit mobile number.";return}
+    if(em&&!/^\S+@\S+\.\S+$/.test(em)){er.textContent="Enter a valid email, or leave it empty.";return}
+    er.textContent="";const p=ppCur;
+    const pay={rid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),n,m,e:em,p:p.id,pn:p.name,pr:Number(p.price)||0,t:Date.now(),dv:devId()};
+    const code=btoa(unescape(encodeURIComponent(JSON.stringify(pay))));
+    const t="Hello, I would like to request a plan.\nPlan: "+p.name+" ("+rs(p.price)+", "+lpDur(+p.months)+")\nName: "+n+"\nMobile: "+m+(em?"\nEmail: "+em:"")+"\n\nRequest code: "+code;
+    ppMsg=t;let inbox="";try{inbox=syncGet().inbox||""}catch(x){}if(!INBOX_RE.test(inbox))inbox="";
+    if(!inbox){ppWhats(t);return}
+    const bt=$("ppSend");bt.disabled=true;$("ppDone").textContent="Sending your request…";
+    fetch(inbox,{method:"POST",mode:"no-cors",credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(pay)})
+      .then(()=>{$("ppDone").textContent="Your request was sent to the seller. "+ppAfter();if(ppSellerNo())$("ppWa").hidden=false})
+      .catch(()=>{$("ppDone").textContent="Could not reach the seller online. Send your request on WhatsApp instead.";if(ppSellerNo())$("ppWa").hidden=false;else{$("ppPv").value=t;$("ppPv").hidden=false}})
+      .finally(()=>{bt.disabled=false})}
+});
+let actEdit=false;
+function licUI(){const st=$("actSt"),b=$("lic"),box=$("actPlan");try{if(!$("amob").value)$("amob").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
+  if(LIC.ok){
+    const L=lpGet(),pl=L.find(x=>x.name===LIC.plan),left=LIC.exp?diff(LIC.exp,T()):null;
+    const when=LIC.exp?"Active until "+fd(LIC.exp)+(left===0?" · expires today":" · "+left+" day"+(left===1?"":"s")+" left"):"Lifetime · no expiry";
+    box.innerHTML='<div class="lp cur"><span class="pill ok tag">Active plan</span><b>'+esc(LIC.plan||"Your plan")+'</b>'+(pl?'<div class="pr">'+rs(pl.price)+'</div><span class="note">'+lpDur(+pl.months)+'</span>':'')+'<div class="go'+(left!==null&&left<=7?' warn':'')+'">'+esc(when)+'</div></div>';
+    box.hidden=false;st.textContent="Active"+(LIC.name?" for "+LIC.name:"")+". Your current plan and expiry date are shown below.";lpUI();
+    $("actForm").hidden=!actEdit;$("actChg").hidden=actEdit;$("lpH").textContent="Renew or change plan";b.hidden=true}
+  else{lpUI();box.hidden=true;$("actForm").hidden=false;$("actChg").hidden=true;$("lpH").textContent="Plans and prices";
+    st.textContent="Demo mode: you can try everything, but nothing is saved. Enter your registered mobile number to unlock saving."+(SELLER?" To register: "+SELLER+".":"")+(LIC.why?" "+LIC.why:"");
+    b.hidden=false;b.innerHTML="<span><b>Demo mode</b> · changes are not saved.</span><button class=\"btn sm pri\" id=\"goAct\" type=\"button\">Activate</button>"}}
+document.addEventListener("click",e=>{if(e.target.id==="actChg"){actEdit=true;licUI();$("amob").focus()}});
+document.addEventListener("click",e=>{if(e.target.id==="goAct")showTab("settings")});
+$("act").onclick=async()=>{const mob=$("amob").value.replace(/\D/g,"");if(mob.length!==10){toast("Enter your 10-digit registered mobile number.");return}
+  const ok=await syncLic();if(!ok&&!syncGet().at){toast("Could not check right now. Check your internet and try again.");return}
+  const d=licFor(mob);
+  if(!d){toast("This mobile number is not registered. Contact the seller.");return}
+  const r=licFrom(d,mob);if(!r.ok){toast(r.why);return}
+  const cl=await claimDev(mob);
+  if(cl==="used"){toast("This mobile number is already active on the maximum number of devices allowed (2). Ask the seller to release a device.");return}
+  if(cl==="err"){toast("Could not verify this device right now. Check your internet and try again.");return}
+  try{localStorage.setItem("gymdesk-mobile",mob);localStorage.setItem("gymdesk-claim-at",String(Date.now()))}catch(e){toast("Could not store this on the device.");return}
+  LIC=r;actEdit=false;load();fillSettings();queueCloud();licUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
+function abDownload(){const real=m=>m&&m.id>1000;
+  const data=JSON.stringify({app:"gymdesk",v:4,saved:new Date().toISOString(),members:members.filter(real),cfg,removed:removed.filter(real)},null,1);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="gym-backup-"+T()+".json";document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);try{localStorage.setItem("gymdesk-lastbk",T())}catch(e){}toast("Backup file saved. Look in your Downloads.")}
+$("abSave").onclick=abDownload;
+let lastDay=T(),rfT=null;
+function refreshNow(force){const a=document.activeElement,busy=!!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)),dc=T()!==lastDay;
+  if(busy&&!dc&&!force)return;
+  if(dc){const fs=$("fs");if(fs&&fs.value===lastDay)fs.value=T();lastDay=T()}
+  render()}
+function startRefresh(){clearInterval(rfT);const n=parseInt(cfg.refresh==null?"30":cfg.refresh);rfT=n>0?setInterval(()=>{refreshNow(false);relic(false)},n*1000):null}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&parseInt(cfg.refresh==null?"30":cfg.refresh)>0)refreshNow(true)});
+window.addEventListener("storage",e=>{if(LIC.ok&&e.key===recordKey()){load();const a=document.activeElement;if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))fillSettings();render()}});
+let lastSync=0;
+async function syncLic(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);
+    const r=await fetch("licenses.json?t="+Date.now(),{cache:"no-store",signal:c.signal});
+    clearTimeout(t);if(!r.ok)return false;const j=await r.json();
+    localStorage.setItem("gymdesk-sync",JSON.stringify({at:Date.now(),customers:(j.customers&&typeof j.customers==="object")?j.customers:{},plans:Array.isArray(j.plans)?j.plans:null,seller:String(j.seller||""),inbox:INBOX_RE.test(String(j.inbox||""))?String(j.inbox):""}));return true}catch(e){return false}}
+const plansSig=()=>{const x=syncGet();return JSON.stringify([x.plans||null,x.seller||"",x.inbox||""])};
+function showBar(head,notes,go){const t=$("updTx");t.textContent="";const h=document.createElement("b");h.textContent=head;t.appendChild(h);
+  if(notes&&notes.length){const ul=document.createElement("ul");notes.forEach(n=>{const li=document.createElement("li");li.textContent=n;ul.appendChild(li)});t.appendChild(ul)}
+  $("updGo").hidden=!go;$("updBar").hidden=false}
+$("updX").onclick=()=>{$("updBar").hidden=true};
+function licNotes(o,n){const L=[];
+  if(!o.ok&&n.ok)L.push("Your license is now active"+(n.plan?": "+n.plan:"")+(n.exp?" until "+fd(n.exp):" (no expiry date)")+".");
+  else if(o.ok&&!n.ok)L.push(n.why||"Your license was switched off. Please contact the seller.");
+  else if(o.ok&&n.ok){if(o.plan!==n.plan)L.push("Your plan changed to "+(n.plan||"a new plan")+".");if(o.exp!==n.exp)L.push("Your expiry date is now "+(n.exp?fd(n.exp):"lifetime (no expiry)")+".")}
+  return L}
+async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync=Date.now();
+  const had=!!syncGet().at,before=plansSig();await syncLic();const plansChanged=had&&before!==plansSig();
+  lpUI();licUI();const n=await checkLic();const notes=[];
+  if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){notes.push(...licNotes(LIC,n));LIC=n;load();fillSettings();licUI();render()}
+  if(plansChanged)notes.push("Plans, prices or the seller's contact were updated.");
+  if(notes.length){showBar("Updated just now:",notes,false);toast(notes[0])}}
+setInterval(()=>{if(!document.hidden)relic(false)},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
+/* ===== The app updates itself when you publish a new version ===== */
+const WN="gymdesk-whatsnew";let appSig=null,updPending=false;
+async function sigNow(){try{const r=await fetch(new URL("index.html",location.href).href+"?_="+Date.now(),{method:"HEAD",cache:"no-store"});if(!r.ok)return null;
+  const s=(r.headers.get("etag")||"")+"|"+(r.headers.get("last-modified")||"")+"|"+(r.headers.get("content-length")||"");return s==="||"?null:s}catch(e){return null}}
+async function updCheck(){if(updPending||location.protocol.indexOf("http")!==0)return;const s=await sigNow();if(!s)return;if(appSig===null){appSig=s;return}if(s!==appSig)updFound()}
+const updIdle=()=>{const a=document.activeElement;return !(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))};
+function updGoNow(){try{location.reload()}catch(e){}}
+async function updFound(){updPending=true;let notes=[];
+  try{const r=await fetch("version.json?_="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();if(Array.isArray(j.notes))notes=j.notes.map(String).slice(0,8)}}catch(e){}
+  try{localStorage.setItem(WN,JSON.stringify({notes,at:Date.now()}))}catch(e){}
+  showBar("A new version of the app is ready. It will refresh by itself in a moment.",notes,true);
+  const tryGo=()=>{if(updIdle())updGoNow();else setTimeout(tryGo,5000)};setTimeout(tryGo,6000)}
+$("updGo").onclick=updGoNow;
+function whatsNew(){try{const w=JSON.parse(localStorage.getItem(WN)||"null");if(!w)return;localStorage.removeItem(WN);if(Date.now()-w.at<15*60000)showBar("The app was updated to the latest version.",w.notes||[],false)}catch(e){}}
+setInterval(()=>{if(!document.hidden)updCheck()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)updCheck()});
+/* Install as an app (own icon, no browser bar) */
+let instEv=null;
+const isApp=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+function instUI(){const c=$("instCard");if(!c)return;if(isApp()){c.hidden=true;return}
+  c.hidden=false;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),b=$("instBtn"),tx=$("instTx");
+  if(instEv){b.hidden=false;tx.textContent="Install this on your phone so it opens like a normal app, with its own icon and no browser bar."}
+  else if(ios){b.hidden=true;tx.textContent="On iPhone, open this page in Safari (not Chrome), tap the Share button, then Add to Home Screen."}
+  else{b.hidden=true;tx.textContent="To use this as an app, open the browser menu (three dots) and tap Install app. If you only see Add to Home screen, reload this page once and check again. Then open it from the new icon on your home screen."}}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;instUI()});
+window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installed. Open it from your home screen.")});
+document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
+async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
+  if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{})}
+function load(){members=seed();removed=[];cfg=defCfg();if(!LIC.ok)return;try{const r=JSON.parse(localStorage.getItem(recordKey())||"null");if(r&&Array.isArray(r.members)){const c=mergeCfg(r.cfg),mm=cleanList(r.members,c),rr=cleanList(r.removed,c,true);cfg=c;members=mm;removed=rr;return}}catch(e){}members=seed()}
+function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.")}}
+function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
+function st(m){const d=diff(m.paidUntil,T());
+  if(d<0)return{k:"pending",d,label:"Pending · "+(-d)+"d overdue",cls:"bad"};
+  if(d<=7)return{k:"active",d,label:"Active · ends in "+d+"d",cls:"warn"};
+  return{k:"active",d,label:"Active",cls:"ok"}}
+function msg(m){const d=diff(m.paidUntil,T()),pay=(cfg.remLang==="hi"?"रिसेप्शन पर":cfg.remLang==="mr"?"रिसेप्शनवर":"the front desk")+(cfg.upi?" or UPI ("+cfg.upi+")":"");
+  const lang=cfg.remLang||"en";
+  const when=lang==="hi"?(d<0?"की अंतिम तिथि थी ":"की अंतिम तिथि है ")+fd(m.paidUntil):lang==="mr"?(d<0?"ची अंतिम तारीख होती ":"ची अंतिम तारीख आहे ")+fd(m.paidUntil):(d<0?"was due on ":"is due on ")+fd(m.paidUntil);
+  return cfg.tpl.replace(/\{name\}/g,m.name.split(" ")[0]).replace(/\{gym\}/g,cfg.gym).replace(/\{amount\}/g,rs(cfg.fees[m.plan])).replace(/\{plan\}/g,PN[m.plan].toLowerCase()).replace(/\{when\}/g,when).replace(/\{pay\}/g,pay)}
+const waL=m=>"https://wa.me/91"+m.phone+"?text="+encodeURIComponent(msg(m));
+
+function applyTheme(){
+  const c=cfg.color,r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+  const lum=(0.299*r+0.587*g+0.114*b)/255;
+  const root=document.documentElement;root.style.setProperty("--brand",c);root.style.setProperty("--brand-ink",lum>0.6?"#141824":"#ffffff");
+  $("gname").textContent=cfg.gym||"Your gym";$("gtag").textContent=cfg.tag;$("logo").textContent=cfg.logo||"🏋️";
+  document.title=(cfg.gym||"Gym")+" · dashboard";
+}
+function rowsReminder(list){
+  if(!list.length)return `<tr><td class="note">Nobody here today.</td></tr>`;
+  return `<tr><th>Member</th><th>Amount</th><th>Status</th><th>Last reminded</th><th></th></tr>`+list.map(m=>{const s=st(m);
+    return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${rs(cfg.fees[m.plan])}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td>${m.last?fd(m.last):"Not yet"}</td><td><div class="acts"><a class="btn sm pri" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">WhatsApp</a></div></td></tr>`}).join("")}
+const inEd=id=>{const a=document.activeElement,e=$(id);return !!(a&&e&&e.contains(a))};
+function render(){
+  syncPlans();applyTheme();fillPlans();fillSess();
+  locked=!LIC.ok;
+  ["fn","fp","fsn","fl","fs","fd","fnote","add","addPlan","addSess","fresh","reset","rf","sName","sTag","sLogo","sUpi","tpl","remLang","rfs"].forEach(id=>{const el=$(id);if(el)el.disabled=locked});
+  $("addLock").hidden=!locked;
+  if(!inEd("planList"))planList();if(!inEd("sessList"))sessList();drawSw();
+  const t=T(),pend=members.filter(m=>st(m).k==="pending"),soonL=members.filter(m=>{const d=diff(m.paidUntil,t);return d>=0&&d<=7});
+  const due=pend.reduce((a,m)=>a+cfg.fees[m.plan],0);
+  $("today").textContent=parse(t).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · Updated "+hm();
+  $("brief").textContent=pend.length?`${pend.length} member${pend.length>1?"s":""} have ${rs(due)} due. ${soonL.length} more expire within 7 days.`:`No pending fees today. ${soonL.length} expire within 7 days.`;
+  $("tiles").innerHTML=[["Total members",members.length,"good"],["Active",members.length-pend.length,"good"],["Pending fees",pend.length,"bad"],["Amount due",rs(due),"bad"]].map((x,i)=>`<div class="tile ${x[2]}"><div class="ic">${["👥","✅","⏳","💰"][i]}</div><div class="n">${x[1]}</div><div class="l">${x[0]}</div></div>`).join("");
+  const mrr=members.reduce((a,m)=>a+cfg.fees[m.plan]/pmo(m.plan),0);
+  let rows="<tr><th>Plan</th><th>Fee</th><th>Members</th><th>Per cycle</th></tr>";
+  for(const p in PM){const c=members.filter(m=>m.plan===p).length;rows+=`<tr><td>${esc(PN[p])}<br><span class="note">${dur(p)}</span></td><td>${rs(cfg.fees[p])}</td><td>${c}</td><td>${rs(c*cfg.fees[p])}</td></tr>`}
+  rows+=`<tr><td colspan="3"><b>Average monthly income</b></td><td><b>${rs(Math.round(mrr))}</b></td></tr>`;
+  $("plans").innerHTML=rows;
+  $("sgrid").innerHTML=[...SKs(),"none"].map(k=>{const L=members.filter(m=>(m.session||"none")===k);if(k==="none"&&!L.length)return"";
+    const pn=L.filter(m=>st(m).k==="pending"),dueS=pn.reduce((a,m)=>a+cfg.fees[m.plan],0);
+    return `<div class="card sbox"><div class="shead"><h3>${esc(sn(k==="none"?"":k))}</h3><span class="scount">${L.length}</span></div><div class="sstats"><span class="pill ok">${L.length-pn.length} active</span><span class="pill ${pn.length?"bad":"ok"}">${pn.length} pending${pn.length?" · "+rs(dueS):""}</span></div><div class="chips">${L.length?L.map(m=>`<span class="chip${st(m).k==="pending"?" cb":""}">${esc(m.name.split(" ")[0])}</span>`).join(""):'<span class="note">No members yet</span>'}</div><button class="btn sm" data-sv="${k}" type="button">View members</button></div>`}).join("");
+  renderMonths();
+  const qq=q.toLowerCase(),list=members.filter(m=>(flt==="all"||st(m).k===flt)&&(sf==="all"||(m.session||"none")===sf)&&(!qq||m.name.toLowerCase().includes(qq)||m.phone.includes(qq))).sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil));
+  $("tbl").innerHTML=list.length?`<tr><th>Name</th><th>Phone</th><th>Session</th><th>Plan</th><th>Joined</th><th>Paid until</th><th>Status</th><th>Note</th><th></th></tr>`+list.map(m=>{const s=st(m),dz=locked?" disabled":"";
+    return `<tr><td><b>${esc(m.name)}</b></td><td><a href="tel:+91${m.phone}" style="color:inherit">${m.phone}</a></td><td>${esc(sn(m.session))}</td><td>${esc(PN[m.plan])}<br><span class="note">${rs(cfg.fees[m.plan])}</span></td><td>${fd(m.start)}</td><td>${fd(m.paidUntil)}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td><input class="noteinp" data-note="${m.id}" value="${esc(m.note||'')}" placeholder="e.g. book lent" aria-label="Note for ${esc(m.name)}"${dz}></td><td><div class="acts"><button class="btn sm" type="button" data-edit="${m.id}"${dz}>Edit</button>${s.cls!=="ok"?`<button class="btn sm pri" data-pay="${m.id}" type="button"${dz}>Mark paid</button>`:""}${(s.k==="pending"||s.cls==="warn")?`<a class="btn sm" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">Remind</a>`:""}<button class="btn sm danger${delArm==m.id?" arm":""}" data-del="${m.id}" type="button"${dz}>${delArm==m.id?"Tap again to remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td class="note">No members match.</td></tr>`;
+  $("rOver").innerHTML=rowsReminder(pend.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
+  $("rSoon").innerHTML=rowsReminder(soonL.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
+  removed=removed.filter(x=>Date.now()-new Date(x.removedAt)<7*864e5);
+  $("binCard").hidden=!removed.length;
+  if(removed.length)$("bin").innerHTML="<tr><th>Name</th><th>Phone</th><th>Removed</th><th></th></tr>"+removed.map((m,i)=>`<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.phone)}</td><td>${new Date(m.removedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short"})}</td><td><button class="btn sm pri" data-bb="${i}" type="button"${locked?" disabled":""}>Bring back</button></td></tr>`).join("");
+  $("binAll").disabled=locked;
+  const sample=pend[0]||soonL[0]||members[0];$("prev").textContent=sample?msg(sample):"Add a member to preview your message.";
+}
+function renderMonths(){
+  const ym=s=>s.slice(0,7),cur=ym(T()),counts={};
+  members.forEach(m=>{const k=ym(m.start);counts[k]=(counts[k]||0)+1});
+  const ks=[cur,...Object.keys(counts)].sort(),[y0,m0]=ks[0].split("-").map(Number),[y1,m1]=ks[ks.length-1].split("-").map(Number);
+  let y=y0,mo=m0;const list=[];
+  while(y<y1||(y===y1&&mo<=m1)){list.push(y+"-"+String(mo).padStart(2,"0"));mo++;if(mo>12){mo=1;y++}}
+  list.reverse();
+  if(!mSel||!list.includes(mSel))mSel=cur;
+  const lab=k=>{const[a,b]=k.split("-").map(Number);return new Date(a,b-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"})};
+  const sel=members.filter(m=>ym(m.start)===mSel).sort((a,b)=>a.start.localeCompare(b.start));
+  const prior=$("monthMembers"),expanded=prior&&prior.dataset.month===mSel&&prior.open;
+  $("months").innerHTML=`<label for="mSel">Choose a month</label><select id="mSel">${list.map(k=>`<option value="${k}"${k===mSel?" selected":""}>${lab(k)} (${counts[k]||0})</option>`).join("")}</select>`
+   +`<p class="note" style="margin:10px 0 6px"><b>${sel.length}</b> member${sel.length===1?"":"s"} joined in ${lab(mSel)}</p>`
+   +(sel.length?`<details id="monthMembers" data-month="${mSel}"${expanded?" open":""}><summary><span>View members · ${sel.length}</span><span class="month-chevron" aria-hidden="true">⌄</span></summary><div class="scroll"><table><tr><th>Name</th><th>Plan</th><th>Joined</th><th>Status</th></tr>${sel.map(m=>{const s=st(m);return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${esc(PN[m.plan])}</td><td>${fd(m.start)}</td><td><span class="pill ${s.cls}">${s.label}</span><br><button class="btn sm" type="button" data-month-view="${m.id}">View member</button></td></tr>`}).join("")}</table></div></details>`:`<p class="note">Nobody joined this month.</p>`);
+}
+let rsArm=null,rsT;
+function sessList(){const ks=SKs(),dz=locked?" disabled":"";$("sessList").innerHTML=ks.map(k=>`<div class="srow"><input id="sn-${k}" maxlength="30" value="${esc(cfg.sess[k]||"")}" aria-label="Session name"${dz}><button class="btn sm danger${rsArm===k?" arm":""}" data-rs="${k}" type="button"${(ks.length<2||locked)?" disabled":""}>${rsArm===k?"Tap again to remove":"Remove"}</button></div>`).join("")}
+$("addPlan").onclick=()=>{if(cfg.plans.length>=12){toast("You can have up to 12 plans.");return}
+  const n=Math.max(0,...cfg.plans.map(p=>parseInt(String(p.id).replace(/\D/g,""))||0))+1;
+  cfg.plans=[...cfg.plans,{id:"p"+n,name:"New plan",months:1,unit:"m",fee:0}];save();syncPlans();planList();render();const el=$("pn-p"+n);if(el){el.focus();el.select()}};
+$("addSess").onclick=()=>{const ks=SKs();if(ks.length>=12){toast("You can have up to 12 sessions.");return}
+  const n=Math.max(0,...ks.map(k=>parseInt(k.slice(1))||0))+1;cfg.sess=Object.assign({},cfg.sess);cfg.sess["s"+n]="New session";save();sessList();render();
+  const el=$("sn-s"+n);if(el){el.focus();el.select()}};
+let sessSig="";
+function fillSess(){const sig=JSON.stringify(cfg.sess);if(sig===sessSig)return;sessSig=sig;
+  const o=SKs().map(k=>`<option value="${k}">${esc(sn(k))}</option>`).join("");
+  const a=$("fsn"),v=a.value;a.innerHTML=o;if(v)a.value=v;
+  const f=$("sf"),w=f.value||"all";f.innerHTML='<option value="all">All sessions</option>'+o+'<option value="none">Not set</option>';f.value=w}
+function showTab(t){tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings"].forEach(n=>$("p-"+n).hidden=n!==t)}
+function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;$("remLang").value=cfg.remLang||"en";planList();drawSw();fillCloudUrl()}
+function drawSw(){const dz=locked?" disabled":"";$("sw").innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${cfg.color===c}"${dz}></button>`).join("")+`<input type="color" id="cc" value="${cfg.color}" aria-label="Custom color"${dz}>`}
+document.addEventListener("click",e=>{
+  const tb=e.target.closest("#tabs button");if(tb)showTab(tb.dataset.t);
+  const p=e.target.closest("[data-pay]");
+  if(p){const m=members.find(x=>x.id==p.dataset.pay),t=T();if(!m)return;m.paidUntil=addP(m.paidUntil>=t?m.paidUntil:t,m.plan);save();render();toast(m.name+" paid "+rs(cfg.fees[m.plan])+". Active until "+fd(m.paidUntil)+".")}
+  const r=e.target.closest("[data-rem]");
+  if(r){const m=members.find(x=>x.id==r.dataset.rem);if(!m)return;m.last=T();save();setTimeout(render,300);toast("Reminder opened for "+m.name+".")}
+  const f=e.target.closest("#flt button");
+  if(f){document.querySelectorAll("#flt button").forEach(b=>b.setAttribute("aria-pressed",b===f));flt=f.dataset.v;render()}
+  const bb=e.target.closest("[data-bb]");
+  if(bb){const m=removed.splice(+bb.dataset.bb,1)[0];if(m){delete m.removedAt;members.push(m);save();render();toast(m.name+" is back.")}}
+  if(e.target.id==="binAll"){const n=removed.length;removed.forEach(m=>{delete m.removedAt;members.push(m)});removed=[];save();render();toast(n+" member"+(n>1?"s":"")+" brought back.")}
+  const mv=e.target.closest("[data-month-view]");if(mv){q=members.find(m=>String(m.id)===mv.dataset.monthView)?.name||"";flt="all";sf="all";showTab("members");render();$("q").value=q;$("q").focus();return}
+  const sv=e.target.closest("[data-sv]");
+  if(sv){sf=sv.dataset.sv;$("sf").value=sf;showTab("members");render()}
+  const rpb=e.target.closest("[data-rp]");
+  if(rpb&&!rpb.disabled){const k=rpb.dataset.rp;clearTimeout(rpT);
+    if(rpArm===k){const cnt=[...members,...removed].filter(m=>m.plan===k).length;rpArm=null;
+      if(cnt){planList();toast(cnt+" member"+(cnt>1?"s use":" uses")+" this plan, so it can’t be removed. Rename it instead.")}
+      else{cfg.plans=cfg.plans.filter(p=>p.id!==k);save();syncPlans();planList();render();toast("Plan removed.")}}
+    else{rpArm=k;rpT=setTimeout(()=>{rpArm=null;planList()},3000);planList()}}
+  const rsb=e.target.closest("[data-rs]");
+  if(rsb&&!rsb.disabled){const k=rsb.dataset.rs;clearTimeout(rsT);
+    if(rsArm===k){const cnt=members.filter(m=>m.session===k).length;members.forEach(m=>{if(m.session===k)m.session=""});const o=Object.assign({},cfg.sess);delete o[k];cfg.sess=o;rsArm=null;if(sf===k)sf="all";save();sessList();render();$("sf").value=sf;toast("Session removed."+(cnt?" "+cnt+" member"+(cnt>1?"s are":" is")+" now Not set.":""))}
+    else{rsArm=k;rsT=setTimeout(()=>{rsArm=null;sessList()},3000);sessList()}}
+  const d=e.target.closest("[data-del]");
+  if(d){const id=d.dataset.del;clearTimeout(delT);
+    if(delArm==id){const m=members.find(x=>x.id==id);if(!m){delArm=null;render();return}trash([m]);members=members.filter(x=>x.id!=id);delArm=null;save();render();toast(m.name+" removed. You can bring them back under Recently removed.")}
+    else{delArm=id;delT=setTimeout(()=>{delArm=null;render()},3000);render()}}
+  const c=e.target.closest("#sw [data-c]");
+  if(c){cfg.color=c.dataset.c;save();render();drawSw()}
+});
+document.addEventListener("input",e=>{
+  const id=e.target.id;
+  if(id==="rfs"){cfg.refresh=e.target.value;save();startRefresh();toast(cfg.refresh==="0"?"Auto-refresh is off.":"Auto-refresh is on.");return}
+  if(id==="sf"){sf=e.target.value;render();return}
+  if(e.target.classList&&e.target.classList.contains("noteinp")){const m=members.find(x=>x.id==e.target.dataset.note);if(m){m.note=e.target.value;save()}return}
+  if(id.startsWith("sn-")){cfg.sess=Object.assign({},cfg.sess);cfg.sess[id.slice(3)]=e.target.value;save();render();return}
+  if(id==="mSel"){mSel=e.target.value;renderMonths();return}
+  if(id==="q"){q=e.target.value.trim();render();return}
+  if(id==="cc"){cfg.color=e.target.value;save();applyTheme();return}
+  const map={sName:"gym",sTag:"tag",sLogo:"logo",sUpi:"upi",tpl:"tpl"};
+  if(map[id]){cfg[map[id]]=e.target.value;save();if(id==="tpl"||id==="sUpi"||id==="sName")render();else applyTheme()}
+  const pmx=id.match(/^(pn|pm|pf|pu)-(.+)$/);
+  if(pmx){const pl=cfg.plans.find(x=>x.id===pmx[2]);if(pl){const v=e.target.value;if(pmx[1]==="pn")pl.name=v;else if(pmx[1]==="pu"){pl.unit=v==="d"?"d":"m";pl.months=Math.max(1,Math.min(pl.unit==="d"?365:60,parseInt(pl.months)||1))}else if(pmx[1]==="pm")pl.months=Math.max(1,Math.min(pl.unit==="d"?365:60,parseInt(v)||1));else pl.fee=Math.max(0,parseFloat(v)||0);save();render()}return}
+});
+$("add").onclick=()=>{
+  const name=$("fn").value.trim(),ph=$("fp").value.replace(/\D/g,""),plan=$("fl").value,start=$("fs").value||T();
+  if(!name){$("err").textContent="Enter the member’s name.";return}
+  if(ph.length!==10){$("err").textContent="Enter a 10-digit phone number.";return}
+  const same=x=>x&&x.phone===ph,dupM=members.find(same),dupR=removed.find(same);
+  if(dupM&&String(dupM.name).trim().toLowerCase()===name.toLowerCase()){$("err").textContent=name+" is already a member with this phone number. Find them in the list instead of adding again.";return}
+  if(dupR&&String(dupR.name).trim().toLowerCase()===name.toLowerCase()){$("err").textContent=name+" was removed earlier. Open Recently removed and tap Bring back.";return}
+  if((dupM||dupR)&&!confirm("This phone number already belongs to "+(dupM||dupR).name+(dupM?"":" (removed)")+". Add "+name+" anyway?"))return;
+  $("err").textContent="";
+  members.push({id:Date.now(),name,phone:ph,plan,start,paidUntil:$("fd").value==="paid"?addP(start,plan):addD(start,-1),last:"",session:$("fsn").value,note:$("fnote").value.trim()});
+  save();$("fn").value="";$("fp").value="";$("fnote").value="";render();toast(name+" added.")
+};
+$("reset").onclick=function(){const b=this,lab="Restore demo data";if(b.dataset.a){delete b.dataset.a;b.textContent=lab;members=seed();removed=[];cfg=defCfg();save();fillSettings();render();toast("Demo data restored.")}else{b.dataset.a=1;b.textContent="Tap again: this replaces all your members with demo data";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3500)}};
+$("rf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const r=JSON.parse(await f.text());if(!r||!Array.isArray(r.members))throw 0;
+    const vf=m=>m&&m.name&&m.phone&&m.plan&&m.start&&m.paidUntil,ok=r.members.filter(vf),rem=(Array.isArray(r.removed)?r.removed:[]).filter(vf);if(!ok.length&&!rem.length){toast("This backup file has no members, so nothing was changed.");e.target.value="";return}if(!confirm("Replace everything on this device with this backup file? Your current members will be overwritten.")){e.target.value="";return}const c=mergeCfg(r.cfg);removed=cleanList(rem,c,true);members=cleanList(ok.map((m,i)=>Object.assign({},m,{id:m.id||i+1,last:m.last||""})),c);
+    cfg=c;save();fillSettings();render();if(!members.length){showTab("members");toast("Restored. Your members are under Recently removed: tap Bring back all.")}else toast("Restored "+members.length+" members from backup.")}
+  catch(x){toast("That file isn’t a valid backup.")}
+  e.target.value=""};
+$("fresh").onclick=function(){const b=this,lab="Start fresh (remove all members)";if(b.dataset.a){trash(members.filter(m=>m.id>1000));members=[];save();render();toast("All members cleared. You can bring them back under Recently removed.");b.textContent=lab;delete b.dataset.a}else{b.dataset.a=1;b.textContent="Tap again to clear everything";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3000)}};
+$("fs").value=T();
+let cloudBusy = false, cloudTimer;
+const recordKey = () => KEY + ":" + LIC.mobile;
+function cloudStatus(message) { $("cloudStatus").textContent = message; }
+function queueCloud() {
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => cloudSync(false), 800);
+}
+async function fingerprint(raw) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
+}
+const OWN_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+function customerSetting(name){return "gymdesk:"+String(LIC.mobile||"unactivated")+":"+name}
+function ownUrl(){try{const u=localStorage.getItem(customerSetting("backup-url"))||"";return OWN_RE.test(u)?u:""}catch(e){return ""}}
+function backupUrl(){return ownUrl()||(typeof BACKUP_WEB_APP!=="undefined"?BACKUP_WEB_APP:"")}
+function fillCloudUrl(){const el=$("cloudUrl");if(el&&document.activeElement!==el)el.value=ownUrl()}
+function cloudErr(e) {
+  const m = String(e && e.message || e);
+  if (e && e.name === "AbortError") return "The backup took too long. Check the internet and try again.";
+  if (/Failed to fetch|NetworkError|Load failed|Unexpected token|JSON/i.test(m)) return "Could not reach the backup link. Check the internet, and that the script is deployed with Who has access: Anyone.";
+  return m;
+}
+async function cloudSync(connect) {
+  const r = await cloudSyncOnce(connect);
+  if (r === "conflict") await cloudSyncOnce(true, true);
+}
+async function cloudSyncOnce(connect, auto) {
+  if (cloudBusy) return;
+  if (!LIC.ok || localStorage.getItem("gymdesk-mobile") !== LIC.mobile) {
+    if (connect) cloudStatus("This device is not activated yet. In Activation above, enter the same registered mobile number you use on your phone and tap Activate. Then connect the backup. If it says the number is already active on the maximum number of devices, ask the seller to release a device first.");
+    return;
+  }
+  const mobile = LIC.mobile, key = recordKey(), stateKey = key + ":cloud";
+  const current = () => LIC.ok && LIC.mobile === mobile && localStorage.getItem("gymdesk-mobile") === mobile;
+  if (connect && !auto && $("cloudUrl")) {
+    const typed = $("cloudUrl").value.trim();
+    if (typed && !OWN_RE.test(typed)) { cloudBusy = false; return cloudStatus("That backup link is not valid. It must look like https://script.google.com/macros/s/.../exec"); }
+    if (typed && typed !== ownUrl()) {
+      cloudStatus("Checking the backup link...");
+      try { const r = await fetch(typed, {credentials:"omit", referrerPolicy:"no-referrer"}); const j = await r.json(); if (!j || j.ok !== true) throw new Error("not a backup script"); }
+      catch (e) { return cloudStatus("This link did not respond like a gym backup script. Open the link in a browser tab: it should show {\"ok\":true...}. If it shows a Google sign-in page, go to Deploy > Manage deployments and set Who has access to Anyone."); }
+    }
+    if (!current()) return;
+    if (typed !== ownUrl()) {
+      try { typed ? localStorage.setItem(customerSetting("backup-url"), typed) : localStorage.removeItem(customerSetting("backup-url")); localStorage.removeItem(stateKey); } catch (e) {}
+    }
+  }
+  const BACKUP_URL = backupUrl();
+  if (!BACKUP_URL) return cloudStatus("Cloud backup is awaiting setup by the dashboard owner.");
+  cloudBusy = true;
+  try {
+    const state = JSON.parse(localStorage.getItem(stateKey) || "{}");
+    const code = connect && !auto ? $("cloudCode").value.trim() || state.code : state.code;
+    if (!code) return cloudStatus("Enter your private recovery code to connect this gym.");
+    if (!/^[a-f0-9]{64}$/.test(code)) return cloudStatus("Check the recovery code supplied by your administrator.");
+    async function call(action, extra) {
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 25000);
+      try {
+        const response = await fetch(BACKUP_URL, {method:"POST",credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,
+          body:JSON.stringify({action,mobile,code,...extra})});
+        const reply = await response.json();
+        if (!response.ok || reply.error) throw new Error(reply.error || "Backup service unavailable.");
+        if (!reply.conflict && !Number.isSafeInteger(reply.rev)) throw new Error("Unexpected backup response.");
+        return reply;
+      } finally { clearTimeout(timer); }
+    }
+    let raw = localStorage.getItem(key);
+    let rev = state.rev;
+    if (connect || rev == null || raw == null) {
+      const remote = await call("read");
+      if (!current() || localStorage.getItem(key) !== raw) return;
+      rev = remote.rev;
+      if (rev) {
+        const d = remote.data;
+        if (!d || !Array.isArray(d.members) || !Array.isArray(d.removed) || !d.cfg) throw new Error("Invalid cloud backup.");
+        const recovered = JSON.stringify({members:d.members,cfg:d.cfg,removed:d.removed});
+        if (raw !== null && raw !== recovered && !confirm("Replace this device's dashboard with the saved cloud copy? Cancel to keep this device's data. You can export it first.")) return cloudStatus("Restore cancelled. Your local data is still here.");
+        localStorage.setItem(key,recovered);
+        localStorage.setItem(stateKey,JSON.stringify({code,rev,hash:await fingerprint(recovered)}));
+        if (current()) { load(); fillSettings(); render(); $("cloudCode").value=""; cloudStatus("Cloud backup connected. Saved dashboard restored."); }
+        return;
+      }
+      if (raw === null) return cloudStatus("No saved backup was found for this mobile number and recovery code. Check both are exactly the same as on your phone, and make sure the phone shows 'All local changes backed up'. Nothing was changed on this device.");
+    }
+    if (raw == null) raw = JSON.stringify({members,cfg,removed});
+    const hash = await fingerprint(raw);
+    if (!connect && state.rev && state.hash === hash) return cloudStatus("All local changes backed up.");
+    if (!current()) return;
+    const reply = await call("write",{rev,data:JSON.parse(raw)});
+    if (reply.conflict) { cloudStatus("Another device saved newer data. Checking the cloud copy..."); return "conflict"; }
+    if (!current()) return;
+    if (localStorage.getItem(key) == null) localStorage.setItem(key,raw);
+    localStorage.setItem(stateKey,JSON.stringify({code,rev:reply.rev,hash}));
+    $("cloudCode").value="";
+    cloudStatus("All local changes backed up.");
+    if (localStorage.getItem(key) !== raw) queueCloud();
+  } catch (error) { cloudStatus("Cloud backup pending. " + cloudErr(error)); }
+  finally { cloudBusy = false; }
+}
+$("cloudConnect").onclick = () => cloudSync(true);
+$("cloudGen").onclick = () => {
+  const a = new Uint8Array(32); crypto.getRandomValues(a);
+  const el = $("cloudCode"); el.type = "text"; el.value = [...a].map(b => b.toString(16).padStart(2,"0")).join("");
+  $("cloudShow").textContent = "Hide code";
+  const n = $("cloudGenNote"); n.hidden = false;
+  n.textContent = "Your new code is shown above. Copy it and save it with this customer's mobile number, then tap Connect or restore. Create a new code only for the first backup on your own sheet. To restore on another device, enter the same code again.";
+};
+$("cloudShow").onclick = () => { const el = $("cloudCode"); el.type = el.type === "password" ? "text" : "password"; $("cloudShow").textContent = el.type === "password" ? "Show code" : "Hide code"; };
+window.addEventListener("online",queueCloud);
+setInterval(() => { if (!document.hidden) queueCloud(); },30000);
+
+
+
+const REMINDER_TEMPLATES={en:DEF_TPL,hi:"नमस्ते {name}, यह {gym} की ओर से सदस्यता शुल्क का रिमाइंडर है। आपके {plan} प्लान के {amount} शुल्क {when}। कृपया भुगतान {pay} करें। धन्यवाद!",mr:"नमस्कार {name}, हा {gym} कडून सदस्यत्व शुल्काचा स्मरण संदेश आहे. आपल्या {plan} योजनेच्या {amount} शुल्काची देय तारीख: {when}. कृपया {pay} पैसे भरा. धन्यवाद!"};
+$("remLang").onchange=()=>{if(locked)return;const next=$("remLang").value,previous=cfg.remLang||"en";cfg.reminderTemplates=cfg.reminderTemplates||{};cfg.reminderTemplates[previous]=cfg.tpl;cfg.remLang=next;cfg.tpl=cfg.reminderTemplates[next]||REMINDER_TEMPLATES[next];$("tpl").value=cfg.tpl;save();render()};
+let editingMember=null,editingCustomer=null;
+document.addEventListener("click",e=>{const button=e.target.closest("[data-edit]");if(!button||locked)return;const m=members.find(x=>String(x.id)===button.dataset.edit);if(!m)return;editingMember=m.id;editingCustomer=LIC.mobile;$("editName").value=m.name;$("editPhone").value=m.phone;$("editPlan").innerHTML=Object.keys(PN).map(id=>'<option value="'+esc(id)+'">'+esc(PN[id])+'</option>').join('');$("editPlan").value=m.plan;$("editSession").innerHTML='<option value="">Not set</option>'+SKs().map(id=>'<option value="'+esc(id)+'">'+esc(sn(id))+'</option>').join('');$("editSession").value=m.session||"";$("editStart").value=m.start;$("editUntil").value=m.paidUntil;$("editNote").value=m.note||"";$("memberEditor").showModal()});
+$("editCancel").onclick=()=>$("memberEditor").close();
+$("editForm").onsubmit=e=>{e.preventDefault();if(locked||LIC.mobile!==editingCustomer){$("memberEditor").close();return}const m=members.find(x=>x.id===editingMember);if(!m)return;const name=$("editName").value.trim(),phone=$("editPhone").value.trim();if(!name||!/^\d{10}$/.test(phone)){toast("Enter a name and a 10-digit phone number.");return}Object.assign(m,{name,phone,plan:$("editPlan").value,session:$("editSession").value,start:$("editStart").value,paidUntil:$("editUntil").value,note:$("editNote").value.trim()});save();render();$("memberEditor").close();toast("Member updated.")};
+
+init().catch(e=>{console.error(e);toast("Startup problem: "+e.message)});
+</script>
+</body>
+</html>
