@@ -29,7 +29,11 @@ const Attendance=(()=>{
  const rowKey=(id,d)=>'d:'+id+':'+d, billKey=id=>'b:'+id;
  const get=(b,k)=>Object.prototype.hasOwnProperty.call(current(b),k)?current(b)[k]:null;
  function pendingBuckets(){if(!scope)return [];return Object.keys(localStorage).filter(k=>k.startsWith(scope)).map(k=>k.slice(scope.length)).filter(b=>{const r=read(b);return r&&r.queue&&r.queue.length})}
- function status(s){notice=s;const e=$a('attStatus');if(e)e.textContent=s;const f=$a('attSettingsStatus');if(f)f.textContent=s;}
+ function syncIndicator(){
+  const e=$a('attStatus');if(e){e.textContent=notice;e.setAttribute('data-state',notice.startsWith('Attendance not synced:')?'error':notice.startsWith('Attendance synced to')?'synced':/waiting|Checking|Saved on device/.test(notice)?'pending':'idle')}
+  const f=$a('attSettingsStatus');if(f)f.textContent=notice;
+ }
+ function status(s){notice=s;syncIndicator()}
  async function call(action,extra={},conn=connection()){
   if(!conn)throw Error('Connect this customer’s private Google Sheet first.');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
@@ -128,7 +132,9 @@ const Attendance=(()=>{
  function settingUI(){
   const el=$a('attEnabled');if(!el)return;
   el.checked=enabled();el.disabled=!scope||!entry('settings')||!LIC.ok||loadBad;
-  $a('attSettingsStatus').textContent=notice;
+  syncIndicator();
+  const hasPending=!!scope&&pendingBuckets().length>0;
+  $a('attPending').disabled=!hasPending||busy;$a('attDiscard').disabled=!hasPending||busy;
   $a('attOptions').hidden=!enabled();$a('attSettingsEditor').hidden=!settingsOpen||!enabled();
   if(!settingsOpen||!enabled())return;
  }
@@ -151,7 +157,7 @@ const Attendance=(()=>{
   $a('attDateWrap').hidden=view!=='daily';$a('attMonthWrap').hidden=view!=='monthly';
   $a('attDaily').setAttribute('aria-pressed',view==='daily');$a('attMonthly').setAttribute('aria-pressed',view==='monthly');
   $a('attSummary').hidden=view!=='daily';
-  $a('attStatus').textContent=notice;
+  syncIndicator();$a('attDailyHint').hidden=view!=='daily';
   $a('attSearch').value=search;
   const all=[...active()];for(const [k,r] of Object.entries(state))if(k.endsWith(':'+day)&&r.sessions)for(const s of r.sessions)if(!all.some(x=>x.id===s.id))all.push(s);
   $a('attFilterWrap').hidden=view!=='daily';
@@ -180,7 +186,17 @@ const Attendance=(()=>{
    const list=[...people.values()].filter(found);
    const rows=list.map(m=>({m,s:monthlyStats(month,m.id)}));
    const totals=[...people.values()].map(m=>({s:monthlyStats(month,m.id)})).reduce((a,{s})=>[a[0]+s.charges,a[1]+s.paid,a[2]+s.balance],[0,0,0]);
-   $a('attBody').innerHTML='<div class="att-totals"><b>Charges '+money(totals[0])+'</b><b>Received '+money(totals[1])+'</b><b>Balance '+money(totals[2])+'</b></div><div class="scroll"><table><tr><th>Member</th><th>Days</th><th>Meals</th><th>Charges</th><th>Received</th><th>Balance</th><th>Actions</th></tr>'+rows.map(({m,s})=>'<tr><td><b>'+esc(m.name)+'</b><div class="note">'+esc(modeName(s.bill?.mode||assignment(m.id).mode))+'</div></td><td>'+s.days+'</td><td>'+s.sessions+'</td><td>'+money(s.charges)+'</td><td>'+money(s.paid)+'</td><td>'+money(s.balance)+'</td><td><div class="acts"><button class="btn sm" data-att-cal="'+m.id+'">Calendar</button>'+(!s.bill&&members.some(x=>String(x.id)===String(m.id))&&!isDemo(m)?'<button class="btn sm" data-att-bill="'+m.id+'">Create bill</button>':'')+(s.bill?'<button class="btn sm pri" data-att-pay="'+m.id+'">Payment</button><button class="btn sm" data-att-invoice="'+m.id+'">Bill</button>':'')+'</div></td></tr>').join('')+'</table></div>';
+   // One accessible table: the mobile stylesheet presents each row as a compact card.
+   const color=n=>n>0?'att-money-due':'att-money-clear';
+   const total=(label,n,cls='')=>'<div class="att-total"><div class="note">'+label+'</div><strong class="'+cls+'">'+money(n)+'</strong></div>';
+   const cell=(label,value,cls='')=>'<td role="cell" class="'+cls+'"><span aria-hidden="true" class="att-cell-label">'+label+'</span>'+value+'</td>';
+   const head='<div class="att-totals">'+total('Total charges',totals[0])+total('Received',totals[1],'att-money-clear')+total('Balance',totals[2],color(totals[2]))+'</div>';
+   const table='<div class="att-bills-scroll"><table class="att-bills" role="table" aria-label="Monthly attendance bills"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Member</th><th scope="col" role="columnheader">Days</th><th scope="col" role="columnheader">Meals</th><th scope="col" role="columnheader">Charges</th><th scope="col" role="columnheader">Received</th><th scope="col" role="columnheader">Balance</th><th scope="col" role="columnheader">Actions</th></tr></thead><tbody role="rowgroup">'+rows.map(({m,s})=>{
+    const id=esc(m.id),mode=esc(modeName(s.bill?.mode||assignment(m.id).mode));
+    const action='<div class="acts">'+(s.bill?'<button type="button" class="btn sm pri" data-att-pay="'+id+'">Record payment</button><button type="button" class="btn sm" data-att-invoice="'+id+'">Download bill</button>':(members.some(x=>String(x.id)===String(m.id))&&!isDemo(m)?'<button type="button" class="btn sm pri" data-att-bill="'+id+'">Create bill</button>':''))+'<button type="button" class="btn sm" data-att-cal="'+id+'">Calendar</button></div>';
+    return '<tr role="row"><td class="att-bill-name" role="cell"><b>'+esc(m.name)+'</b><div class="note">'+mode+(m.phone?' · '+esc(m.phone):'')+'</div></td>'+cell('Days attended',s.days)+cell('Meals / sessions',s.sessions)+cell('Charges',money(s.charges))+cell('Received',money(s.paid),'att-money-clear')+cell('Balance',money(s.balance),'att-bill-balance '+color(s.balance))+'<td class="att-bill-actions" role="cell">'+action+'</td></tr>';
+   }).join('')+'</tbody></table></div>';
+   $a('attBody').innerHTML=head+(rows.length?table:'<p class="note att-empty">No members match your search.</p>');
   }
  }
  function snapshot(m){const a=assignment(m.id);return {name:m.name,mode:a.mode,rate:a.rate}}
