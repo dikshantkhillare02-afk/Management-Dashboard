@@ -1,6 +1,8 @@
 {
-  "version": "2026-12-16-attendance-billing-3",
+  "version": "2026-12-16-attendance-modes-5",
   "notes": [
+    "Two billing choices: Per Day (checked session prices) and Fixed Monthly. Legacy fixed-daily bills keep their saved rates.",
+    "Simplified attendance filters: kept meal/session and membership status; original member batches remain in Members and Settings.",
     "Named PDF bills, WhatsApp sharing, amount-only payments, attendance setup for new members, filters, and structured Google Sheets reports.",
     "Monthly attendance bills now use mobile-friendly member cards with larger payment buttons; advanced sync controls moved to Settings.",
     "Optional Attendance: daily sessions, member calendars, monthly bills, and private Google Sheets journal. Disabled until enabled in Settings.",
