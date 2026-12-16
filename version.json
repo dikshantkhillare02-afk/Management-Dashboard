@@ -1,6 +1,7 @@
 {
-  "version": "2026-12-16-overview-billing-8",
+  "version": "2026-12-17-all-rounder-9",
   "notes": [
+    "Final all-rounder: simplified billing type choices, customizable session label, attendance-only billing and reminders, quick actions, updated Google Sheets reports.",
     "Overview Plans and Fees: separate Membership and Attendance cards; current billing totals and average over up to three completed months, optimized monthly aggregation.",
     "Monthly Bills: inactive member history separated; returning members automatically use current membership status. Member PDF follows business, batch, plan and fee settings; plan editing validation corrected.",
     "PDF bill heading and WhatsApp bill title now use the business name from Settings.",

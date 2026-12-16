@@ -360,6 +360,19 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #plansCard #planAttBreakdown td,#plansCard #planAttBreakdown th{padding:8px 5px;white-space:normal;overflow-wrap:anywhere}
 #plansCard #planAttBreakdown th:not(:first-child),#plansCard #planAttBreakdown td:not(:first-child){text-align:right}
 #plansCard #planAttNote,#plansCard #planAttAverageNote{margin:7px 0}
+/* Final all-rounder: focused shortcuts, billing-specific fields and compact mobile actions. */
+.overview-quick{display:flex;gap:8px;margin:0 0 12px}.overview-quick .btn{flex:1;min-width:0;text-align:center}
+.overview-att-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.overview-att-metrics>div{padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.overview-att-metrics span{display:block;color:var(--muted);font-size:12px}.overview-att-metrics strong{display:block;font-size:clamp(17px,4vw,23px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#newBillingWrap{margin-bottom:12px}#newBillingWrap select{font-weight:600}
+.members-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.reminder-switch{margin:0 0 12px}#remAttList>div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#remAttList>div>div{min-width:0;overflow-wrap:anywhere}#remAttList .btn{flex:none}
+#attCalStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#attCalStats span{background:var(--bg);border:1px solid var(--line);padding:10px;border-radius:10px;color:var(--muted)}#attCalStats strong{display:block;color:var(--ink);font-size:21px}
+#attCalStats span:last-child{grid-column:1/-1}
+@media(max-width:640px){#tbl td.att-no-membership{display:none}#tbl td:nth-child(1){font-size:17px}#tbl td:nth-child(3)::before{content:"Batch"}#tbl td:nth-child(4)::before{content:"Billing"}#tbl .acts{gap:6px}#addMemberCard .form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){#addMemberCard .form{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -380,6 +393,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 
 <section id="p-overview">
   <div class="brief" id="brief"></div>
+  <div class="overview-quick"><button type="button" class="btn pri" id="quickAdd">+ Add member</button><button type="button" class="btn" id="quickAttendance" hidden>Mark attendance</button></div>
+  <div id="overviewAttendance" class="overview-att-metrics" hidden><div><span>Members</span><strong id="ovAttMembers">—</strong></div><div><span id="ovAttLabel">Sessions today</span><strong id="ovAttSessions">—</strong></div><div><span>Daily charges</span><strong id="ovAttCharges">—</strong></div></div>
   <div class="tiles" id="tiles"></div>
   <div class="grid2">
     <div class="card" id="plansCard"><h2>Plans and fees</h2>
@@ -404,23 +419,24 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
     </div>
     <div class="card"><h2>Members by joining month</h2><div id="months"></div></div>
   </div>
-<h2 class="sh">Time sessions</h2><div class="sgrid" id="sgrid"></div>
+<h2 class="sh" id="batchHeading">Membership batches</h2><div class="sgrid" id="sgrid"></div>
 </section>
 
 <section id="p-members" hidden>
-  <div class="card">
+  <div class="card" id="addMemberCard">
     <h2>Add a member</h2>
+    <div id="newBillingWrap" hidden><label>Billing type</label><div class="seg" role="group" aria-label="Billing type"><button type="button" id="newTypeMembership" aria-pressed="true">Membership</button><button type="button" id="newTypeAttendance" aria-pressed="false">Attendance only</button></div><select id="newBillingType" hidden aria-hidden="true" tabindex="-1"><option value="membership">Membership</option><option value="attendance">Attendance only</option></select></div>
     <div class="form">
       <div><label for="fn">Name</label><input id="fn" placeholder="Full name"></div>
       <div><label for="fp">Phone</label><input id="fp" inputmode="numeric" maxlength="10" placeholder="10 digits"></div>
-      <div><label for="fsn">Time session</label><select id="fsn"></select></div>
-      <div><label for="fl">Plan</label><select id="fl"></select></div>
+      <div id="newBatchField"><label for="fsn">Membership batch</label><select id="fsn"></select></div>
+      <div id="newPlanField"><label for="fl">Membership plan</label><select id="fl"></select></div>
       <div><label for="fs">Start date</label><input id="fs" type="date"></div>
-      <div><label for="fd">First fee</label><select id="fd"><option value="paid">Paid</option><option value="unpaid">Not paid yet</option></select></div>
+      <div id="newFeeField"><label for="fd">First membership fee</label><select id="fd"><option value="paid">Paid</option><option value="unpaid">Not paid yet</option></select></div>
       <div id="addOrdinaryAction"><button class="btn pri" id="add" type="button">Add member</button></div>
     </div>
     <div id="attNewMember" hidden class="att-new-member">
-      <h3>Attendance setup</h3><label>Assigned attendance sessions</label><div id="attNewSessions" class="att-new-sessions"></div>
+      <h3>Attendance setup</h3><label id="attNewLabel">Assigned sessions</label><div id="attNewSessions" class="att-new-sessions"></div>
       <div class="f2"><div><label for="attNewMode">Attendance billing mode</label><select id="attNewMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select></div><div id="attNewRateWrap" hidden><label for="attNewRate">Monthly rate (₹)</label><input id="attNewRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0"></div></div>
       <p class="note">Per Day adds the prices of only the sessions checked that day. Fixed Monthly uses the agreed monthly amount.</p><div id="attAddAction" class="acts"></div>
     </div>
@@ -429,10 +445,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
     <p class="note" id="addLock" hidden>This app isn't activated yet, so new members can't be added or saved. Go to Settings &gt; Activation once it's activated to start adding members.</p>
   </div>
   <div class="card">
-    <h2>All members</h2>
+    <div class="members-head"><h2>All members <span class="note" id="allMemberCount"></span></h2><button class="btn pri sm" id="memberQuickAdd" type="button">+ Add member</button></div>
     <div class="tools">
       <input id="q" type="search" placeholder="Search by name or phone" aria-label="Search members">
-      <select id="sf" aria-label="Filter by session" style="width:auto"></select>
+      <select id="sf" aria-label="Filter by membership batch" style="width:auto"></select>
       <button class="btn" id="pdfBtn" type="button">⬇ Download PDF</button>
       <div class="seg" id="flt"><button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="active" aria-pressed="false">Active</button><button type="button" data-v="pending" aria-pressed="false">Pending fees</button></div>
     </div>
@@ -442,7 +458,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 </section>
 
 <section id="p-reminders" hidden>
-  <div class="card">
+  <div class="seg reminder-switch" id="reminderSwitch" hidden><button type="button" id="remMembership" aria-pressed="true">Membership reminders</button><button type="button" id="remAttendance" aria-pressed="false">Attendance bills</button></div>
+  <div id="remMembershipView"><div class="card">
     <h2>Reminder message</h2>
     <label for="tpl">Write your message. Placeholders fill in automatically: {name} {amount} {plan} {when} {pay} {business}</label>
     <label for="remLang">Reminder language</label><select id="remLang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select><textarea id="tpl"></textarea>
@@ -451,7 +468,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
   </div>
   <div class="card"><h2>Fees overdue</h2><div class="scroll"><table id="rOver"></table></div></div>
   <div class="card"><h2>Expiring in the next 7 days</h2><div class="scroll"><table id="rSoon"></table></div>
-    <p class="note">Tap WhatsApp to open the message ready to send. The date is saved so you can see who you already reminded.</p></div>
+    <p class="note">Tap WhatsApp to open the message ready to send. The date is saved so you can see who you already reminded.</p></div></div>
+  <div class="card" id="remAttendanceView" hidden><h2>Attendance balance reminders</h2><p class="note" id="remAttMonth"></p><p class="note" id="remAttTotal"></p><div id="remAttList"></div><button class="btn sm" id="remAttRefresh" type="button">Refresh</button></div>
 </section>
 
 <section id="p-attendance" hidden>
@@ -460,10 +478,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
   <div class="att-toolbar"><div id="attDateWrap"><label for="attDate">Date</label><input id="attDate" type="date"></div><div id="attMonthWrap" hidden><label for="attMonth">Month</label><input id="attMonth" type="month"></div></div>
   <div class="att-summary" id="attSummary">
    <div class="tile good"><div class="n" id="attMemberCount">0</div><div class="l">Members</div></div>
-   <div class="tile good"><div class="n" id="attMealCount">0</div><div class="l">Meals / sessions</div></div>
+   <div class="tile good"><div class="n" id="attMealCount">0</div><div class="l">Sessions</div></div>
    <div class="tile good"><div class="n" id="attDailyCharge">₹0</div><div class="l">Daily charges</div></div>
   </div>
-  <div class="att-toolbar"><div><label for="attSearch">Member search</label><input id="attSearch" type="search" placeholder="Name or phone"></div><div id="attFilterWrap"><label for="attFilter">Attendance session</label><select id="attFilter"></select></div><div><label for="attFeeFilter">Membership status</label><select id="attFeeFilter"><option value="all">All members</option><option value="active">Active</option><option value="pending">Pending fees</option><option value="inactive" id="attInactiveOption" hidden disabled>Inactive members</option></select></div></div>
+  <div class="att-toolbar"><div><label for="attSearch">Member search</label><input id="attSearch" type="search" placeholder="Name or phone"></div><div id="attFilterWrap"><label for="attFilter" id="attFilterLabel">Attendance sessions</label><select id="attFilter"></select></div><div><label for="attFeeFilter">Membership status</label><select id="attFeeFilter"><option value="all">All members</option><option value="active">Active</option><option value="pending">Pending fees</option><option value="inactive" id="attInactiveOption" hidden disabled>Inactive members</option></select></div></div>
   <div class="att-sync-strip"><p class="note" id="attStatus" role="status" data-state="idle"></p><button type="button" class="btn sm" id="attRetry">Sync now</button></div><p id="attDailyHint" class="note" style="margin:4px 0">Fixed monthly charges appear on the monthly bill, not in daily charges.</p>
   <div id="attBody" style="margin-top:8px"></div>
  </div>
@@ -482,15 +500,15 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
     <h3>Brand color</h3>
     <div class="sw" id="sw"></div>
   </div>
-  <div class="card"><h2>Membership plans and fees</h2><p class="note">Add any membership option, for example "Student 3 months" or "Couple annual". Choose Days or Months, set how long it lasts and its fee in ₹. Use a day plan for one-day visitors, for example a customer who rents a book or uses the gym for a day.</p><div id="planList"></div><div class="acts"><button class="btn pri" id="addPlan" type="button">Add plan</button></div></div>
+  <div class="card"><h2>Membership plans and fees</h2><p class="note">Add any membership option, for example "Student 3 months" or "Couple annual". Choose Days or Months, set how long it lasts and its fee in ₹. Use a day plan for one-day visitors, for example a customer who rents an item or attends for a day.</p><div id="planList"></div><div class="acts"><button class="btn pri" id="addPlan" type="button">Add plan</button></div></div>
   <div class="card"><h2>Auto-refresh</h2><p class="note">Keeps the dashboard up to date while the app stays open: member statuses change at midnight, the screen refreshes when you come back to the app, and changes made in another window appear here too.</p><div class="f2"><div><label for="rfs">Refresh every</label><select id="rfs"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div></div></div>
-  <div class="card"><h2>Time sessions</h2><p class="note">Add as many batches as you need (up to 12), for example "Morning (6-9 AM)". You pick one for each member when you add them.</p><div id="sessList"></div><div class="acts"><button class="btn pri" id="addSess" type="button">Add session</button></div></div>
+  <div class="card"><h2>Membership batches</h2><p class="note">Add as many batches as you need (up to 12), for example "Morning (6-9 AM)". You pick one for each member when you add them.</p><div id="sessList"></div><div class="acts"><button class="btn pri" id="addSess" type="button">Add batch</button></div></div>
   <div class="card" id="attSettings"><h2>Attendance</h2>
     <label class="att-check"><input type="checkbox" id="attEnabled" disabled> Enable Attendance</label>
     <p class="note" id="attSettingsStatus" role="status">Connect Google Sheets to enable Attendance.</p>
     <details id="attAdvanced"><summary>Advanced attendance sync</summary><p class="note">Changes sync automatically. If a save fails, export pending changes before discarding them. Discarding removes only unsynced local changes, not records in Google Sheets.</p><div class="acts"><button type="button" class="btn sm" id="attPending">Export pending changes</button><button type="button" class="btn sm danger" id="attDiscard">Discard unsynced changes</button><button type="button" class="btn sm" id="attReports">Refresh Sheet reports</button></div></details>
     <div id="attOptions" hidden><button class="btn" id="attEditSettings">Customize attendance sessions</button><p class="note">Disabling hides Attendance without deleting records. Existing membership fees are separate from attendance billing.</p></div>
-    <div id="attSettingsEditor" hidden><label for="attZone">Business timezone (IANA)</label><input id="attZone" placeholder="Asia/Kolkata"><div id="attSessionEdit"></div><div class="acts"><button class="btn" id="attAddSession">Add session</button><button class="btn pri" id="attSaveSettings">Save attendance settings</button><button class="btn" id="attCancelSettings">Cancel</button></div><p class="note">Deactivate unused sessions; saved historical names and rates never change.</p></div>
+    <div id="attSettingsEditor" hidden><label for="attTerminology">Attendance label (plural)</label><input id="attTerminology" maxlength="24" placeholder="Sessions"><label for="attZone">Business timezone (IANA)</label><input id="attZone" placeholder="Asia/Kolkata"><div id="attSessionEdit"></div><div class="acts"><button class="btn" id="attAddSession">Add session</button><button class="btn pri" id="attSaveSettings">Save attendance settings</button><button class="btn" id="attCancelSettings">Cancel</button></div><p class="note">Deactivate unused sessions; saved historical names and rates never change.</p></div>
   </div>
   <div class="card" id="shCard"><h2>Google Sheets backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect cloud backup.</p><label for="cloudUrl">This customer’s Google Sheets connection</label><input id="cloudUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"><p class="note" style="margin:4px 0 10px">Paste the deployed Apps Script link for this customer’s own Google Sheet. This connection is saved separately for each customer.</p><label for="cloudCode">Private recovery code</label><input id="cloudCode" type="password" autocomplete="off"><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudGen">Create a new code</button><button class="btn" type="button" id="cloudShow">Show code</button></div><p class="note" id="cloudGenNote" hidden></p><button class="btn" type="button" id="cloudConnect">Connect or restore</button></div>
   <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
@@ -501,9 +519,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 <div class="pp" id="pp" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 
-<dialog id="memberEditor" aria-labelledby="editTitle"><form id="editForm"><h2 id="editTitle">Edit member</h2><label for="editName">Name</label><input id="editName" required maxlength="80"><label for="editPhone">Phone number</label><input id="editPhone" required inputmode="tel" pattern="[0-9]{10}" maxlength="10"><label for="editPlan">Membership plan</label><select id="editPlan"></select><label for="editSession">Session</label><select id="editSession"></select><div class="f2"><div><label for="editStart">Joined</label><input type="date" id="editStart" required></div><div><label for="editUntil">Paid until</label><input type="date" id="editUntil" required></div></div><p class="note">Changing the plan keeps the paid-until date. Adjust it above if you agreed a new date.</p><label for="editNote">Note</label><textarea id="editNote" maxlength="1000"></textarea><div class="acts"><button class="btn pri" type="submit">Save changes</button><button class="btn" id="editCancel" type="button">Cancel</button></div></form></dialog>
+<dialog id="memberEditor" aria-labelledby="editTitle"><form id="editForm"><h2 id="editTitle">Edit member</h2><label for="editName">Name</label><input id="editName" required maxlength="80"><label for="editPhone">Phone number</label><input id="editPhone" required inputmode="tel" pattern="[0-9]{10}" maxlength="10"><div id="editBillingWrap" hidden><label for="editBillingType">Billing type</label><select id="editBillingType"><option value="membership">Membership</option><option value="attendance">Attendance only</option><option value="legacy">Membership + attendance (separate charges)</option></select></div><div id="editMembershipFields"><label for="editPlan">Membership plan</label><select id="editPlan"></select><label for="editSession">Membership batch</label><select id="editSession"></select></div><div class="f2"><div><label for="editStart">Joined</label><input type="date" id="editStart" required></div><div id="editExpiryField"><label for="editUntil">Paid until</label><input type="date" id="editUntil" required></div></div><p class="note" id="editMembershipNote">Changing the plan keeps the paid-until date. Adjust it above if you agreed a new date.</p><label for="editNote">Note</label><textarea id="editNote" maxlength="1000"></textarea><div class="acts"><button class="btn pri" type="submit">Save changes</button><button class="btn" id="editCancel" type="button">Cancel</button></div></form></dialog>
 <dialog id="attCalendar"><h2 id="attCalTitle">Attendance calendar</h2><label for="attCalMonth">Month</label><input type="month" id="attCalMonth"><p id="attCalStats"></p><div id="attCalGrid"></div><div id="attCalDetail"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
-<dialog id="attAssign"><h2 id="attAssignTitle">Member attendance setup</h2><label>Assigned sessions</label><div id="attAssignSessions"></div><label for="attMode">Billing mode</label><select id="attMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select><div id="attAssignRateWrap" hidden><label id="attAssignRateLabel" for="attRate">Monthly rate (₹)</label><input id="attRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></div><p class="note">Per Day adds only the checked session prices. Fixed Monthly charges the agreed amount. Existing monthly bills keep their original billing mode and rates.</p><p id="attLegacyNote" class="note" hidden>This member has an older fixed daily rate. You can keep it or choose a new billing mode for future bills. Existing bills will not change.</p><div class="acts"><button class="btn pri" id="attAssignSave">Save assignment</button><form method="dialog"><button class="btn">Cancel</button></form></div></dialog>
+<dialog id="attAssign"><h2 id="attAssignTitle">Member attendance setup</h2><label id="assignSessionLabel">Assigned sessions</label><div id="attAssignSessions"></div><label for="attMode">Billing mode</label><select id="attMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select><div id="attAssignRateWrap" hidden><label id="attAssignRateLabel" for="attRate">Monthly rate (₹)</label><input id="attRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></div><p class="note">Per Day adds only the checked session prices. Fixed Monthly charges the agreed amount. Existing monthly bills keep their original billing mode and rates.</p><p id="attLegacyNote" class="note" hidden>This member has an older fixed daily rate. You can keep it or choose a new billing mode for future bills. Existing bills will not change.</p><div class="acts"><button class="btn pri" id="attAssignSave">Save assignment</button><form method="dialog"><button class="btn">Cancel</button></form></div></dialog>
 <dialog id="attPayment" aria-labelledby="attPaymentTitle"><form id="attPaymentForm"><h2 id="attPaymentTitle">Record payment</h2><p class="note" id="attPaymentSummary"></p><label for="attPaymentAmount">Amount received (₹)</label><input id="attPaymentAmount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="Enter amount"><div class="acts"><button type="submit" class="btn pri" id="attPaymentSave">Save payment</button><button type="button" class="btn" id="attPaymentCancel">Cancel</button></div></form></dialog>
 <script src="backup-config.js"></script>
 <script src="attendance.js"></script>
@@ -548,8 +566,11 @@ function cleanList(list,c,isBin){const used=new Set(),out=[];let next=Date.now()
     let id=(m.id!==""&&m.id!=null&&Number.isFinite(+m.id))?+m.id:NaN;if(!Number.isFinite(id)||used.has(id)){do{id=++next}while(used.has(id))}used.add(id);
     const paid=ISO_D.test(String(m.paidUntil))?String(m.paidUntil):"",start=ISO_D.test(String(m.start))?String(m.start):(paid||T()),x={id,name:strv(m.name,200).trim()||"Member",phone:String(m.phone==null?"":m.phone).replace(/\D/g,"").slice(-10),plan:sid(m.plan)||first,start,paidUntil:paid||addD(T(),-1),last:ISO_D.test(String(m.last))?String(m.last):"",session:/^s\d{1,3}$/.test(String(m.session))?String(m.session):""};
     if(m.note)x.note=strv(m.note,5000);
+    if(m.billingType==="attendance"||m.billingType==="membership"){x.billingType=m.billingType;if(m.billingType==="attendance"){x.plan=sid(m.plan)||"";x.paidUntil=paid||"";}}
     if(isBin)x.removedAt=(typeof m.removedAt==="string"&&!isNaN(new Date(m.removedAt)))?m.removedAt:new Date().toISOString();
     out.push(x)});return out}
+const hasMembership=m=>m.billingType!=="attendance";
+const billingName=m=>m.billingType==="attendance"?"Attendance only":m.billingType==="membership"?"Membership":"Membership";
 function syncPlans(){if(!Array.isArray(cfg.plans)||!cfg.plans.length)cfg.plans=defPlans();
   for(const k in PM)delete PM[k];for(const k in PN)delete PN[k];for(const k in PU)delete PU[k];cfg.fees=Object.create(null);
   cfg.plans.forEach(p=>{PU[p.id]=p.unit==="d"?"d":"m";PM[p.id]=Math.max(1,parseInt(p.months)||1);PN[p.id]=p.name||p.id;cfg.fees[p.id]=Math.max(0,Number(p.fee)||0)});
@@ -744,7 +765,7 @@ function pdfDownload(){
    if(i%2===1){c.fillStyle="#f3f4f6";c.fillRect(M,y,W-2*M,ROW)}
    c.fillStyle="#e5e7eb";c.fillRect(M,y+ROW-1,W-2*M,1);
    const ph=String(m.phone||"").replace(/\D/g,"").slice(-10),phone=ph.length===10?ph.slice(0,5)+" "+ph.slice(5):ph;
-   const cells=[String(i+1),m.name,phone,sn(m.session),PN[m.plan]||m.plan,rs(cfg.fees[m.plan]||0),fd(m.start),fd(m.paidUntil),st(m).k==="pending"?"Pending":"Active"];
+   const isMember=hasMembership(m),cells=[String(i+1),m.name,phone,isMember?sn(m.session):"—",isMember?(PN[m.plan]||m.plan):"Attendance only",isMember?rs(cfg.fees[m.plan]||0):"—",fd(m.start),isMember?fd(m.paidUntil):"—",st(m).k==="pending"?"Pending":"Active"];
    x=M;cells.forEach((t,j)=>{const k=cols[j],pad=18;c.font=(j===1?"600 ":"400 ")+"23px "+FONT;c.fillStyle=(j===7||j===8)&&over?"#b91c1c":(j===0?"#6b7280":"#111827");
     if(k[2]==="c"){c.textAlign="center";c.fillText(t,x+k[1]/2,y+ROW/2)}else{c.textAlign="left";c.fillText(fit(c,t,k[1]-2*pad),x+pad,y+ROW/2)}x+=k[1]});
    y+=ROW;i++}
@@ -829,7 +850,7 @@ function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)
   if(loadBad){toast("Your saved data could not be read, so this change was not saved. Restore from a backup file in Settings.");return}
   try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.");toast("Device storage is full, so this change was NOT saved. Save a backup file now.")}}
 function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
-function st(m){const d=diff(m.paidUntil,T());
+function st(m){if(!hasMembership(m))return Attendance.memberStatus(m);const d=diff(m.paidUntil,T());
   if(d<0)return{k:"pending",d,label:"Pending · "+(-d)+"d overdue",cls:"bad"};
   if(d<=7)return{k:"active",d,label:"Active · ends in "+d+"d",cls:"warn"};
   return{k:"active",d,label:"Active",cls:"ok"}}
@@ -857,30 +878,31 @@ function render(){
   ["fn","fp","fsn","fl","fs","fd","fnote","add","addPlan","addSess","fresh","reset","rf","sName","sTag","sLogo","sUpi","tpl","remLang","rfs"].forEach(id=>{const el=$(id);if(el)el.disabled=locked});
   $("addLock").hidden=!locked;
   if(!inEd("planList"))planList();if(!inEd("sessList"))sessList();drawSw();
-  const t=T(),pend=members.filter(m=>st(m).k==="pending"),soonL=members.filter(m=>{const d=diff(m.paidUntil,t);return d>=0&&d<=7});
+  const t=T(),membershipMembers=members.filter(hasMembership),pend=membershipMembers.filter(m=>st(m).k==="pending"),soonL=membershipMembers.filter(m=>{const d=diff(m.paidUntil,t);return d>=0&&d<=7}),allPending=members.filter(m=>st(m).k==="pending").length;
+  $("allMemberCount").textContent="("+members.length+")";
   const due=pend.reduce((a,m)=>a+cfg.fees[m.plan],0);
   $("today").textContent=parse(t).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · Updated "+hm();
-  $("brief").textContent=pend.length?`${pend.length} member${pend.length>1?"s":""} have ${rs(due)} due. ${soonL.length} more expire within 7 days.`:`No pending fees today. ${soonL.length} expire within 7 days.`;
-  $("tiles").innerHTML=[["Total members",members.length,"good"],["Active",members.length-pend.length,"good"],["Pending fees",pend.length,"bad"],["Amount due",rs(due),"bad"]].map((x,i)=>`<div class="tile ${x[2]}"><div class="ic">${["👥","✅","⏳","💰"][i]}</div><div class="n">${x[1]}</div><div class="l">${x[0]}</div></div>`).join("");
-  const mrr=members.reduce((a,m)=>a+cfg.fees[m.plan]/pmo(m.plan),0);
+  $("brief").textContent=pend.length?`${pend.length} member${pend.length>1?"s":""} have ${rs(due)} due. ${soonL.length} more expire within 7 days.`:`No pending membership fees today. ${soonL.length} expire within 7 days.`;
+  $("tiles").innerHTML=[["Total members",members.length,"good"],["Active",members.length-allPending,"good"],["Pending fees",allPending,"bad"],[membershipMembers.length!==members.length?"Membership due":"Amount due",rs(due),"bad"]].map((x,i)=>`<div class="tile ${x[2]}"><div class="ic">${["👥","✅","⏳","💰"][i]}</div><div class="n">${x[1]}</div><div class="l">${x[0]}</div></div>`).join("");
+  const mrr=membershipMembers.reduce((a,m)=>a+cfg.fees[m.plan]/pmo(m.plan),0);
   let rows="<tr><th>Plan</th><th>Fee</th><th>Members</th><th>Per cycle</th></tr>";
-  for(const p of [...new Set([...cfg.plans.map(p=>p.id),...members.map(m=>m.plan)])]){const c=members.filter(m=>m.plan===p).length;rows+=`<tr><td>${esc(PN[p])}<br><span class="note">${dur(p)}</span></td><td>${rs(cfg.fees[p])}</td><td>${c}</td><td>${rs(c*cfg.fees[p])}</td></tr>`}
+  for(const p of [...new Set([...cfg.plans.map(p=>p.id),...membershipMembers.map(m=>m.plan)])]){const c=membershipMembers.filter(m=>m.plan===p).length;rows+=`<tr><td>${esc(PN[p])}<br><span class="note">${dur(p)}</span></td><td>${rs(cfg.fees[p])}</td><td>${c}</td><td>${rs(c*cfg.fees[p])}</td></tr>`}
   rows+=`<tr><td colspan="3"><b>Estimated monthly income</b></td><td><b>${rs(Math.round(mrr))}</b></td></tr>`;
   $("plans").innerHTML=rows;
-  $("sgrid").innerHTML=[...SKs(),"none"].map(k=>{const L=members.filter(m=>(m.session||"none")===k);if(k==="none"&&!L.length)return"";
+  $("sgrid").innerHTML=[...SKs(),"none"].map(k=>{const L=membershipMembers.filter(m=>(m.session||"none")===k);if(k==="none"&&!L.length)return"";
     const pn=L.filter(m=>st(m).k==="pending"),dueS=pn.reduce((a,m)=>a+cfg.fees[m.plan],0);
     return `<div class="card sbox"><div class="shead"><h3>${esc(sn(k==="none"?"":k))}</h3><span class="scount">${L.length}</span></div><div class="sstats"><span class="pill ok">${L.length-pn.length} active</span><span class="pill ${pn.length?"bad":"ok"}">${pn.length} pending${pn.length?" · "+rs(dueS):""}</span></div><div class="chips">${L.length?L.map(m=>`<span class="chip${st(m).k==="pending"?" cb":""}">${esc(m.name.split(" ")[0])}</span>`).join(""):'<span class="note">No members yet</span>'}</div><button class="btn sm" data-sv="${k}" type="button">View members</button></div>`}).join("");
   renderMonths();
   const qq=q.toLowerCase(),list=members.filter(m=>(flt==="all"||st(m).k===flt)&&(sf==="all"||(m.session||"none")===sf)&&(!qq||m.name.toLowerCase().includes(qq)||m.phone.includes(qq))).sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil));
-  $("tbl").innerHTML=list.length?`<tr><th>Name</th><th>Phone</th><th>Session</th><th>Plan</th><th>Joined</th><th>Paid until</th><th>Status</th><th>Note</th><th></th></tr>`+list.map(m=>{const s=st(m),dz=locked?" disabled":"";
-    return `<tr><td><b>${esc(m.name)}</b></td><td><a href="tel:+91${m.phone}" style="color:inherit">${m.phone}</a></td><td>${esc(sn(m.session))}</td><td>${esc(PN[m.plan])}<br><span class="note">${rs(cfg.fees[m.plan])}</span></td><td>${fd(m.start)}</td><td>${fd(m.paidUntil)}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td><input class="noteinp" data-note="${m.id}" value="${esc(m.note||'')}" placeholder="e.g. book lent" aria-label="Note for ${esc(m.name)}"${dz}></td><td><div class="acts"><button class="btn sm" type="button" data-edit="${m.id}"${dz}>Edit</button>${Attendance.memberButton(m)}${s.cls!=="ok"?`<button class="btn sm pri" data-pay="${m.id}" type="button"${dz}>Mark paid</button>`:""}${(s.k==="pending"||s.cls==="warn")?`<a class="btn sm" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">Remind</a>`:""}<button class="btn sm danger${delArm==m.id?" arm":""}" data-del="${m.id}" type="button"${dz}>${delArm==m.id?"Tap again to remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td class="note">No members match.</td></tr>`;
+  $("tbl").innerHTML=list.length?`<tr><th>Name</th><th>Phone</th><th>Batch</th><th>Billing</th><th>Joined</th><th>Paid until</th><th>Status</th><th>Note</th><th></th></tr>`+list.map(m=>{const s=st(m),dz=locked?" disabled":"",isMember=hasMembership(m);
+    return `<tr><td><b>${esc(m.name)}</b></td><td><a href="tel:+91${m.phone}" style="color:inherit">${m.phone}</a></td><td class="${isMember?"":"att-no-membership"}">${isMember?esc(sn(m.session)):"—"}</td><td>${isMember?esc(PN[m.plan])+"<br><span class='note'>"+rs(cfg.fees[m.plan])+"</span>":"Attendance only"}</td><td>${fd(m.start)}</td><td class="${isMember?"":"att-no-membership"}">${isMember?fd(m.paidUntil):"—"}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td><input class="noteinp" data-note="${m.id}" value="${esc(m.note||'')}" placeholder="e.g. book lent" aria-label="Note for ${esc(m.name)}"${dz}></td><td><div class="acts"><button class="btn sm" type="button" data-edit="${m.id}"${dz}>Edit</button>${Attendance.memberButton(m)}${isMember&&s.cls!=="ok"?`<button class="btn sm pri" data-pay="${m.id}" type="button"${dz}>Mark paid</button>`:""}${isMember&&(s.k==="pending"||s.cls==="warn")?`<a class="btn sm" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">Remind</a>`:""}<button class="btn sm danger${delArm==m.id?" arm":""}" data-del="${m.id}" type="button"${dz}>${delArm==m.id?"Tap again to remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td class="note">No members match.</td></tr>`;
   $("rOver").innerHTML=rowsReminder(pend.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
   $("rSoon").innerHTML=rowsReminder(soonL.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
   removed=removed.filter(x=>Date.now()-new Date(x.removedAt)<7*864e5);
   $("binCard").hidden=!removed.length;
   if(removed.length)$("bin").innerHTML="<tr><th>Name</th><th>Phone</th><th>Removed</th><th></th></tr>"+removed.map((m,i)=>`<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.phone)}</td><td>${new Date(m.removedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short"})}</td><td><button class="btn sm pri" data-bb="${i}" type="button"${locked?" disabled":""}>Bring back</button></td></tr>`).join("");
   $("binAll").disabled=locked;
-  const sample=pend[0]||soonL[0]||members[0];$("prev").textContent=sample?msg(sample):"Add a member to preview your message.";
+  const sample=pend[0]||soonL[0]||membershipMembers[0];$("prev").textContent=sample?msg(sample):"Add a member to preview your message.";
 }
 function renderMonths(){
   const ym=s=>s.slice(0,7),cur=ym(T()),counts={};
@@ -895,7 +917,7 @@ function renderMonths(){
   const prior=$("monthMembers"),expanded=prior&&prior.dataset.month===mSel&&prior.open;
   $("months").innerHTML=`<label for="mSel">Choose a month</label><select id="mSel">${list.map(k=>`<option value="${k}"${k===mSel?" selected":""}>${lab(k)} (${counts[k]||0})</option>`).join("")}</select>`
    +`<p class="note" style="margin:10px 0 6px"><b>${sel.length}</b> member${sel.length===1?"":"s"} joined in ${lab(mSel)}</p>`
-   +(sel.length?`<details id="monthMembers" data-month="${mSel}"${expanded?" open":""}><summary><span>View members · ${sel.length}</span><span class="month-chevron" aria-hidden="true">⌄</span></summary><div class="scroll"><table><tr><th>Name</th><th>Plan</th><th>Joined</th><th>Status</th></tr>${sel.map(m=>{const s=st(m);return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${esc(PN[m.plan])}</td><td>${fd(m.start)}</td><td><span class="pill ${s.cls}">${s.label}</span><br><button class="btn sm" type="button" data-month-view="${m.id}">View member</button></td></tr>`}).join("")}</table></div></details>`:`<p class="note">Nobody joined this month.</p>`);
+   +(sel.length?`<details id="monthMembers" data-month="${mSel}"${expanded?" open":""}><summary><span>View members · ${sel.length}</span><span class="month-chevron" aria-hidden="true">⌄</span></summary><div class="scroll"><table><tr><th>Name</th><th>Plan</th><th>Joined</th><th>Status</th></tr>${sel.map(m=>{const s=st(m);return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${hasMembership(m)?esc(PN[m.plan]):"Attendance only"}</td><td>${fd(m.start)}</td><td><span class="pill ${s.cls}">${s.label}</span><br><button class="btn sm" type="button" data-month-view="${m.id}">View member</button></td></tr>`}).join("")}</table></div></details>`:`<p class="note">Nobody joined this month.</p>`);
 }
 let rsArm=null,rsT;
 function sessList(){const ks=SKs(),dz=locked?" disabled":"";$("sessList").innerHTML=ks.map(k=>`<div class="srow"><input id="sn-${k}" maxlength="30" value="${esc(cfg.sess[k]||"")}" aria-label="Session name"${dz}><button class="btn sm danger${rsArm===k?" arm":""}" data-rs="${k}" type="button"${(ks.length<2||locked)?" disabled":""}>${rsArm===k?"Tap again to remove":"Remove"}</button></div>`).join("")}
@@ -909,16 +931,18 @@ let sessSig="";
 function fillSess(){const sig=JSON.stringify(cfg.sess);if(sig===sessSig)return;sessSig=sig;
   const o=SKs().map(k=>`<option value="${k}">${esc(sn(k))}</option>`).join("");
   const a=$("fsn"),v=a.value;a.innerHTML=o;if(v)a.value=v;
-  const f=$("sf"),w=f.value||"all";f.innerHTML='<option value="all">All sessions</option>'+o+'<option value="none">Not set</option>';f.value=w}
-function showTab(t){if(t==="attendance"&&!Attendance.enabled())return;tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings","attendance"].forEach(n=>$("p-"+n).hidden=n!==t);if(t==="attendance"){Attendance.refresh();Attendance.sync()}else if(t==="overview"){Attendance.refresh()}}
+  const f=$("sf"),w=f.value||"all";f.innerHTML='<option value="all">All batches</option>'+o+'<option value="none">Not set</option>';f.value=w}
+function focusNewMember(){showTab("members");$("addMemberCard").scrollIntoView({block:"start"});$("fn").focus()}
+$("quickAdd").onclick=focusNewMember;$("memberQuickAdd").onclick=focusNewMember;
+function showTab(t){if(t==="attendance"&&!Attendance.enabled())return;tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings","attendance"].forEach(n=>$("p-"+n).hidden=n!==t);if(t==="attendance"){Attendance.refresh();Attendance.sync()}else if(t==="overview"||t==="reminders"||t==="members"){render();if(t!=="overview"&&Attendance.enabled())Attendance.sync()}}
 function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;$("remLang").value=cfg.remLang||"en";planList();drawSw();fillCloudUrl()}
 function drawSw(){const dz=locked?" disabled":"";$("sw").innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${cfg.color===c}"${dz}></button>`).join("")+`<input type="color" id="cc" value="${cfg.color}" aria-label="Custom color"${dz}>`}
 document.addEventListener("click",e=>{
   const tb=e.target.closest("#tabs button");if(tb)showTab(tb.dataset.t);
   const p=e.target.closest("[data-pay]");
-  if(p){const m=members.find(x=>x.id==p.dataset.pay),t=T();if(!m)return;m.paidUntil=addP(m.paidUntil>=t?m.paidUntil:t,m.plan);save();render();toast(m.name+" paid "+rs(cfg.fees[m.plan])+". Active until "+fd(m.paidUntil)+".")}
+  if(p){const m=members.find(x=>x.id==p.dataset.pay),t=T();if(!m||!hasMembership(m)||locked||loadBad)return;m.paidUntil=addP(m.paidUntil>=t?m.paidUntil:t,m.plan);save();render();toast(m.name+" paid "+rs(cfg.fees[m.plan])+". Active until "+fd(m.paidUntil)+".")}
   const r=e.target.closest("[data-rem]");
-  if(r){const m=members.find(x=>x.id==r.dataset.rem);if(!m)return;m.last=T();save();setTimeout(render,300);toast("Reminder opened for "+m.name+".")}
+  if(r){const m=members.find(x=>x.id==r.dataset.rem);if(!m||!hasMembership(m)||locked||loadBad)return;m.last=T();save();setTimeout(render,300);toast("Reminder opened for "+m.name+".")}
   const f=e.target.closest("#flt button");
   if(f){document.querySelectorAll("#flt button").forEach(b=>b.setAttribute("aria-pressed",b===f));flt=f.dataset.v;render()}
   const bb=e.target.closest("[data-bb]");
@@ -965,7 +989,8 @@ document.addEventListener("input",e=>{
   if(pmx){if(locked||loadBad)return;const pl=cfg.plans.find(x=>x.id===pmx[2]);if(pl){if(!updatePlanField(pl,pmx[1],e.target.value))return;if(pmx[1]==="pu"){const length=$("pm-"+pl.id);length.max=pl.unit==="d"?365:60;length.value=pl.months}save();render()}return}
 });
 $("add").onclick=()=>{
-  const name=$("fn").value.trim(),ph=$("fp").value.replace(/\D/g,""),plan=$("fl").value,start=$("fs").value||T();
+  if(locked||loadBad)return;const kind=Attendance.enabled()?$("newBillingType").value:"membership",isMember=kind!=="attendance";
+  if(!["membership","attendance"].includes(kind))return;const name=$("fn").value.trim(),ph=$("fp").value.replace(/\D/g,""),plan=$("fl").value,start=$("fs").value||T();
   if(!name){$("err").textContent="Enter the member’s name.";return}
   if(ph.length!==10){$("err").textContent="Enter a 10-digit phone number.";return}
   const same=x=>x&&x.phone===ph,dupM=members.find(same),dupR=removed.find(same);
@@ -974,8 +999,9 @@ $("add").onclick=()=>{
   if((dupM||dupR)&&!confirm("This phone number already belongs to "+(dupM||dupR).name+(dupM?"":" (removed)")+". Add "+name+" anyway?"))return;
   $("err").textContent="";
   let newId=Date.now();while(members.some(m=>m.id===newId)||removed.some(m=>m.id===newId))newId++;
-  if(!Attendance.prepareNewMember(newId))return;
-  members.push({id:newId,name,phone:ph,plan,start,paidUntil:$("fd").value==="paid"?addP(start,plan):addD(start,-1),last:"",session:$("fsn").value,note:$("fnote").value.trim()});
+  if(!ISO_D.test(start)||isMember&&!cfg.plans.some(p=>p.id===plan)){toast("Choose a valid date and membership plan.");return}
+  if(!Attendance.prepareNewMember(newId,kind))return;
+  members.push({id:newId,name,phone:ph,billingType:kind,plan:isMember?plan:"",start,paidUntil:isMember?($("fd").value==="paid"?addP(start,plan):addD(start,-1)):"",last:"",session:isMember?$("fsn").value:"",note:$("fnote").value.trim()});
   save();$("fn").value="";$("fp").value="";$("fnote").value="";Attendance.resetNewMember();render();toast(name+" added.")
 };
 $("reset").onclick=function(){const b=this,lab="Restore demo data";if(b.dataset.a){delete b.dataset.a;b.textContent=lab;trash(members.filter(m=>!isDemo(m)));members=seed();cfg=defCfg();loadBad=false;save();fillSettings();render();toast("Demo data restored. Your earlier members are under Recently removed for 7 days.")}else{b.dataset.a=1;b.textContent="Tap again: this replaces all your members with demo data";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3500)}};
@@ -1103,9 +1129,14 @@ setInterval(() => { if (!document.hidden) queueCloud(); },30000);
 const REMINDER_TEMPLATES={en:DEF_TPL,hi:"नमस्ते {name}, यह {business} की ओर से सदस्यता शुल्क का रिमाइंडर है। आपके {plan} प्लान के {amount} शुल्क {when}। कृपया भुगतान {pay} करें। धन्यवाद!",mr:"नमस्कार {name}, हा {business} कडून सदस्यत्व शुल्काचा स्मरण संदेश आहे. आपल्या {plan} योजनेच्या {amount} शुल्काची देय तारीख: {when}. कृपया {pay} पैसे भरा. धन्यवाद!"};
 $("remLang").onchange=()=>{if(locked)return;const next=$("remLang").value,previous=cfg.remLang||"en";cfg.reminderTemplates=cfg.reminderTemplates||{};cfg.reminderTemplates[previous]=cfg.tpl;cfg.remLang=next;cfg.tpl=cfg.reminderTemplates[next]||REMINDER_TEMPLATES[next];$("tpl").value=cfg.tpl;save();render()};
 let editingMember=null,editingCustomer=null;
-document.addEventListener("click",e=>{const button=e.target.closest("[data-edit]");if(!button||locked)return;const m=members.find(x=>String(x.id)===button.dataset.edit);if(!m)return;editingMember=m.id;editingCustomer=LIC.mobile;$("editName").value=m.name;$("editPhone").value=m.phone;$("editPlan").innerHTML=Object.keys(PN).map(id=>'<option value="'+esc(id)+'">'+esc(PN[id])+'</option>').join('');$("editPlan").value=m.plan;$("editSession").innerHTML='<option value="">Not set</option>'+SKs().map(id=>'<option value="'+esc(id)+'">'+esc(sn(id))+'</option>').join('');$("editSession").value=m.session||"";$("editStart").value=m.start;$("editUntil").value=m.paidUntil;$("editNote").value=m.note||"";$("memberEditor").showModal()});
+function editBillingUI(){const type=$("editBillingType").value,visible=type!=="attendance";$("editMembershipFields").hidden=!visible;$("editExpiryField").hidden=!visible;$("editMembershipNote").hidden=!visible;$("editUntil").required=visible}
+$("editBillingType").onchange=editBillingUI;
+document.addEventListener("click",e=>{const button=e.target.closest("[data-edit]");if(!button||locked)return;const m=members.find(x=>String(x.id)===button.dataset.edit);if(!m)return;editingMember=m.id;editingCustomer=LIC.mobile;$("editBillingWrap").hidden=!Attendance.enabled();$("editBillingType").value=m.billingType||"legacy";editBillingUI();$("editName").value=m.name;$("editPhone").value=m.phone;$("editPlan").innerHTML=Object.keys(PN).map(id=>'<option value="'+esc(id)+'">'+esc(PN[id])+'</option>').join('');$("editPlan").value=m.plan||cfg.plans[0].id;$("editSession").innerHTML='<option value="">Not set</option>'+SKs().map(id=>'<option value="'+esc(id)+'">'+esc(sn(id))+'</option>').join('');$("editSession").value=m.session||"";$("editStart").value=m.start;$("editUntil").value=m.paidUntil;$("editNote").value=m.note||"";$("memberEditor").showModal()});
 $("editCancel").onclick=()=>$("memberEditor").close();
-$("editForm").onsubmit=e=>{e.preventDefault();if(locked||LIC.mobile!==editingCustomer){$("memberEditor").close();return}const m=members.find(x=>x.id===editingMember);if(!m)return;const name=$("editName").value.trim(),phone=$("editPhone").value.trim();if(!name||!/^\d{10}$/.test(phone)){toast("Enter a name and a 10-digit phone number.");return}Object.assign(m,{name,phone,plan:$("editPlan").value,session:$("editSession").value,start:$("editStart").value,paidUntil:$("editUntil").value,note:$("editNote").value.trim()});save();render();$("memberEditor").close();toast("Member updated.")};
+$("editForm").onsubmit=e=>{e.preventDefault();if(locked||LIC.mobile!==editingCustomer){$("memberEditor").close();return}const m=members.find(x=>x.id===editingMember);if(!m)return;const name=$("editName").value.trim(),phone=$("editPhone").value.trim();if(!name||!/^\d{10}$/.test(phone)){toast("Enter a name and a 10-digit phone number.");return}const type=Attendance.enabled()?$("editBillingType").value:(m.billingType||"legacy"),prior=m.billingType||"legacy";if(!["membership","attendance","legacy"].includes(type))return;
+if(type!==prior&&!confirm("Change future billing type? Existing attendance bills and saved membership dates will be preserved. Membership + attendance uses separate charges."))return;
+const start=$("editStart").value;if(!ISO_D.test(start)||type!=="attendance"&&(!ISO_D.test($("editUntil").value)||!PN[$("editPlan").value])){toast("Enter a valid start date, plan and paid-until date.");return}
+Object.assign(m,{name,phone,start,note:$("editNote").value.trim()});if(type!=="attendance")Object.assign(m,{plan:$("editPlan").value,session:$("editSession").value,paidUntil:$("editUntil").value});if(type==="legacy")delete m.billingType;else m.billingType=type;save();render();$("memberEditor").close();toast("Member updated.")};
 
 Attendance.bind();
 init().catch(e=>{console.error(e);toast("Startup problem: "+e.message)});
