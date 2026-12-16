@@ -1,6 +1,7 @@
 {
-  "version": "2026-12-17-all-rounder-9",
+  "version": "2026-12-17-reference-ui-10",
   "notes": [
+    "Reference UI: compact navy/orange navigation, separate add-member screens, three-column attendance and monthly summaries, compact mobile cards, editable session settings and private sync.",
     "Final all-rounder: simplified billing type choices, customizable session label, attendance-only billing and reminders, quick actions, updated Google Sheets reports.",
     "Overview Plans and Fees: separate Membership and Attendance cards; current billing totals and average over up to three completed months, optimized monthly aggregation.",
     "Monthly Bills: inactive member history separated; returning members automatically use current membership status. Member PDF follows business, batch, plan and fee settings; plan editing validation corrected.",
