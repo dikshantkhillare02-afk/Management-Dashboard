@@ -1,0 +1,311 @@
+/* Attendance extension. Existing dashboard storage and licensing stay independent. */
+const Attendance=(()=>{
+ const defaults=()=>({enabled:false,timezone:'Asia/Kolkata',sessions:[
+  {id:'morning',name:'Morning',price:6000,time:'',active:true},
+  {id:'lunch',name:'Lunch',price:6500,time:'',active:true},
+  {id:'night',name:'Night',price:7000,time:'',active:true}]});
+ const money=p=>rs(p/100),copy=v=>JSON.parse(JSON.stringify(v)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const monthOK=m=>/^20\d\d-(0[1-9]|1[0-2])$/.test(m);
+ const dateOK=d=>typeof d==='string'&&monthOK(d.slice(0,7))&&ISO_D.test(d);
+ const uid=()=>crypto.randomUUID().replace(/-/g,'');
+ const $a=id=>document.getElementById(id);
+ let scope='',cache={},busy=false,notice='',day='',lastToday='',month='',view='daily',search='',filter='all',calendarMember=null,calendarMonth='',calendarDay='',assignMember=null,settingsDraft=null,settingsOpen=false;
+ const connection=()=>{try{
+  if(!LIC.ok||localStorage.getItem('gymdesk-mobile')!==LIC.mobile||!ownUrl())return null;
+  const state=JSON.parse(localStorage.getItem(recordKey()+':cloud')||'{}');
+  return /^[a-f0-9]{64}$/.test(state.code||'')?{mobile:LIC.mobile,url:ownUrl(),code:state.code}:null;
+ }catch(e){return null}};
+ const prefix=c=>'gymdesk-att-v1:'+c.mobile+':'+encodeURIComponent(c.url)+':';
+ const key=b=>scope+b;
+ function read(b){if(!scope)return null;try{const r=localStorage.getItem(key(b));return r?JSON.parse(r):null}catch(e){return null}}
+ function write(b,r){localStorage.setItem(key(b),JSON.stringify(r));cache[b]=r;}
+ const entry=b=>cache[b]||read(b);
+ const current=b=>{const r=entry(b);return r?r.state:{}};
+ const cfgA=()=>current('settings').config||defaults();
+ const enabled=()=>!!LIC.ok&&!!scope&&cfgA().enabled;
+ const today=()=>{try{const p=new Intl.DateTimeFormat('en-CA',{timeZone:cfgA().timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const x=t=>p.find(y=>y.type===t).value;return x('year')+'-'+x('month')+'-'+x('day')}catch(e){return T()}};
+ const active=()=>cfgA().sessions.filter(x=>x.active);
+ const assignment=id=>current('settings')['m:'+id]||{sessions:active().map(s=>s.id),mode:'session',rate:0};
+ const rowKey=(id,d)=>'d:'+id+':'+d, billKey=id=>'b:'+id;
+ const get=(b,k)=>Object.prototype.hasOwnProperty.call(current(b),k)?current(b)[k]:null;
+ function pendingBuckets(){if(!scope)return [];return Object.keys(localStorage).filter(k=>k.startsWith(scope)).map(k=>k.slice(scope.length)).filter(b=>{const r=read(b);return r&&r.queue&&r.queue.length})}
+ function status(s){notice=s;const e=$a('attStatus');if(e)e.textContent=s;const f=$a('attSettingsStatus');if(f)f.textContent=s;}
+ async function call(action,extra={},conn=connection()){
+  if(!conn)throw Error('Connect this customer’s private Google Sheet first.');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+  try{
+   const r=await fetch(conn.url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,body:JSON.stringify({action:'attendance_'+action,mobile:conn.mobile,code:conn.code,...extra})});
+   const j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Attendance service unavailable.');
+   if(!j.ok&&!j.conflict)throw Error('Unexpected attendance response. Update the Google Apps Script first.');
+   return j;
+  }finally{clearTimeout(timer)}
+ }
+ function switchScope(){
+  const c=connection(),next=c?prefix(c):'';
+  if(next===scope)return false;
+  scope=next;cache={};day='';month='';lastToday='';calendarMember=null;settingsDraft=null;settingsOpen=false;
+  for(const id of ['attCalendar','attAssign'])if($a(id)?.open)$a(id).close();
+  notice=scope?'Checking attendance backup…':'Connect Google Sheets in Settings to enable Attendance.';
+  return true;
+ }
+ function compact(){
+  if(!scope)return;
+  const keep=new Set(['settings',day.slice(0,7),month,calendarMonth]);
+  for(const b of Object.keys(cache))if(!keep.has(b)&&!entry(b)?.queue.length)delete cache[b];
+  for(const k of Object.keys(localStorage))if(k.startsWith(scope)){
+   const b=k.slice(scope.length),r=read(b);if(!keep.has(b)&&r&&!r.queue.length)localStorage.removeItem(k);
+  }
+ }
+ async function syncBucket(b,conn,startScope){
+  if(startScope!==scope)return;
+  let r=read(b);
+  while(r?.queue?.length){
+   let ops=[];for(const op of r.queue){if(ops.length>=30||JSON.stringify([...ops,op]).length>220000)break;ops.push(op)}
+   if(!ops.length)throw Error('Attendance change exceeds safe batch size.');
+   const result=await call('batch',{bucket:b,ops},conn);
+   if(startScope!==scope)return;
+   if(result.conflict)throw Error('Conflict in '+b+'. Another device changed '+result.key+'. Pending changes are retained; export them or discard only after reviewing.');
+   r=read(b);if(!r||ops.some((op,i)=>r.queue[i]?.tx!==op.tx))throw Error('Another tab changed the pending queue. Retry.');
+   r.queue.splice(0,ops.length);write(b,r);
+  }
+  const remote=await call('read',{bucket:b},conn);
+  if(startScope!==scope)return;
+  if(!remote.state||typeof remote.state!=='object')throw Error('Attendance backend must be updated.');
+  r=read(b);if(r?.queue?.length)return;
+  write(b,{state:remote.state,queue:[]});
+ }
+ async function sync(){
+  if(busy)return;
+  switchScope();const conn=connection(),startScope=scope;if(!conn){refresh();return;}
+  const previouslyEnabled=enabled();busy=true;
+  try{
+   const buckets=new Set(['settings',...pendingBuckets()]);
+   if(enabled()||tab==='attendance'){if(monthOK(day.slice(0,7)))buckets.add(day.slice(0,7));if(monthOK(month))buckets.add(month);if(calendarMember&&monthOK(calendarMonth))buckets.add(calendarMonth)}
+   for(const b of buckets)await syncBucket(b,conn,startScope);
+   if(startScope===scope){status(pendingBuckets().length?'Attendance changes waiting to sync.':'Attendance synced to private Google Sheet.');compact()}
+  }catch(e){if(startScope===scope)status('Attendance not synced: '+cloudErr(e))}
+  finally{busy=false;refresh();if(startScope!==scope)sync();else if(previouslyEnabled!==enabled())render()}
+ }
+ function mutate(b,values){
+  if(!scope||!connection()||!LIC.ok||loadBad){toast('Connect and restore the private Google Sheet first.');return false;}
+  const r=read(b);if(!r){toast('Load this attendance period online before recording.');sync();return false}
+  const state=copy(r.state),changes=[];
+  for(const [k,v] of Object.entries(values)){
+   const old=Object.prototype.hasOwnProperty.call(state,k)?state[k]:null;
+   if(!same(old,v)){changes.push({key:k,old,value:v});state[k]=v}
+  }
+  if(!changes.length)return true;
+  if(r.queue.length>=1500){toast('Too many pending changes. Connect to Google Sheets before continuing.');return false;}
+  try{write(b,{state,queue:[...r.queue,{tx:uid(),changes}]})}
+  catch(e){toast('Device storage unavailable. Attendance was NOT changed.');return false;}
+  status('Saved on device; waiting for Google Sheets.');refresh();sync();return true
+ }
+ function dateInit(){
+  const t=today();
+  if(!day||day===lastToday)day=t;
+  if(!month||month===lastToday.slice(0,7))month=t.slice(0,7);
+  lastToday=t;
+ }
+ function hook(){
+  const changed=switchScope();dateInit();
+  const t=$a('attTab');if(t)t.hidden=!enabled();
+  if(tab==='attendance'&&!enabled())showTab('overview');
+  if(changed||scope&&!entry('settings'))sync();
+  refresh();
+ }
+ function memberButton(m){return enabled()?'<button class="btn sm" type="button" data-att-cal="'+esc(m.id)+'">Calendar</button>':''}
+ function getBill(b,id){return get(b,billKey(id))}
+ function monthlyStats(b,id){
+  const st=current(b),bill=st[billKey(id)],rows=Object.entries(st).filter(([k,v])=>k.startsWith('d:'+id+':')&&v.sessions.length);
+  const sessions=rows.reduce((n,[k,v])=>n+v.sessions.length,0);
+  const items=rows.reduce((n,[k,v])=>n+v.sessions.reduce((p,s)=>p+s.price,0),0);
+  const charges=!bill?0:bill.mode==='monthly'?bill.rate:bill.mode==='day'?rows.length*bill.rate:items;
+  const paid=Object.entries(st).filter(([k])=>k.startsWith('p:'+id+':')).reduce((n,[k,v])=>n+v.amount,0);
+  return {days:rows.length,sessions,charges,paid,balance:charges-paid,rows,bill}
+ }
+ function dailyCost(b,id,r){if(!r?.sessions.length)return 0;const bill=getBill(b,id);return bill?.mode==='monthly'?0:bill?.mode==='day'?bill.rate:r.sessions.reduce((n,s)=>n+s.price,0)}
+ const modeName=m=>({session:'Per session',day:'Per day',monthly:'Fixed monthly'}[m]||'Per session');
+ function settingUI(){
+  const el=$a('attEnabled');if(!el)return;
+  el.checked=enabled();el.disabled=!scope||!entry('settings')||!LIC.ok||loadBad;
+  $a('attSettingsStatus').textContent=notice;
+  $a('attOptions').hidden=!enabled();$a('attSettingsEditor').hidden=!settingsOpen||!enabled();
+  if(!settingsOpen||!enabled())return;
+ }
+ function editSettings(){
+  settingsDraft=copy(cfgA());settingsOpen=true;
+  $a('attZone').value=settingsDraft.timezone;drawSettings();settingUI()
+ }
+ function drawSettings(){
+  $a('attSessionEdit').innerHTML=settingsDraft.sessions.map((s,i)=>'<div class="att-session-edit"><label>Session name<input maxlength="60" data-att-setting="name" data-i="'+i+'" value="'+esc(s.name)+'"></label><label>Price (₹)<input type="number" min="0" max="1000000" step="0.01" data-att-setting="price" data-i="'+i+'" value="'+s.price/100+'"></label><label>Time (optional)<input maxlength="60" data-att-setting="time" data-i="'+i+'" value="'+esc(s.time)+'"></label><label class="att-check"><input type="checkbox" data-att-setting="active" data-i="'+i+'" '+(s.active?'checked':'')+'> Active</label></div>').join('');
+ }
+ function refresh(){
+  settingUI();const t=$a('attTab');if(t)t.hidden=!enabled();
+  if(tab==='attendance'&&!enabled())showTab('overview');
+  if(tab==='attendance'&&enabled())draw();
+  if(calendarMember&&$a('attCalendar').open)drawCalendar();
+ }
+ function draw(){
+  dateInit();const b=day.slice(0,7),state=current(b),ready=!!entry(b);
+  $a('attDate').value=day;$a('attDate').max=today();$a('attMonth').value=month;$a('attMonth').max=today().slice(0,7);
+  $a('attDateWrap').hidden=view!=='daily';$a('attMonthWrap').hidden=view!=='monthly';
+  $a('attDaily').setAttribute('aria-pressed',view==='daily');$a('attMonthly').setAttribute('aria-pressed',view==='monthly');
+  $a('attSummary').hidden=view!=='daily';
+  $a('attStatus').textContent=notice;
+  $a('attSearch').value=search;
+  const all=[...active()];for(const [k,r] of Object.entries(state))if(k.endsWith(':'+day)&&r.sessions)for(const s of r.sessions)if(!all.some(x=>x.id===s.id))all.push(s);
+  $a('attFilterWrap').hidden=view!=='daily';
+  $a('attFilter').innerHTML='<option value="all">All sessions</option>'+all.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+  if(!all.some(s=>s.id===filter))filter='all';$a('attFilter').value=filter;
+  const rows=Object.entries(state).filter(([k,r])=>k.startsWith('d:')&&k.endsWith(':'+day));
+  $a('attMemberCount').textContent=members.length;
+  $a('attMealCount').nextElementSibling.textContent=day===today()?'Meals Today':'Meals / sessions';
+  $a('attMealCount').textContent=rows.reduce((a,[k,r])=>a+r.sessions.length,0);
+  $a('attDailyCharge').textContent=money(rows.reduce((a,[k,r])=>a+dailyCost(b,k.split(':')[1],r),0));
+  const found=m=>!search||m.name.toLowerCase().includes(search.toLowerCase())||String(m.phone||'').includes(search);
+  if(view==='daily'){
+   if(!ready){$a('attBody').innerHTML='<p class="note">Load this day online before recording attendance.</p>';return}
+   const list=members.filter(found);
+   $a('attBody').innerHTML=list.length?list.map(m=>{
+    const a=assignment(m.id),r=state[rowKey(m.id,day)]||{sessions:[]},ss=all.filter(s=>(a.sessions.includes(s.id)&&s.active)||r.sessions.some(x=>x.id===s.id)).filter(s=>filter==='all'||s.id===filter);
+    if(filter!=='all'&&!ss.length)return '';
+    return '<div class="att-member"><div><b>'+esc(m.name)+'</b><div class="note">'+esc(m.phone)+' · '+esc(modeName(getBill(b,m.id)?.mode||a.mode))+'</div></div><div class="att-checks">'+(ss.length?ss.map(s=>{
+     const checked=r.sessions.find(x=>x.id===s.id);return '<label class="att-check"><input type="checkbox" data-att-mark="'+esc(m.id)+'" data-session="'+esc(s.id)+'" '+(checked?'checked':'')+(isDemo(m)||loadBad?' disabled':'')+'> <span>'+esc(checked?.name||s.name)+' <small>'+money(checked?.price??s.price)+(s.time?' · '+esc(s.time):'')+'</small></span></label>';
+    }).join(''):'<span class="note">No assigned sessions</span>')+'</div><div class="att-member-foot"><b>'+money(dailyCost(b,m.id,r))+'</b><button class="btn sm" data-att-assign="'+m.id+'">Assign</button><button class="btn sm" data-att-cal="'+m.id+'">Calendar</button></div></div>'
+   }).join(''):'<p class="note">No members match.</p>';
+  }else{
+   if(!entry(month)){$a('attBody').innerHTML='<p class="note">Load this month online to see bills.</p>';return}
+   const st=current(month),people=new Map(members.map(m=>[String(m.id),m]));
+   for(const [k,v] of Object.entries(st))if(/^b:|^d:|^p:/.test(k)){const id=k.split(':')[1];if(!people.has(id))people.set(id,{id,name:v.name,phone:''})}
+   const list=[...people.values()].filter(found);
+   const rows=list.map(m=>({m,s:monthlyStats(month,m.id)}));
+   const totals=[...people.values()].map(m=>({s:monthlyStats(month,m.id)})).reduce((a,{s})=>[a[0]+s.charges,a[1]+s.paid,a[2]+s.balance],[0,0,0]);
+   $a('attBody').innerHTML='<div class="att-totals"><b>Charges '+money(totals[0])+'</b><b>Received '+money(totals[1])+'</b><b>Balance '+money(totals[2])+'</b></div><div class="scroll"><table><tr><th>Member</th><th>Days</th><th>Meals</th><th>Charges</th><th>Received</th><th>Balance</th><th>Actions</th></tr>'+rows.map(({m,s})=>'<tr><td><b>'+esc(m.name)+'</b><div class="note">'+esc(modeName(s.bill?.mode||assignment(m.id).mode))+'</div></td><td>'+s.days+'</td><td>'+s.sessions+'</td><td>'+money(s.charges)+'</td><td>'+money(s.paid)+'</td><td>'+money(s.balance)+'</td><td><div class="acts"><button class="btn sm" data-att-cal="'+m.id+'">Calendar</button>'+(!s.bill&&members.some(x=>String(x.id)===String(m.id))&&!isDemo(m)?'<button class="btn sm" data-att-bill="'+m.id+'">Create bill</button>':'')+(s.bill?'<button class="btn sm pri" data-att-pay="'+m.id+'">Payment</button><button class="btn sm" data-att-invoice="'+m.id+'">Bill</button>':'')+'</div></td></tr>').join('')+'</table></div>';
+  }
+ }
+ function snapshot(m){const a=assignment(m.id);return {name:m.name,mode:a.mode,rate:a.rate}}
+ function mark(id,sid,checked){
+  const m=members.find(x=>String(x.id)===id);if(!m||isDemo(m)||!dateOK(day)||day>today())return;
+  const b=day.slice(0,7),key=rowKey(id,day),r=copy(get(b,key)||{name:m.name,sessions:[]});
+  const session=active().find(s=>s.id===sid);
+  if(checked){if(!session||!assignment(id).sessions.includes(sid)||r.sessions.some(s=>s.id===sid))return;r.sessions.push({id:sid,name:session.name,price:session.price})}
+  else {if(!r.sessions.some(s=>s.id===sid))return;if(!confirm('Remove this checked session from '+m.name+' on '+day+'?')){draw();return}r.sessions=r.sessions.filter(s=>s.id!==sid)}
+  const values={};if(!getBill(b,id)&&r.sessions.length)values[billKey(id)]=snapshot(m);values[key]=r;
+  if(!mutate(b,values))draw();
+ }
+ function openAssign(id){
+  const m=members.find(x=>String(x.id)===id);if(!m)return;
+  assignMember=id;const a=assignment(id);$a('attAssignTitle').textContent='Attendance setup · '+m.name;
+  $a('attAssignSessions').innerHTML=active().map(s=>'<label class="att-check"><input type="checkbox" value="'+esc(s.id)+'" '+(a.sessions.includes(s.id)?'checked':'')+'> '+esc(s.name)+'</label>').join('');
+  $a('attMode').value=a.mode;$a('attRate').value=a.rate/100;$a('attAssign').showModal();
+ }
+ function openCalendar(id){
+  calendarMember=id;calendarMonth=view==='monthly'&&tab==='attendance'?month:day.slice(0,7)||today().slice(0,7);calendarDay='';
+  $a('attCalendar').showModal();drawCalendar();sync()
+ }
+ function drawCalendar(){
+  if(!calendarMember)return;const id=calendarMember,b=calendarMonth,st=current(b),stats=monthlyStats(b,id);
+  const name=members.find(m=>String(m.id)===id)?.name||st[billKey(id)]?.name||'Member';
+  $a('attCalTitle').textContent=name+' · Attendance calendar';$a('attCalMonth').value=b;$a('attCalMonth').max=today().slice(0,7);
+  $a('attCalStats').textContent='Attendance Days: '+stats.days+' · Total Meals: '+stats.sessions+' · Charges: '+money(stats.charges);
+  if(!entry(b)){$a('attCalGrid').innerHTML='Load this month online.';return}
+  const [y,m]=b.split('-').map(Number),start=new Date(Date.UTC(y,m-1,1)).getUTCDay(),n=new Date(Date.UTC(y,m,0)).getUTCDate();
+  $a('attCalGrid').innerHTML=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>'<span class="note">'+d+'</span>').join('')+'<span></span>'.repeat(start)+Array.from({length:n},(_,i)=>{
+   const d=b+'-'+String(i+1).padStart(2,'0'),r=st[rowKey(id,d)],count=r?.sessions.length||0;
+   return '<button type="button" class="att-cal-day" data-att-day="'+d+'" aria-label="'+d+', '+count+' sessions" '+(calendarDay===d?'aria-current="date"':'')+'>'+String(i+1)+'<span class="att-ticks">'+('✓'.repeat(Math.min(3,count)))+(count>3?'+'+(count-3):'')+'</span></button>'
+  }).join('');
+  const detail=calendarDay?st[rowKey(id,calendarDay)]:null;
+  $a('attCalDetail').innerHTML=calendarDay?'<b>'+esc(calendarDay)+'</b>'+(!detail?.sessions.length?'<p class="note">No checked sessions.</p>':detail.sessions.map(s=>'<div>'+esc(s.name)+' · '+money(s.price)+'</div>').join('')+'<p><b>Billed that day: '+money(dailyCost(b,id,detail))+'</b></p>'+(stats.bill?.mode==='monthly'?'<p class="note">Included in fixed monthly bill.</p>':'')):'<p class="note">Select a date to see sessions and charges.</p>';
+ }
+ function pay(id){
+  const bill=getBill(month,id);if(!bill)return;
+  const x=prompt('Payment received (₹) for '+bill.name+' · '+month);if(x===null)return;const amount=Math.round(Number(x)*100);
+  if(!x.trim()||!Number.isSafeInteger(amount)||amount<=0||amount>100000000){toast('Enter a valid positive amount.');return}
+  const note=prompt('Payment reference / note (optional)','');if(note===null)return;
+  if(!confirm('Record '+money(amount)+' received for '+bill.name+' ('+month+')?'))return;
+  mutate(month,{['p:'+id+':'+uid()]:{name:bill.name,amount,date:today(),note:note.slice(0,200)}})
+ }
+ function invoice(id){
+  const s=monthlyStats(month,id),b=s.bill;if(!b)return;
+  const rows=s.rows.map(([k,r])=>k.split(':')[2]+' | '+r.sessions.map(x=>x.name+' '+money(x.price)).join(', ')+' | '+money(dailyCost(month,id,r)));
+  const payments=Object.entries(current(month)).filter(([k])=>k.startsWith('p:'+id+':')).map(([k,v])=>v.date+' | '+money(v.amount)+' | '+v.note);
+  const content=[cfg.gym,'Attendance bill: '+month,b.name,modeName(b.mode),'Days: '+s.days,'Meals: '+s.sessions,'Charges: '+money(s.charges),'Payments: '+money(s.paid),'Balance: '+money(s.balance),'Date | Checked sessions | Billed',...rows,'Payments',...payments].join('\n');
+  download('attendance-bill-'+month+'-'+id+'.txt',content,'text/plain');
+ }
+ function download(name,content,type='application/json'){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+ }
+ async function exportAll(){
+  switchScope();const c=connection();if(!c){if(Object.keys(localStorage).some(k=>k.startsWith('gymdesk-att-v1:'+String(LIC.mobile)+':')))throw Error('Reconnect Google Sheets to include attendance.');return null;}
+  if(busy)throw Error('Attendance sync is in progress. Try again shortly.');
+  await sync();if(pendingBuckets().length)throw Error('Attendance has unsynced changes. Retry before exporting the full backup.');
+  const start=scope;let buckets;try{buckets=(await call('list',{},c)).buckets}catch(e){if(e.message==='Unknown action.'&&!entry('settings')&&!pendingBuckets().length)return null;throw e}const out={};
+  for(const b of buckets){if(scope!==start)throw Error('Customer changed.');out[b]=(await call('read',{bucket:b},c)).state}
+  if(scope!==start||connection()?.mobile!==c.mobile)throw Error('Customer changed.');
+  return {version:1,customer:sha256('gymdesk:'+c.mobile),buckets:out};
+ }
+ async function restoreAll(a){
+  if(!a)return;
+  if(a.version!==1||!a.buckets||typeof a.buckets!=='object')throw Error('Invalid attendance backup.');
+  const c=connection(),start=scope;if(!c)throw Error('Connect the private Google Sheet before restoring attendance.');
+  if(a.customer&&a.customer!==sha256('gymdesk:'+c.mobile))throw Error('Attendance backup belongs to another customer.');
+  if(busy)throw Error('Attendance sync is in progress. Try again shortly.');
+  await sync();if(pendingBuckets().length)throw Error('Finish pending attendance sync before restoring.');
+  const plans=[];
+  for(const [b,state] of Object.entries(a.buckets)){
+   if(b!=='settings'&&!monthOK(b)||!state||typeof state!=='object')throw Error('Invalid attendance backup period.');
+   const remote=(await call('read',{bucket:b},c)).state,changes=[];
+   for(const [k,v] of Object.entries(state)){
+    if(Object.prototype.hasOwnProperty.call(remote,k)){if(!same(remote[k],v))throw Error('Attendance restore conflict: '+b+' / '+k+'. Existing records were not overwritten.');}
+    else changes.push({key:k,old:null,value:v});
+   }
+   changes.sort((x,y)=>Number(!x.key.startsWith('b:'))-Number(!y.key.startsWith('b:')));
+   plans.push([b,changes]);
+  }
+  // Restore is add-only. If interrupted, retry the same backup; already restored keys are ignored.
+  for(const [b,changes] of plans){let chunk=[];for(const ch of changes){
+   if(chunk.length>=80||JSON.stringify([...chunk,ch]).length>40000){if(scope!==start)throw Error('Customer changed.');const r=await call('write',{bucket:b,tx:uid(),changes:chunk},c);if(!r.ok)throw Error('Attendance restore conflicted. Retry after review.');chunk=[]}
+   chunk.push(ch);
+  }if(chunk.length){if(scope!==start)throw Error('Customer changed.');const r=await call('write',{bucket:b,tx:uid(),changes:chunk},c);if(!r.ok)throw Error('Attendance restore conflicted. Retry after review.')}}
+  await sync();
+ }
+ function pendingExport(){const out={};for(const b of pendingBuckets())out[b]=read(b);download('attendance-pending-review.json',JSON.stringify({version:1,pending:out},null,2))}
+ function bind(){
+  $a('attEnabled').onchange=e=>{const c=copy(cfgA());c.enabled=e.target.checked;if(!mutate('settings',{config:c}))e.target.checked=enabled();if(!c.enabled&&tab==='attendance')showTab('overview');render()};
+  $a('attEditSettings').onclick=editSettings;
+  $a('attAddSession').onclick=()=>{if(settingsDraft.sessions.length>=12){toast('Maximum 12 session types. Deactivate old sessions instead of deleting them.');return}settingsDraft.sessions.push({id:uid(),name:'New session',price:0,time:'',active:true});drawSettings()};
+  $a('attSessionEdit').oninput=e=>{let s=settingsDraft.sessions[+e.target.dataset.i],k=e.target.dataset.attSetting;if(!s||!k)return;s[k]=k==='active'?e.target.checked:k==='price'?Math.round(Number(e.target.value)*100):e.target.value};
+  $a('attSaveSettings').onclick=()=>{
+   const zone=$a('attZone').value.trim();try{new Intl.DateTimeFormat('en',{timeZone:zone})}catch(e){toast('Enter a valid timezone, e.g. Asia/Kolkata.');return}
+   if(!settingsDraft.sessions.every(s=>s.name.trim()&&Number.isSafeInteger(s.price)&&s.price>=0&&s.price<=100000000)){toast('Enter valid session names and prices.');return}
+   settingsDraft.timezone=zone;if(mutate('settings',{config:settingsDraft})){settingsOpen=false;settingsDraft=null;refresh();render()}
+  };
+  $a('attCancelSettings').onclick=()=>{settingsOpen=false;settingsDraft=null;settingUI()};
+  $a('attDaily').onclick=()=>{view='daily';draw();sync()};
+  $a('attMonthly').onclick=()=>{view='monthly';draw();sync()};
+  $a('attDate').onchange=e=>{if(dateOK(e.target.value)&&e.target.value<=today()){day=e.target.value;draw();sync()}};
+  $a('attMonth').onchange=e=>{if(monthOK(e.target.value)&&e.target.value<=today().slice(0,7)){month=e.target.value;draw();sync()}};
+  $a('attSearch').oninput=e=>{search=e.target.value;draw()};
+  $a('attFilter').onchange=e=>{filter=e.target.value;draw()};
+  $a('attRetry').onclick=sync;$a('attPending').onclick=pendingExport;
+  $a('attDiscard').onclick=()=>{if(busy)return toast('Wait for sync to finish.');if(!confirm('Discard ONLY unsynced attendance changes on this device? Export pending changes first. Saved Google Sheets history will not be changed.'))return;for(const b of pendingBuckets()){localStorage.removeItem(key(b));delete cache[b]}sync()};
+  $a('attAssignSave').onclick=()=>{if(!assignMember)return;const rateInput=$a('attRate').value,rate=Math.round(Number(rateInput)*100);if(!rateInput.trim()||!Number.isSafeInteger(rate)||rate<0||rate>100000000){toast('Enter a valid rate.');return}const v={sessions:[...$a('attAssignSessions').querySelectorAll('input:checked')].map(x=>x.value),mode:$a('attMode').value,rate};if(mutate('settings',{['m:'+assignMember]:v}))$a('attAssign').close()};
+  $a('attCalMonth').onchange=e=>{if(monthOK(e.target.value)&&e.target.value<=today().slice(0,7)){calendarMonth=e.target.value;calendarDay='';drawCalendar();sync()}};
+  $a('attCalendar').addEventListener('close',()=>{calendarMember=null;calendarDay=''});
+  document.addEventListener('change',e=>{if(e.target.matches('[data-att-mark]'))mark(e.target.dataset.attMark,e.target.dataset.session,e.target.checked)});
+  document.addEventListener('click',e=>{
+   if(!enabled())return;const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.attCal)openCalendar(b.dataset.attCal);
+   if(b.dataset.attAssign)openAssign(b.dataset.attAssign);
+   if(b.dataset.attDay){calendarDay=b.dataset.attDay;drawCalendar()}
+   if(b.dataset.attBill){const m=members.find(x=>String(x.id)===b.dataset.attBill);if(m&&confirm('Create the '+month+' bill using current billing settings? The monthly rate and mode will be locked.'))mutate(month,{[billKey(m.id)]:snapshot(m)})}
+   if(b.dataset.attPay)pay(b.dataset.attPay);if(b.dataset.attInvoice)invoice(b.dataset.attInvoice);
+  });
+  window.addEventListener('online',sync);
+  window.addEventListener('storage',e=>{if(scope&&e.key?.startsWith(scope)){delete cache[e.key.slice(scope.length)];refresh()}});
+  setInterval(()=>{if(!document.hidden){const old=day;dateInit();if(day!==old&&enabled()){refresh();sync()}}},15000);
+  setInterval(()=>{if(!document.hidden&&connection())sync()},45000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){dateInit();refresh();sync()}});
+ }
+ return {bind,hook,refresh,sync,memberButton,exportAll,restoreAll,enabled,ensure:sync};
+})();

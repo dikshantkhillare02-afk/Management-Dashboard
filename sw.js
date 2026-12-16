@@ -1,6 +1,6 @@
 // Cache only this dashboard's static assets. Customer storage is untouched.
-const CACHE='dashboard-mobile-20261216-v8';
-const ASSETS=['./','./index.html','./backup-config.js','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const CACHE='dashboard-mobile-20261216-v9-attendance';
+const ASSETS=['./','./index.html','./backup-config.js','./attendance.js','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.indexOf('dashboard-mobile-')===0).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('message',event=>{if(event.data==='SKIP_WAITING'||event.data?.type==='SKIP_WAITING')self.skipWaiting()});

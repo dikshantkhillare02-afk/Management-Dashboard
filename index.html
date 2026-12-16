@@ -216,6 +216,28 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #monthMembers[open]>summary .month-chevron{transform:rotate(180deg)}
 #monthMembers:not([open])>.scroll{display:none}
 #monthMembers>.scroll{margin-top:10px}
+
+/* Attendance only: inherits the dashboard theme. */
+#p-attendance .att-toolbar{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#p-attendance .att-toolbar>div{flex:1;min-width:125px}
+#p-attendance .att-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#p-attendance .att-summary .tile{padding:10px}
+#p-attendance .att-summary .n{font-size:clamp(17px,4vw,30px);overflow-wrap:anywhere}
+#p-attendance .att-summary .l{font-size:12px}
+#p-attendance .att-member{display:grid;grid-template-columns:minmax(110px,1fr) minmax(180px,2fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+#p-attendance .att-checks,.att-check{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.att-check input[type=checkbox]{width:19px;height:19px;accent-color:var(--ok);flex:none;margin:0}
+.att-check small{display:block;color:var(--muted);font-size:11px}
+#p-attendance .att-member-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#p-attendance .att-totals{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+#attSessionEdit .att-session-edit{display:grid;grid-template-columns:2fr 1fr 1.5fr auto;gap:8px;align-items:end;margin:8px 0}
+#attCalendar,#attAssign{max-width:min(580px,94vw);width:100%;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface);color:var(--ink)}
+#attCalendar::backdrop,#attAssign::backdrop{background:#0008}
+#attCalGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin:10px 0}
+.att-cal-day{display:grid;justify-items:center;align-content:center;min-height:44px;min-width:0;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;padding:3px;cursor:pointer}
+.att-cal-day[aria-current=date]{border:2px solid var(--brand)}
+.att-ticks{color:var(--ok);font-weight:800;font-size:12px;white-space:nowrap}
+@media(max-width:650px){#p-attendance .att-member{grid-template-columns:1fr;gap:5px}#attSessionEdit .att-session-edit{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -230,6 +252,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
   <button role="tab" data-t="overview" aria-selected="true">Overview</button>
   <button role="tab" data-t="members" aria-selected="false">Members</button>
   <button role="tab" data-t="reminders" aria-selected="false">Reminders</button>
+  <button role="tab" data-t="attendance" id="attTab" aria-selected="false" hidden>Attendance</button>
   <button role="tab" data-t="settings" aria-selected="false">Settings</button>
 </div>
 
@@ -285,6 +308,20 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
     <p class="note">Tap WhatsApp to open the message ready to send. The date is saved so you can see who you already reminded.</p></div>
 </section>
 
+<section id="p-attendance" hidden>
+ <div class="card">
+  <div class="seg" style="margin-bottom:8px"><button type="button" id="attDaily" aria-pressed="true">Daily / Sessions</button><button type="button" id="attMonthly" aria-pressed="false">Monthly bills</button></div>
+  <div class="att-toolbar"><div id="attDateWrap"><label for="attDate">Date</label><input id="attDate" type="date"></div><div id="attMonthWrap" hidden><label for="attMonth">Month</label><input id="attMonth" type="month"></div></div>
+  <div class="att-summary" id="attSummary">
+   <div class="tile good"><div class="n" id="attMemberCount">0</div><div class="l">Members</div></div>
+   <div class="tile good"><div class="n" id="attMealCount">0</div><div class="l">Meals / sessions</div></div>
+   <div class="tile good"><div class="n" id="attDailyCharge">₹0</div><div class="l">Daily charges</div></div>
+  </div>
+  <div class="att-toolbar"><div><label for="attSearch">Member search</label><input id="attSearch" type="search" placeholder="Name or phone"></div><div id="attFilterWrap"><label for="attFilter">Session</label><select id="attFilter"></select></div></div>
+  <p class="note" id="attStatus" role="status"></p><p class="note" style="margin:4px 0">Fixed monthly charges appear on the monthly bill, not in daily charges.</p><div class="acts"><button class="btn sm" id="attRetry">Sync now</button><button class="btn sm" id="attPending">Export pending changes</button><button class="btn sm danger" id="attDiscard">Discard unsynced changes</button></div>
+  <div id="attBody" style="margin-top:8px"></div>
+ </div>
+</section>
 <section id="p-settings" hidden>
   <div class="card" id="instCard" hidden><h2>Install as an app</h2><p class="note" id="instTx"></p><div class="acts"><button class="btn pri" id="instBtn" type="button" hidden>Install app</button></div></div>
   <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="lps one" id="actPlan" hidden></div><div id="actForm"><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" id="actChg" type="button" hidden>Use another mobile number</button></div><h3 id="lpH">Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p></div>
@@ -302,6 +339,12 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
   <div class="card"><h2>Membership plans and fees</h2><p class="note">Add any membership option, for example "Student 3 months" or "Couple annual". Choose Days or Months, set how long it lasts and its fee in ₹. Use a day plan for one-day visitors, for example a customer who rents a book or uses the gym for a day.</p><div id="planList"></div><div class="acts"><button class="btn pri" id="addPlan" type="button">Add plan</button></div></div>
   <div class="card"><h2>Auto-refresh</h2><p class="note">Keeps the dashboard up to date while the app stays open: member statuses change at midnight, the screen refreshes when you come back to the app, and changes made in another window appear here too.</p><div class="f2"><div><label for="rfs">Refresh every</label><select id="rfs"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div></div></div>
   <div class="card"><h2>Time sessions</h2><p class="note">Add as many batches as you need (up to 12), for example "Morning (6-9 AM)". You pick one for each member when you add them.</p><div id="sessList"></div><div class="acts"><button class="btn pri" id="addSess" type="button">Add session</button></div></div>
+  <div class="card" id="attSettings"><h2>Attendance</h2>
+    <label class="att-check"><input type="checkbox" id="attEnabled" disabled> Enable Attendance</label>
+    <p class="note" id="attSettingsStatus" role="status">Connect Google Sheets to enable Attendance.</p>
+    <div id="attOptions" hidden><button class="btn" id="attEditSettings">Customize attendance sessions</button><p class="note">Disabling hides Attendance without deleting records. Existing membership fees are separate from attendance billing.</p></div>
+    <div id="attSettingsEditor" hidden><label for="attZone">Business timezone (IANA)</label><input id="attZone" placeholder="Asia/Kolkata"><div id="attSessionEdit"></div><div class="acts"><button class="btn" id="attAddSession">Add session</button><button class="btn pri" id="attSaveSettings">Save attendance settings</button><button class="btn" id="attCancelSettings">Cancel</button></div><p class="note">Deactivate unused sessions; saved historical names and rates never change.</p></div>
+  </div>
   <div class="card" id="shCard"><h2>Google Sheets backup</h2><p class="note" id="cloudStatus" role="status">Activate your gym to connect cloud backup.</p><label for="cloudUrl">This customer’s Google Sheets connection</label><input id="cloudUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"><p class="note" style="margin:4px 0 10px">Paste the deployed Apps Script link for this customer’s own Google Sheet. This connection is saved separately for each customer.</p><label for="cloudCode">Private recovery code</label><input id="cloudCode" type="password" autocomplete="off"><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudGen">Create a new code</button><button class="btn" type="button" id="cloudShow">Show code</button></div><p class="note" id="cloudGenNote" hidden></p><button class="btn" type="button" id="cloudConnect">Connect or restore</button></div>
   <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
   <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. Use Online backup above to also keep your members safe online.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
@@ -312,7 +355,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 <div class="toast" id="toast" role="status"></div>
 
 <dialog id="memberEditor" aria-labelledby="editTitle"><form id="editForm"><h2 id="editTitle">Edit member</h2><label for="editName">Name</label><input id="editName" required maxlength="80"><label for="editPhone">Phone number</label><input id="editPhone" required inputmode="tel" pattern="[0-9]{10}" maxlength="10"><label for="editPlan">Membership plan</label><select id="editPlan"></select><label for="editSession">Session</label><select id="editSession"></select><div class="f2"><div><label for="editStart">Joined</label><input type="date" id="editStart" required></div><div><label for="editUntil">Paid until</label><input type="date" id="editUntil" required></div></div><p class="note">Changing the plan keeps the paid-until date. Adjust it above if you agreed a new date.</p><label for="editNote">Note</label><textarea id="editNote" maxlength="1000"></textarea><div class="acts"><button class="btn pri" type="submit">Save changes</button><button class="btn" id="editCancel" type="button">Cancel</button></div></form></dialog>
+<dialog id="attCalendar"><h2 id="attCalTitle">Attendance calendar</h2><label for="attCalMonth">Month</label><input type="month" id="attCalMonth"><p id="attCalStats"></p><div id="attCalGrid"></div><div id="attCalDetail"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
+<dialog id="attAssign"><h2 id="attAssignTitle">Member attendance setup</h2><label>Assigned sessions</label><div id="attAssignSessions"></div><label for="attMode">Billing mode</label><select id="attMode"><option value="session">Per session</option><option value="day">Per attended day</option><option value="monthly">Fixed monthly</option></select><label for="attRate">Per-day / fixed-monthly rate (₹)</label><input id="attRate" type="number" min="0" step="0.01"><p class="note">Per-session uses checked session prices. Billing mode and day/month rate lock on the first checked session or Create bill for a month. Fixed monthly bills can be created with zero visits.</p><div class="acts"><button class="btn pri" id="attAssignSave">Save assignment</button><form method="dialog"><button class="btn">Cancel</button></form></div></dialog>
 <script src="backup-config.js"></script>
+<script src="attendance.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const PM=Object.create(null),PN=Object.create(null),PU=Object.create(null);
@@ -487,8 +533,10 @@ $("act").onclick=async()=>{const mob=$("amob").value.replace(/\D/g,"");if(mob.le
   if(cl==="err"){toast("Could not verify this device right now. Check your internet and try again.");return}
   try{localStorage.setItem("gymdesk-mobile",mob);localStorage.setItem("gymdesk-claim-at",String(Date.now()))}catch(e){toast("Could not store this on the device.");return}
   LIC=r;actEdit=false;load();fillSettings();queueCloud();licUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
-function abDownload(){const real=m=>m&&!isDemo(m);
-  const data=JSON.stringify({app:"gymdesk",v:4,saved:new Date().toISOString(),members:members.filter(real),cfg,removed:removed.filter(real)},null,1);
+async function abDownload(){const real=m=>m&&!isDemo(m),customer=LIC.mobile;
+  let attendance=null;try{attendance=await Attendance.exportAll()}catch(e){if(!confirm("Full attendance backup unavailable: "+e.message+" Make a dashboard-only backup instead?"))return}
+  if(!LIC.ok||LIC.mobile!==customer)return toast("Customer changed. Backup cancelled.");
+  const data=JSON.stringify({app:"gymdesk",v:4,saved:new Date().toISOString(),members:members.filter(real),cfg,removed:removed.filter(real),...(attendance?{attendance}: {})},null,1);
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="gym-backup-"+T()+".json";document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);try{localStorage.setItem("gymdesk-lastbk",T())}catch(e){}toast("Backup file saved. Look in your Downloads.")}
 $("abSave").onclick=abDownload;
@@ -648,7 +696,7 @@ function rowsReminder(list){
 const inEd=id=>{const a=document.activeElement,e=$(id);return !!(a&&e&&e.contains(a))};
 function render(){
   syncPlans();applyTheme();fillPlans();fillSess();
-  locked=!LIC.ok;
+  locked=!LIC.ok;Attendance.hook();
   ["fn","fp","fsn","fl","fs","fd","fnote","add","addPlan","addSess","fresh","reset","rf","sName","sTag","sLogo","sUpi","tpl","remLang","rfs"].forEach(id=>{const el=$(id);if(el)el.disabled=locked});
   $("addLock").hidden=!locked;
   if(!inEd("planList"))planList();if(!inEd("sessList"))sessList();drawSw();
@@ -668,7 +716,7 @@ function render(){
   renderMonths();
   const qq=q.toLowerCase(),list=members.filter(m=>(flt==="all"||st(m).k===flt)&&(sf==="all"||(m.session||"none")===sf)&&(!qq||m.name.toLowerCase().includes(qq)||m.phone.includes(qq))).sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil));
   $("tbl").innerHTML=list.length?`<tr><th>Name</th><th>Phone</th><th>Session</th><th>Plan</th><th>Joined</th><th>Paid until</th><th>Status</th><th>Note</th><th></th></tr>`+list.map(m=>{const s=st(m),dz=locked?" disabled":"";
-    return `<tr><td><b>${esc(m.name)}</b></td><td><a href="tel:+91${m.phone}" style="color:inherit">${m.phone}</a></td><td>${esc(sn(m.session))}</td><td>${esc(PN[m.plan])}<br><span class="note">${rs(cfg.fees[m.plan])}</span></td><td>${fd(m.start)}</td><td>${fd(m.paidUntil)}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td><input class="noteinp" data-note="${m.id}" value="${esc(m.note||'')}" placeholder="e.g. book lent" aria-label="Note for ${esc(m.name)}"${dz}></td><td><div class="acts"><button class="btn sm" type="button" data-edit="${m.id}"${dz}>Edit</button>${s.cls!=="ok"?`<button class="btn sm pri" data-pay="${m.id}" type="button"${dz}>Mark paid</button>`:""}${(s.k==="pending"||s.cls==="warn")?`<a class="btn sm" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">Remind</a>`:""}<button class="btn sm danger${delArm==m.id?" arm":""}" data-del="${m.id}" type="button"${dz}>${delArm==m.id?"Tap again to remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td class="note">No members match.</td></tr>`;
+    return `<tr><td><b>${esc(m.name)}</b></td><td><a href="tel:+91${m.phone}" style="color:inherit">${m.phone}</a></td><td>${esc(sn(m.session))}</td><td>${esc(PN[m.plan])}<br><span class="note">${rs(cfg.fees[m.plan])}</span></td><td>${fd(m.start)}</td><td>${fd(m.paidUntil)}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td><input class="noteinp" data-note="${m.id}" value="${esc(m.note||'')}" placeholder="e.g. book lent" aria-label="Note for ${esc(m.name)}"${dz}></td><td><div class="acts"><button class="btn sm" type="button" data-edit="${m.id}"${dz}>Edit</button>${Attendance.memberButton(m)}${s.cls!=="ok"?`<button class="btn sm pri" data-pay="${m.id}" type="button"${dz}>Mark paid</button>`:""}${(s.k==="pending"||s.cls==="warn")?`<a class="btn sm" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">Remind</a>`:""}<button class="btn sm danger${delArm==m.id?" arm":""}" data-del="${m.id}" type="button"${dz}>${delArm==m.id?"Tap again to remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td class="note">No members match.</td></tr>`;
   $("rOver").innerHTML=rowsReminder(pend.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
   $("rSoon").innerHTML=rowsReminder(soonL.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
   removed=removed.filter(x=>Date.now()-new Date(x.removedAt)<7*864e5);
@@ -705,7 +753,7 @@ function fillSess(){const sig=JSON.stringify(cfg.sess);if(sig===sessSig)return;s
   const o=SKs().map(k=>`<option value="${k}">${esc(sn(k))}</option>`).join("");
   const a=$("fsn"),v=a.value;a.innerHTML=o;if(v)a.value=v;
   const f=$("sf"),w=f.value||"all";f.innerHTML='<option value="all">All sessions</option>'+o+'<option value="none">Not set</option>';f.value=w}
-function showTab(t){tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings"].forEach(n=>$("p-"+n).hidden=n!==t)}
+function showTab(t){if(t==="attendance"&&!Attendance.enabled())return;tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings","attendance"].forEach(n=>$("p-"+n).hidden=n!==t);if(t==="attendance"){Attendance.refresh();Attendance.sync()}}
 function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;$("remLang").value=cfg.remLang||"en";planList();drawSw();fillCloudUrl()}
 function drawSw(){const dz=locked?" disabled":"";$("sw").innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${cfg.color===c}"${dz}></button>`).join("")+`<input type="color" id="cc" value="${cfg.color}" aria-label="Custom color"${dz}>`}
 document.addEventListener("click",e=>{
@@ -766,11 +814,11 @@ $("add").onclick=()=>{
   save();$("fn").value="";$("fp").value="";$("fnote").value="";render();toast(name+" added.")
 };
 $("reset").onclick=function(){const b=this,lab="Restore demo data";if(b.dataset.a){delete b.dataset.a;b.textContent=lab;trash(members.filter(m=>!isDemo(m)));members=seed();cfg=defCfg();loadBad=false;save();fillSettings();render();toast("Demo data restored. Your earlier members are under Recently removed for 7 days.")}else{b.dataset.a=1;b.textContent="Tap again: this replaces all your members with demo data";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3500)}};
-$("rf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+$("rf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const restoreCustomer=LIC.mobile;
   try{const r=JSON.parse(await f.text());if(!r||!Array.isArray(r.members))throw 0;
-    const vf=m=>m&&typeof m==="object"&&(typeof m.name==="string"||typeof m.name==="number")&&String(m.name).trim(),ok=r.members.filter(vf),rem=(Array.isArray(r.removed)?r.removed:[]).filter(vf);if(!ok.length&&!rem.length){toast("This backup file has no members, so nothing was changed.");e.target.value="";return}if(!confirm("Replace everything on this device with this backup file? Your current members will be overwritten.")){e.target.value="";return}const c=mergeCfg(r.cfg);removed=cleanList(rem,c,true);members=cleanList(ok.map((m,i)=>Object.assign({},m,{id:m.id||i+1,last:m.last||""})),c);
+    const vf=m=>m&&typeof m==="object"&&(typeof m.name==="string"||typeof m.name==="number")&&String(m.name).trim(),ok=r.members.filter(vf),rem=(Array.isArray(r.removed)?r.removed:[]).filter(vf);if(!ok.length&&!rem.length&&!r.attendance){toast("This backup file has no members, so nothing was changed.");e.target.value="";return}if(!confirm("Replace everything on this device with this backup file? Your current members will be overwritten.")){e.target.value="";return}if(r.attendance)await Attendance.restoreAll(r.attendance);if(!LIC.ok||LIC.mobile!==restoreCustomer)throw Error("Customer changed; dashboard restore cancelled.");const c=mergeCfg(r.cfg);removed=cleanList(rem,c,true);members=cleanList(ok.map((m,i)=>Object.assign({},m,{id:m.id||i+1,last:m.last||""})),c);
     cfg=c;loadBad=false;save();fillSettings();render();if(!members.length){showTab("members");toast("Restored. Your members are under Recently removed: tap Bring back all.")}else toast("Restored "+members.length+" members from backup.")}
-  catch(x){toast("That file isn’t a valid backup.")}
+  catch(x){toast(x instanceof Error?x.message:"That file isn’t a valid backup.")}
   e.target.value=""};
 $("fresh").onclick=function(){const b=this,lab="Start fresh (remove all members)";if(b.dataset.a){trash(members.filter(m=>!isDemo(m)));members=[];save();render();toast("All members cleared. You can bring them back under Recently removed.");b.textContent=lab;delete b.dataset.a}else{b.dataset.a=1;b.textContent="Tap again to clear everything";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3000)}};
 $("fs").value=T();
@@ -894,6 +942,7 @@ document.addEventListener("click",e=>{const button=e.target.closest("[data-edit]
 $("editCancel").onclick=()=>$("memberEditor").close();
 $("editForm").onsubmit=e=>{e.preventDefault();if(locked||LIC.mobile!==editingCustomer){$("memberEditor").close();return}const m=members.find(x=>x.id===editingMember);if(!m)return;const name=$("editName").value.trim(),phone=$("editPhone").value.trim();if(!name||!/^\d{10}$/.test(phone)){toast("Enter a name and a 10-digit phone number.");return}Object.assign(m,{name,phone,plan:$("editPlan").value,session:$("editSession").value,start:$("editStart").value,paidUntil:$("editUntil").value,note:$("editNote").value.trim()});save();render();$("memberEditor").close();toast("Member updated.")};
 
+Attendance.bind();
 init().catch(e=>{console.error(e);toast("Startup problem: "+e.message)});
 </script>
 </body>

@@ -1,6 +1,7 @@
 {
-  "version": "2026-12-16-safe-1",
+  "version": "2026-12-16-attendance-1",
   "notes": [
+    "Optional Attendance: daily sessions, member calendars, monthly bills, and private Google Sheets journal. Disabled until enabled in Settings.",
     "New: Download PDF button on the Members page (name, phone, plan, join date, expiry date).",
     "Safer data: unreadable saved data is no longer overwritten, backups include every real member, and restoring a backup no longer skips members with missing details.",
     "A clear message now appears if the device storage is full."
