@@ -1,7 +1,7 @@
 {
-  "version": "2026-12-15-devices-2",
+  "version": "2026-12-16-pdf-1",
   "notes": [
-    "Each registered mobile number can now be used on up to 2 devices. A 3rd device is refused and nothing is changed.",
-    "Security and stability fixes."
+    "New: Download PDF button on the Members page. It saves a clean member list with name, phone, plan, join date and expiry date.",
+    "Each registered mobile number can be used on up to 2 devices. A 3rd device is refused and nothing is changed."
   ]
 }
