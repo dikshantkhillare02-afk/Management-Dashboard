@@ -1,6 +1,9 @@
 {
-  "version": "2026-12-16-attendance-modes-5",
+  "version": "2026-12-16-overview-billing-8",
   "notes": [
+    "Overview Plans and Fees: separate Membership and Attendance cards; current billing totals and average over up to three completed months, optimized monthly aggregation.",
+    "Monthly Bills: inactive member history separated; returning members automatically use current membership status. Member PDF follows business, batch, plan and fee settings; plan editing validation corrected.",
+    "PDF bill heading and WhatsApp bill title now use the business name from Settings.",
     "Two billing choices: Per Day (checked session prices) and Fixed Monthly. Legacy fixed-daily bills keep their saved rates.",
     "Simplified attendance filters: kept meal/session and membership status; original member batches remain in Members and Settings.",
     "Named PDF bills, WhatsApp sharing, amount-only payments, attendance setup for new members, filters, and structured Google Sheets reports.",
