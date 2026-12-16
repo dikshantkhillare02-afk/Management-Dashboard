@@ -1,7 +1,8 @@
 {
-  "version": "2026-12-16-pdf-1",
+  "version": "2026-12-16-safe-1",
   "notes": [
-    "New: Download PDF button on the Members page. It saves a clean member list with name, phone, plan, join date and expiry date.",
-    "Each registered mobile number can be used on up to 2 devices. A 3rd device is refused and nothing is changed."
+    "New: Download PDF button on the Members page (name, phone, plan, join date, expiry date).",
+    "Safer data: unreadable saved data is no longer overwritten, backups include every real member, and restoring a backup no longer skips members with missing details.",
+    "A clear message now appears if the device storage is full."
   ]
 }

@@ -336,7 +336,7 @@ let cfg=defCfg(),members=[],flt="all",q="",tab="overview",tt,delArm=null,delT,mS
 function trash(l){const t=new Date().toISOString();removed=[...l.map(m=>Object.assign({},m,{removedAt:t})),...removed].filter(x=>Date.now()-new Date(x.removedAt)<7*864e5).slice(0,300)}
 const SKs=()=>Object.keys(cfg.sess||{});
 /* Data from backup files or the cloud is never trusted: it is rebuilt field by field so it cannot inject HTML or break the app. */
-const ISO_D=/^\d{4}-\d{2}-\d{2}$/,HEX_C=/^#[0-9a-fA-F]{6}$/,sid=v=>String(v==null?"":v).replace(/[^A-Za-z0-9_-]/g,"").slice(0,24);
+const ISO_D={test:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&iso(parse(v))===v},HEX_C=/^#[0-9a-fA-F]{6}$/,sid=v=>String(v==null?"":v).replace(/[^A-Za-z0-9_-]/g,"").slice(0,24);
 const strv=(v,n)=>(typeof v==="string"||typeof v==="number")?String(v).slice(0,n):"";
 function cleanPlans(a){const seen=Object.create(null),out=[];(Array.isArray(a)?a:[]).forEach(p=>{if(!p||typeof p!=="object")return;const id=sid(p.id);if(!id||seen[id])return;seen[id]=1;const unit=p.unit==="d"?"d":"m",f=Number(p.fee);out.push({id,name:strv(p.name,60)||id,months:Math.max(1,Math.min(unit==="d"?365:60,parseInt(p.months)||1)),unit,fee:Number.isFinite(f)?Math.max(0,f):0})});return out.slice(0,12)}
 const mergeCfg=rc=>{rc=(rc&&typeof rc==="object"&&!Array.isArray(rc))?rc:{};const c=defCfg(),s=(k,n)=>typeof rc[k]==="string"?rc[k].slice(0,n):c[k];
@@ -376,6 +376,7 @@ function seed(){
   return L.map((m,i)=>{const paidUntil=addD(t,m[3]),start=addM(paidUntil,-(m[4]*SM[m[2]]));
     return{id:i+1,name:m[0],phone:m[1],plan:m[2],start,paidUntil,last:"",session:SK[i%3]}});
 }
+const SEEDKEYS=new Set(seed().map(m=>m.id+"|"+m.name+"|"+m.phone)),isDemo=m=>!!m&&SEEDKEYS.has(m.id+"|"+m.name+"|"+m.phone);
 /*LIC-START*/
 const SELLER=""; /* Put your contact here, e.g. "WhatsApp +91 98XXXXXXXX". Shown to customers in demo mode. */
 let LIC={ok:false};
@@ -486,7 +487,7 @@ $("act").onclick=async()=>{const mob=$("amob").value.replace(/\D/g,"");if(mob.le
   if(cl==="err"){toast("Could not verify this device right now. Check your internet and try again.");return}
   try{localStorage.setItem("gymdesk-mobile",mob);localStorage.setItem("gymdesk-claim-at",String(Date.now()))}catch(e){toast("Could not store this on the device.");return}
   LIC=r;actEdit=false;load();fillSettings();queueCloud();licUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
-function abDownload(){const real=m=>m&&m.id>1000;
+function abDownload(){const real=m=>m&&!isDemo(m);
   const data=JSON.stringify({app:"gymdesk",v:4,saved:new Date().toISOString(),members:members.filter(real),cfg,removed:removed.filter(real)},null,1);
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="gym-backup-"+T()+".json";document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);try{localStorage.setItem("gymdesk-lastbk",T())}catch(e){}toast("Backup file saved. Look in your Downloads.")}
@@ -613,8 +614,15 @@ window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installe
 document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
 async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{})}
-function load(){members=seed();removed=[];cfg=defCfg();if(!LIC.ok)return;try{const r=JSON.parse(localStorage.getItem(recordKey())||"null");if(r&&Array.isArray(r.members)){const c=mergeCfg(r.cfg),mm=cleanList(r.members,c),rr=cleanList(r.removed,c,true);cfg=c;members=mm;removed=rr;return}}catch(e){}members=seed()}
-function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.")}}
+let loadBad=false;
+function load(){members=seed();removed=[];cfg=defCfg();loadBad=false;if(!LIC.ok)return;let raw=null;try{raw=localStorage.getItem(recordKey())}catch(e){}
+  if(raw==null)return;
+  try{const r=JSON.parse(raw);if(r&&Array.isArray(r.members)){const c=mergeCfg(r.cfg),mm=cleanList(r.members,c),rr=cleanList(r.removed,c,true);cfg=c;members=mm;removed=rr;return}}catch(e){}
+  loadBad=true;try{if(localStorage.getItem(recordKey()+":unreadable")==null)localStorage.setItem(recordKey()+":unreadable",raw)}catch(e){}
+  setTimeout(()=>toast("Your saved data could not be read, so changes are paused to protect it. Restore from a backup file in Settings."),600)}
+function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;
+  if(loadBad){toast("Your saved data could not be read, so this change was not saved. Restore from a backup file in Settings.");return}
+  try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.");toast("Device storage is full, so this change was NOT saved. Save a backup file now.")}}
 function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
 function st(m){const d=diff(m.paidUntil,T());
   if(d<0)return{k:"pending",d,label:"Pending · "+(-d)+"d overdue",cls:"bad"};
@@ -757,14 +765,14 @@ $("add").onclick=()=>{
   members.push({id:Date.now(),name,phone:ph,plan,start,paidUntil:$("fd").value==="paid"?addP(start,plan):addD(start,-1),last:"",session:$("fsn").value,note:$("fnote").value.trim()});
   save();$("fn").value="";$("fp").value="";$("fnote").value="";render();toast(name+" added.")
 };
-$("reset").onclick=function(){const b=this,lab="Restore demo data";if(b.dataset.a){delete b.dataset.a;b.textContent=lab;members=seed();removed=[];cfg=defCfg();save();fillSettings();render();toast("Demo data restored.")}else{b.dataset.a=1;b.textContent="Tap again: this replaces all your members with demo data";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3500)}};
+$("reset").onclick=function(){const b=this,lab="Restore demo data";if(b.dataset.a){delete b.dataset.a;b.textContent=lab;trash(members.filter(m=>!isDemo(m)));members=seed();cfg=defCfg();loadBad=false;save();fillSettings();render();toast("Demo data restored. Your earlier members are under Recently removed for 7 days.")}else{b.dataset.a=1;b.textContent="Tap again: this replaces all your members with demo data";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3500)}};
 $("rf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const r=JSON.parse(await f.text());if(!r||!Array.isArray(r.members))throw 0;
-    const vf=m=>m&&m.name&&m.phone&&m.plan&&m.start&&m.paidUntil,ok=r.members.filter(vf),rem=(Array.isArray(r.removed)?r.removed:[]).filter(vf);if(!ok.length&&!rem.length){toast("This backup file has no members, so nothing was changed.");e.target.value="";return}if(!confirm("Replace everything on this device with this backup file? Your current members will be overwritten.")){e.target.value="";return}const c=mergeCfg(r.cfg);removed=cleanList(rem,c,true);members=cleanList(ok.map((m,i)=>Object.assign({},m,{id:m.id||i+1,last:m.last||""})),c);
-    cfg=c;save();fillSettings();render();if(!members.length){showTab("members");toast("Restored. Your members are under Recently removed: tap Bring back all.")}else toast("Restored "+members.length+" members from backup.")}
+    const vf=m=>m&&typeof m==="object"&&(typeof m.name==="string"||typeof m.name==="number")&&String(m.name).trim(),ok=r.members.filter(vf),rem=(Array.isArray(r.removed)?r.removed:[]).filter(vf);if(!ok.length&&!rem.length){toast("This backup file has no members, so nothing was changed.");e.target.value="";return}if(!confirm("Replace everything on this device with this backup file? Your current members will be overwritten.")){e.target.value="";return}const c=mergeCfg(r.cfg);removed=cleanList(rem,c,true);members=cleanList(ok.map((m,i)=>Object.assign({},m,{id:m.id||i+1,last:m.last||""})),c);
+    cfg=c;loadBad=false;save();fillSettings();render();if(!members.length){showTab("members");toast("Restored. Your members are under Recently removed: tap Bring back all.")}else toast("Restored "+members.length+" members from backup.")}
   catch(x){toast("That file isn’t a valid backup.")}
   e.target.value=""};
-$("fresh").onclick=function(){const b=this,lab="Start fresh (remove all members)";if(b.dataset.a){trash(members.filter(m=>m.id>1000));members=[];save();render();toast("All members cleared. You can bring them back under Recently removed.");b.textContent=lab;delete b.dataset.a}else{b.dataset.a=1;b.textContent="Tap again to clear everything";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3000)}};
+$("fresh").onclick=function(){const b=this,lab="Start fresh (remove all members)";if(b.dataset.a){trash(members.filter(m=>!isDemo(m)));members=[];save();render();toast("All members cleared. You can bring them back under Recently removed.");b.textContent=lab;delete b.dataset.a}else{b.dataset.a=1;b.textContent="Tap again to clear everything";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3000)}};
 $("fs").value=T();
 let cloudBusy = false, cloudTimer;
 const recordKey = () => KEY + ":" + LIC.mobile;
