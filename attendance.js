@@ -9,7 +9,7 @@ const Attendance=(()=>{
  const dateOK=d=>typeof d==='string'&&monthOK(d.slice(0,7))&&ISO_D.test(d);
  const uid=()=>crypto.randomUUID().replace(/-/g,'');
  const $a=id=>document.getElementById(id);
- let scope='',cache={},busy=false,notice='',day='',lastToday='',month='',view='daily',search='',filter='all',calendarMember=null,calendarMonth='',calendarDay='',assignMember=null,settingsDraft=null,settingsOpen=false;
+ let scope='',cache={},busy=false,notice='',day='',lastToday='',month='',view='daily',search='',filter='all',calendarMember=null,calendarMonth='',calendarDay='',assignMember=null,settingsDraft=null,settingsOpen=false,batchFilter='all',feeFilter='all',newSig='',paymentTarget=null,newMemberScope='';
  const connection=()=>{try{
   if(!LIC.ok||localStorage.getItem('gymdesk-mobile')!==LIC.mobile||!ownUrl())return null;
   const state=JSON.parse(localStorage.getItem(recordKey()+':cloud')||'{}');
@@ -48,7 +48,7 @@ const Attendance=(()=>{
   const c=connection(),next=c?prefix(c):'';
   if(next===scope)return false;
   scope=next;cache={};day='';month='';lastToday='';calendarMember=null;settingsDraft=null;settingsOpen=false;
-  for(const id of ['attCalendar','attAssign'])if($a(id)?.open)$a(id).close();
+  paymentTarget=null;newSig='';newMemberScope='';batchFilter='all';feeFilter='all';filter='all';search='';if($a('attNewMode'))$a('attNewMode').value='session';if($a('attNewRate'))$a('attNewRate').value='0';for(const id of ['attCalendar','attAssign','attPayment'])if($a(id)?.open)$a(id).close();
   notice=scope?'Checking attendance backup…':'Connect Google Sheets in Settings to enable Attendance.';
   return true;
  }
@@ -129,6 +129,29 @@ const Attendance=(()=>{
  }
  function dailyCost(b,id,r){if(!r?.sessions.length)return 0;const bill=getBill(b,id);return bill?.mode==='monthly'?0:bill?.mode==='day'?bill.rate:r.sessions.reduce((n,s)=>n+s.price,0)}
  const modeName=m=>({session:'Per session',day:'Per day',monthly:'Fixed monthly'}[m]||'Per session');
+ function newMemberUI(){
+  const wrap=$a('attNewMember'),button=$a('add'),host=$a('attNewSessions');if(!wrap)return;
+  const on=enabled();wrap.hidden=!on;
+  const target=$a(on?'attAddAction':'addOrdinaryAction');
+  if(button&&target&&button.parentElement!==target&&typeof target.appendChild==='function')target.appendChild(button);
+  if(!on)return;
+  const sessions=active(),sig=JSON.stringify(sessions.map(s=>[s.id,s.name]));
+  if(newSig!==sig||newMemberScope!==scope){
+   const prior=newMemberScope===scope&&newSig?new Set([...host.querySelectorAll('input:checked')].map(e=>e.value)):null;
+   const oldIds=newSig&&newMemberScope===scope?new Set(JSON.parse(newSig).map(s=>s[0])):new Set();
+   host.innerHTML=sessions.map(s=>'<label class="att-check"><input type="checkbox" value="'+esc(s.id)+'" '+(!prior||prior.has(s.id)||!oldIds.has(s.id)?'checked':'')+'><span>'+esc(s.name)+'</span></label>').join('');
+   newSig=sig;newMemberScope=scope;
+  }
+  $a('attNewRateWrap').hidden=$a('attNewMode').value==='session';
+ }
+ function resetNewMember(){newSig='';$a('attNewMode').value='session';$a('attNewRate').value='0';newMemberUI()}
+ function prepareNewMember(id){
+  if(!enabled())return true;
+  const mode=$a('attNewMode').value||'session',raw=$a('attNewRate').value,rate=mode==='session'?0:Math.round(Number(raw)*100);
+  if(!['session','day','monthly'].includes(mode)||mode!=='session'&&(!String(raw).trim()||!Number.isSafeInteger(rate)||rate<0||rate>100000000)){toast('Enter a valid attendance billing rate.');return false;}
+  const sessions=[...$a('attNewSessions').querySelectorAll('input:checked')].map(e=>e.value).filter(id=>active().some(s=>s.id===id));
+  return mutate('settings',{['m:'+id]:{sessions,mode,rate}});
+ }
  function settingUI(){
   const el=$a('attEnabled');if(!el)return;
   el.checked=enabled();el.disabled=!scope||!entry('settings')||!LIC.ok||loadBad;
@@ -136,7 +159,7 @@ const Attendance=(()=>{
   const hasPending=!!scope&&pendingBuckets().length>0;
   $a('attPending').disabled=!hasPending||busy;$a('attDiscard').disabled=!hasPending||busy;
   $a('attOptions').hidden=!enabled();$a('attSettingsEditor').hidden=!settingsOpen||!enabled();
-  if(!settingsOpen||!enabled())return;
+  newMemberUI();if(!settingsOpen||!enabled())return;
  }
  function editSettings(){
   settingsDraft=copy(cfgA());settingsOpen=true;
@@ -159,16 +182,29 @@ const Attendance=(()=>{
   $a('attSummary').hidden=view!=='daily';
   syncIndicator();$a('attDailyHint').hidden=view!=='daily';
   $a('attSearch').value=search;
-  const all=[...active()];for(const [k,r] of Object.entries(state))if(k.endsWith(':'+day)&&r.sessions)for(const s of r.sessions)if(!all.some(x=>x.id===s.id))all.push(s);
-  $a('attFilterWrap').hidden=view!=='daily';
+  const periodState=view==='monthly'?current(month):state,all=[...active()];
+  for(const [k,r] of Object.entries(periodState))if(k.startsWith('d:')&&(view==='monthly'||k.endsWith(':'+day))&&r.sessions)for(const s of r.sessions)if(!all.some(x=>x.id===s.id))all.push(s);
+  $a('attFilterWrap').hidden=false;
   $a('attFilter').innerHTML='<option value="all">All sessions</option>'+all.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
   if(!all.some(s=>s.id===filter))filter='all';$a('attFilter').value=filter;
+  const batches=cfg.sess||{};if(batchFilter!=='all'&&batchFilter!=='none'&&!Object.prototype.hasOwnProperty.call(batches,batchFilter))batchFilter='all';
+  $a('attBatchFilter').innerHTML='<option value="all">All batches</option>'+Object.entries(batches).map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('')+'<option value="none">Not set</option>';
+  $a('attBatchFilter').value=batchFilter;$a('attFeeFilter').value=feeFilter;
   const rows=Object.entries(state).filter(([k,r])=>k.startsWith('d:')&&k.endsWith(':'+day));
   $a('attMemberCount').textContent=members.length;
   $a('attMealCount').nextElementSibling.textContent=day===today()?'Meals Today':'Meals / sessions';
   $a('attMealCount').textContent=rows.reduce((a,[k,r])=>a+r.sessions.length,0);
   $a('attDailyCharge').textContent=money(rows.reduce((a,[k,r])=>a+dailyCost(b,k.split(':')[1],r),0));
-  const found=m=>!search||m.name.toLowerCase().includes(search.toLowerCase())||String(m.phone||'').includes(search);
+  const currentIds=new Set(members.map(m=>String(m.id)));
+  const found=m=>{
+   const isCurrent=currentIds.has(String(m.id));
+   if(search&&!String(m.name||'').toLowerCase().includes(search.toLowerCase())&&!String(m.phone||'').includes(search))return false;
+   if(batchFilter!=='all'&&(!isCurrent||(m.session||'none')!==batchFilter))return false;
+   if(feeFilter!=='all'&&(!isCurrent||st(m).k!==feeFilter))return false;
+   if(filter==='all')return true;
+   if(isCurrent&&assignment(m.id).sessions.includes(filter))return true;
+   return Object.entries(periodState).some(([k,r])=>k.startsWith('d:'+m.id+':')&&(view==='monthly'||k.endsWith(':'+day))&&r.sessions.some(x=>x.id===filter));
+  };
   if(view==='daily'){
    if(!ready){$a('attBody').innerHTML='<p class="note">Load this day online before recording attendance.</p>';return}
    const list=members.filter(found);
@@ -190,10 +226,10 @@ const Attendance=(()=>{
    const color=n=>n>0?'att-money-due':'att-money-clear';
    const total=(label,n,cls='')=>'<div class="att-total"><div class="note">'+label+'</div><strong class="'+cls+'">'+money(n)+'</strong></div>';
    const cell=(label,value,cls='')=>'<td role="cell" class="'+cls+'"><span aria-hidden="true" class="att-cell-label">'+label+'</span>'+value+'</td>';
-   const head='<div class="att-totals">'+total('Total charges',totals[0])+total('Received',totals[1],'att-money-clear')+total('Balance',totals[2],color(totals[2]))+'</div>';
+   const head='<div class="att-totals">'+total('Total charges',totals[0])+total('Received',totals[1],'att-money-clear')+total('Balance',totals[2],color(totals[2]))+'</div>'+((filter!=='all'||batchFilter!=='all'||feeFilter!=='all'||search)?'<p class="note">Totals are for the full month. Filtered members still show their complete bills.</p>':'');
    const table='<div class="att-bills-scroll"><table class="att-bills" role="table" aria-label="Monthly attendance bills"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Member</th><th scope="col" role="columnheader">Days</th><th scope="col" role="columnheader">Meals</th><th scope="col" role="columnheader">Charges</th><th scope="col" role="columnheader">Received</th><th scope="col" role="columnheader">Balance</th><th scope="col" role="columnheader">Actions</th></tr></thead><tbody role="rowgroup">'+rows.map(({m,s})=>{
     const id=esc(m.id),mode=esc(modeName(s.bill?.mode||assignment(m.id).mode));
-    const action='<div class="acts">'+(s.bill?'<button type="button" class="btn sm pri" data-att-pay="'+id+'">Record payment</button><button type="button" class="btn sm" data-att-invoice="'+id+'">Download bill</button>':(members.some(x=>String(x.id)===String(m.id))&&!isDemo(m)?'<button type="button" class="btn sm pri" data-att-bill="'+id+'">Create bill</button>':''))+'<button type="button" class="btn sm" data-att-cal="'+id+'">Calendar</button></div>';
+    const action='<div class="acts">'+(s.bill?'<button type="button" class="btn sm pri" data-att-pay="'+id+'">Record payment</button><button type="button" class="btn sm" data-att-invoice="'+id+'">Download PDF</button><button type="button" class="btn sm" data-att-whatsapp="'+id+'">WhatsApp</button>':(members.some(x=>String(x.id)===String(m.id))&&!isDemo(m)?'<button type="button" class="btn sm pri" data-att-bill="'+id+'">Create bill</button>':''))+'<button type="button" class="btn sm" data-att-cal="'+id+'">Calendar</button></div>';
     return '<tr role="row"><td class="att-bill-name" role="cell"><b>'+esc(m.name)+'</b><div class="note">'+mode+(m.phone?' · '+esc(m.phone):'')+'</div></td>'+cell('Days attended',s.days)+cell('Meals / sessions',s.sessions)+cell('Charges',money(s.charges))+cell('Received',money(s.paid),'att-money-clear')+cell('Balance',money(s.balance),'att-bill-balance '+color(s.balance))+'<td class="att-bill-actions" role="cell">'+action+'</td></tr>';
    }).join('')+'</tbody></table></div>';
    $a('attBody').innerHTML=head+(rows.length?table:'<p class="note att-empty">No members match your search.</p>');
@@ -235,18 +271,90 @@ const Attendance=(()=>{
  }
  function pay(id){
   const bill=getBill(month,id);if(!bill)return;
-  const x=prompt('Payment received (₹) for '+bill.name+' · '+month);if(x===null)return;const amount=Math.round(Number(x)*100);
-  if(!x.trim()||!Number.isSafeInteger(amount)||amount<=0||amount>100000000){toast('Enter a valid positive amount.');return}
-  const note=prompt('Payment reference / note (optional)','');if(note===null)return;
-  if(!confirm('Record '+money(amount)+' received for '+bill.name+' ('+month+')?'))return;
-  mutate(month,{['p:'+id+':'+uid()]:{name:bill.name,amount,date:today(),note:note.slice(0,200)}})
+  paymentTarget={id,month,scope,tx:uid()};$a('attPaymentTitle').textContent='Record payment · '+bill.name;
+  $a('attPaymentSummary').textContent='Month: '+month+' · Balance: '+money(monthlyStats(month,id).balance);
+  $a('attPaymentAmount').value='';$a('attPaymentSave').disabled=false;$a('attPayment').showModal();
+  if(typeof $a('attPaymentAmount').focus==='function')$a('attPaymentAmount').focus();
  }
+ function savePayment(e){
+  e?.preventDefault();const t=paymentTarget;if(!t||t.scope!==scope||!enabled())return;
+  const raw=$a('attPaymentAmount').value,amount=Math.round(Number(raw)*100),bill=getBill(t.month,t.id);
+  if(!bill||!String(raw).trim()||!Number.isSafeInteger(amount)||amount<=0||amount>100000000){toast('Enter a valid positive amount.');return}
+  const btn=$a('attPaymentSave');btn.disabled=true;
+  if(mutate(t.month,{['p:'+t.id+':'+t.tx]:{name:bill.name,amount,date:today(),note:''}})){
+   paymentTarget=null;$a('attPayment').close();toast('Payment recorded: '+money(amount));
+  }else btn.disabled=false;
+ }
+ function invoiceData(id){
+  const s=monthlyStats(month,id),b=s.bill;if(!b)return null;
+  const m=[...members,...(typeof removed!=='undefined'?removed:[])].find(x=>String(x.id)===String(id));
+  const daily=s.rows.map(([k,r])=>({date:k.split(':')[2],sessions:r.sessions.map(x=>x.name+' '+money(x.price)).join(', '),charge:dailyCost(month,id,r)})).sort((a,b)=>a.date.localeCompare(b.date));
+  const payments=Object.entries(current(month)).filter(([k])=>k.startsWith('p:'+id+':')).map(([k,v])=>({date:v.date,amount:v.amount})).sort((a,b)=>a.date.localeCompare(b.date));
+  return {name:b.name,phone:m?.phone||'',month,mode:modeName(b.mode),days:s.days,meals:s.sessions,charges:s.charges,paid:s.paid,balance:s.balance,daily,payments};
+ }
+ function billFileName(d){
+  const safe=String(d.name).trim().replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').replace(/\s+/g,' ').replace(/[. ]+$/,'').slice(0,80)||'Member';
+  return safe+' - Attendance Bill - '+d.month+'.pdf';
+ }
+ function invoicePDF(d){
+  // Local, offline-capable PDF renderer using the dashboard's own JPEG/PDF assembler.
+  const W=1190,H=1684,M=64,BOTTOM=H-95,FONT='"Segoe UI",Roboto,Arial,"Noto Sans Devanagari",sans-serif';
+  const pages=[];let cv,c,y;
+  function text(t,x,yy,size=28,weight=400,color='#202938',align='left'){c.font=weight+' '+size+'px '+FONT;c.fillStyle=color;c.textAlign=align;c.textBaseline='top';c.fillText(String(t),x,yy)}
+  function wrap(t,width,size=28,weight=400){
+   c.font=weight+' '+size+'px '+FONT;const out=[];let line='';
+   for(const token of String(t).split(/\s+/)){if(!token)continue;
+    if(line&&c.measureText(line+' '+token).width>width){out.push(line);line=''}
+    let rest=token;while(c.measureText(rest).width>width){let cut=1;while(cut<rest.length&&c.measureText(rest.slice(0,cut+1)).width<=width)cut++;out.push(rest.slice(0,cut));rest=rest.slice(cut)}
+    line+=(line?' ':'')+rest;
+   }if(line)out.push(line);return out.length?out:[''];
+  }
+  function page(){
+   cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');if(!c)throw Error('PDF canvas unavailable');
+   c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#ff5a1f';c.fillRect(0,0,W,14);
+   text('ATTENDANCE BILL',M,52,36,800);text(d.month,W-M,58,27,600,'#4b5563','right');y=126;
+   for(const l of wrap(d.name,W-2*M,33,700)){text(l,M,y,33,700);y+=43}
+   text(d.mode+(d.phone?'  |  '+d.phone:''),M,y,25,400,'#4b5563');y+=44;
+   pages.push(cv);
+  }
+  function room(h){if(y+h>BOTTOM)page()}
+  function divider(){c.fillStyle='#dbe0e8';c.fillRect(M,y,W-2*M,2);y+=15}
+  function heading(label){room(65);y+=10;text(label,M,y,28,800);y+=44;divider()}
+  function item(label,val){room(48);text(label,M,y,25,400,'#4b5563');text(val,W-M,y,28,700,'#111827','right');y+=45}
+  page();item('Attendance days',d.days);item('Meals / sessions',d.meals);divider();item('Total charges',money(d.charges));item('Payment received',money(d.paid));item('Balance',money(d.balance));divider();
+  heading('Daily attendance');
+  if(!d.daily.length){room(40);text('No checked sessions',M,y,26,400,'#4b5563');y+=40}
+  for(const r of d.daily){
+   const lines=wrap(r.sessions,W-2*M-260,25);room(60+lines.length*33);
+   text(r.date,M,y,25,700);text(money(r.charge),W-M,y,26,700,'#111827','right');y+=36;
+   for(const l of lines){room(35);text(l,M,y,25,400,'#4b5563');y+=33}y+=9;divider();
+  }
+  heading('Payments received');
+  if(!d.payments.length){room(40);text('No payments recorded',M,y,26,400,'#4b5563');y+=40}
+  for(const r of d.payments)item(r.date,money(r.amount));
+  const bytes=pages.map((canvas,i)=>{
+   const cc=canvas.getContext('2d');cc.font='22px '+FONT;cc.fillStyle='#6b7280';cc.textAlign='right';cc.textBaseline='top';cc.fillText('Page '+(i+1)+' of '+pages.length,W-M,H-58);
+   const binary=atob(canvas.toDataURL('image/jpeg',0.9).split(',')[1]);return Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+  });
+  return pdfAssemble(bytes,W,H);
+ }
+ function saveBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
  function invoice(id){
-  const s=monthlyStats(month,id),b=s.bill;if(!b)return;
-  const rows=s.rows.map(([k,r])=>k.split(':')[2]+' | '+r.sessions.map(x=>x.name+' '+money(x.price)).join(', ')+' | '+money(dailyCost(month,id,r)));
-  const payments=Object.entries(current(month)).filter(([k])=>k.startsWith('p:'+id+':')).map(([k,v])=>v.date+' | '+money(v.amount)+' | '+v.note);
-  const content=[cfg.gym,'Attendance bill: '+month,b.name,modeName(b.mode),'Days: '+s.days,'Meals: '+s.sessions,'Charges: '+money(s.charges),'Payments: '+money(s.paid),'Balance: '+money(s.balance),'Date | Checked sessions | Billed',...rows,'Payments',...payments].join('\n');
-  download('attendance-bill-'+month+'-'+id+'.txt',content,'text/plain');
+  const d=invoiceData(id);if(!d)return;
+  try{saveBlob(billFileName(d),invoicePDF(d));toast('PDF bill downloaded.')}catch(e){toast('Could not create PDF on this device.')}
+ }
+ function whatsapp(id){
+  const d=invoiceData(id);if(!d)return;
+  const message='Attendance bill · '+d.month+'\nMember: '+d.name+'\nCharges: '+money(d.charges)+'\nReceived: '+money(d.paid)+'\nBalance: '+money(d.balance);
+  try{
+   const blob=invoicePDF(d),name=billFileName(d),file=new File([blob],name,{type:'application/pdf'});
+   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:'Attendance bill',text:message}).catch(e=>{if(e.name!=='AbortError'){saveBlob(name,blob);toast('PDF downloaded. Attach it in WhatsApp manually.')}});return;
+   }
+   saveBlob(name,blob);const digits=String(d.phone||'').replace(/\D/g,''),number=digits.length===10?'91'+digits:digits.length===12&&digits.startsWith('91')?digits:'';
+   window.open('https://wa.me/'+number+'?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
+   toast('PDF downloaded. Attach it to the WhatsApp chat.');
+  }catch(e){toast('Could not share the PDF on this device. Use Download PDF.')}
  }
  function download(name,content,type='application/json'){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
@@ -286,6 +394,18 @@ const Attendance=(()=>{
   await sync();
  }
  function pendingExport(){const out={};for(const b of pendingBuckets())out[b]=read(b);download('attendance-pending-review.json',JSON.stringify({version:1,pending:out},null,2))}
+ async function refreshReports(){
+  const c=connection(),start=scope;if(!c){toast('Connect Google Sheets first.');return}
+  if(busy){toast('Wait for attendance sync to finish.');return}
+  const button=$a('attReports');button.disabled=true;
+  try{
+   await sync();if(pendingBuckets().length)throw Error('Sync pending changes before refreshing reports.');
+   const buckets=(await call('list',{},c)).buckets;
+   for(const b of ['members',...buckets.filter(monthOK)]){if(scope!==start)throw Error('Customer changed.');await call('reports',{bucket:b},c)}
+   toast('Google Sheets reports refreshed.');
+  }catch(e){toast('Report refresh failed: '+cloudErr(e))}
+  finally{button.disabled=false}
+ }
  function bind(){
   $a('attEnabled').onchange=e=>{const c=copy(cfgA());c.enabled=e.target.checked;if(!mutate('settings',{config:c}))e.target.checked=enabled();if(!c.enabled&&tab==='attendance')showTab('overview');render()};
   $a('attEditSettings').onclick=editSettings;
@@ -303,6 +423,12 @@ const Attendance=(()=>{
   $a('attMonth').onchange=e=>{if(monthOK(e.target.value)&&e.target.value<=today().slice(0,7)){month=e.target.value;draw();sync()}};
   $a('attSearch').oninput=e=>{search=e.target.value;draw()};
   $a('attFilter').onchange=e=>{filter=e.target.value;draw()};
+  $a('attBatchFilter').onchange=e=>{batchFilter=e.target.value;draw()};
+  $a('attFeeFilter').onchange=e=>{feeFilter=e.target.value;draw()};
+  $a('attNewMode').onchange=newMemberUI;
+  $a('attPaymentForm').onsubmit=savePayment;$a('attPaymentCancel').onclick=()=>{$a('attPayment').close();paymentTarget=null};
+  $a('attPayment').addEventListener('close',()=>{paymentTarget=null});
+  $a('attReports').onclick=refreshReports;
   $a('attRetry').onclick=sync;$a('attPending').onclick=pendingExport;
   $a('attDiscard').onclick=()=>{if(busy)return toast('Wait for sync to finish.');if(!confirm('Discard ONLY unsynced attendance changes on this device? Export pending changes first. Saved Google Sheets history will not be changed.'))return;for(const b of pendingBuckets()){localStorage.removeItem(key(b));delete cache[b]}sync()};
   $a('attAssignSave').onclick=()=>{if(!assignMember)return;const rateInput=$a('attRate').value,rate=Math.round(Number(rateInput)*100);if(!rateInput.trim()||!Number.isSafeInteger(rate)||rate<0||rate>100000000){toast('Enter a valid rate.');return}const v={sessions:[...$a('attAssignSessions').querySelectorAll('input:checked')].map(x=>x.value),mode:$a('attMode').value,rate};if(mutate('settings',{['m:'+assignMember]:v}))$a('attAssign').close()};
@@ -315,7 +441,7 @@ const Attendance=(()=>{
    if(b.dataset.attAssign)openAssign(b.dataset.attAssign);
    if(b.dataset.attDay){calendarDay=b.dataset.attDay;drawCalendar()}
    if(b.dataset.attBill){const m=members.find(x=>String(x.id)===b.dataset.attBill);if(m&&confirm('Create the '+month+' bill using current billing settings? The monthly rate and mode will be locked.'))mutate(month,{[billKey(m.id)]:snapshot(m)})}
-   if(b.dataset.attPay)pay(b.dataset.attPay);if(b.dataset.attInvoice)invoice(b.dataset.attInvoice);
+   if(b.dataset.attPay)pay(b.dataset.attPay);if(b.dataset.attInvoice)invoice(b.dataset.attInvoice);if(b.dataset.attWhatsapp)whatsapp(b.dataset.attWhatsapp);
   });
   window.addEventListener('online',sync);
   window.addEventListener('storage',e=>{if(scope&&e.key?.startsWith(scope)){delete cache[e.key.slice(scope.length)];refresh()}});
@@ -323,5 +449,5 @@ const Attendance=(()=>{
   setInterval(()=>{if(!document.hidden&&connection())sync()},45000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){dateInit();refresh();sync()}});
  }
- return {bind,hook,refresh,sync,memberButton,exportAll,restoreAll,enabled,ensure:sync};
+ return {bind,hook,refresh,sync,memberButton,exportAll,restoreAll,enabled,ensure:sync,prepareNewMember,resetNewMember};
 })();

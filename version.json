@@ -1,6 +1,7 @@
 {
-  "version": "2026-12-16-attendance-mobile-2",
+  "version": "2026-12-16-attendance-billing-3",
   "notes": [
+    "Named PDF bills, WhatsApp sharing, amount-only payments, attendance setup for new members, filters, and structured Google Sheets reports.",
     "Monthly attendance bills now use mobile-friendly member cards with larger payment buttons; advanced sync controls moved to Settings.",
     "Optional Attendance: daily sessions, member calendars, monthly bills, and private Google Sheets journal. Disabled until enabled in Settings.",
     "New: Download PDF button on the Members page (name, phone, plan, join date, expiry date).",
