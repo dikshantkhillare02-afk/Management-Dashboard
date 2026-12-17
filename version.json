@@ -1,6 +1,8 @@
 {
-  "version": "2026-12-17-classic-ui-11",
+  "version": "2026-12-17-classic-bills-13",
   "notes": [
+    "Monthly bill totals and member counts now follow all filters. Fixed monthly shows configured session groups and All Sessions. Membership/Attendance filter cards and the five-column attendance list PDF are available in Members and Monthly Bills.",
+    "Simplified Plans and Fees: current configurable session rates and assigned member lists, two actual billing calculation views with total/received/balance, aligned daily summary cards, and Active/Pending member filter boxes with billing-type labels.",
     "Restored original Management Dashboard design and Settings boxes. Kept attendance registration, daily sessions, billing, PDFs, WhatsApp, calendar, configurable session names, private Google Sheets and all prior features.",
     "Final all-rounder: simplified billing type choices, customizable session label, attendance-only billing and reminders, quick actions, updated Google Sheets reports.",
     "Overview Plans and Fees: separate Membership and Attendance cards; current billing totals and average over up to three completed months, optimized monthly aggregation.",
