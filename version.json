@@ -1,6 +1,8 @@
 {
-  "version": "2026-12-17-classic-current-daily-summary-18",
+  "version": "2026-12-17-classic-bill-column-order-21",
   "notes": [
+    "Attendance-list PDF shows Total bill, Received and Pending (zero when paid) after Attendance, with column totals and a month-end in-app reminder in the configured business timezone.",
+    "Attendance Plans totals reordered to Total, Received, Pending; received amount uses existing light green and pending amount uses existing light red.",
     "Daily attendance summary counts only current attendance participants. Archived attendance and billing remain available under inactive members.",
     "Monthly Bills download is above the bill list, with a mobile-width report button, clear individual bill PDF labels, and longer PDF URL lifetime.",
     "Separated checked-session attendance count and billed amount into two columns in Attendance Plans, in both billing modes.",

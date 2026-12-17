@@ -411,6 +411,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #p-attendance .att-status-totals [data-att-status=active] strong{color:var(--ok)}
 #p-attendance .att-status-totals [data-att-status=pending] strong{color:var(--bad)}
 #p-attendance #attMonthlyPdfWrap{margin:8px 0;justify-content:flex-start}
+#attMonthEndReminder{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;margin:10px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+#attMonthEndReminder .note{display:block;margin:4px 0 0}
+#attMonthEndReminder button{min-height:44px;white-space:normal}
+@media(max-width:600px){#attMonthEndReminder button{width:100%}}
 #p-attendance #attMonthlyPdf{min-height:44px;white-space:normal;text-align:center}
 @media(max-width:600px){#p-attendance #attMonthlyPdf{width:100%}}
 @media(max-width:380px){#p-members .member-att-pdf{grid-template-columns:1fr}}
@@ -427,6 +431,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #planAttBreakdown tfoot td:first-child{font-weight:700}
 #planAttBreakdown .plan-group-att,#planAttBreakdown .plan-group-fee-note{display:block;color:var(--muted);font-weight:400;font-size:12px}
 #planAttBreakdown .plan-group-amount{display:block;font-variant-numeric:tabular-nums}
+#planAttBreakdown #planAttPaid{color:var(--ok)}
+#planAttBreakdown #planAttBalance{color:var(--bad)}
 #planAttBreakdown .plan-assigned-names{font-size:12px;line-height:1.4;max-height:130px;overflow:auto;padding:5px 0}
 #planAttBreakdown .plan-assigned-names span{display:block}
 #planAttBreakdown summary{cursor:pointer;list-style:none}
@@ -471,6 +477,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
   <button role="tab" data-t="settings" aria-selected="false">Settings</button>
 </div>
 
+<div id="attMonthEndReminder" hidden><div role="status"><b>Month-end reminder</b><span class="note">Download this month's bill after recording the final attendance and payments.</span></div><button id="attMonthEndOpen" class="btn sm" type="button">Open monthly bills</button></div>
+
 <section id="p-overview">
   <div class="brief" id="brief"></div>
   <p class="note" id="overviewAttState" aria-live="polite">Attendance: Off</p>
@@ -495,8 +503,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
             <tbody id="planAttRows"></tbody>
             <tfoot>
               <tr class="plan-income-row"><td colspan="4"><b>Total amount</b></td><td><b id="planAttCharges">—</b></td></tr>
-              <tr class="plan-income-row"><td colspan="4"><b>Pending amount</b></td><td><b id="planAttBalance">—</b></td></tr>
               <tr class="plan-income-row"><td colspan="4"><b>Received amount</b></td><td><b id="planAttPaid">—</b></td></tr>
+              <tr class="plan-income-row"><td colspan="4"><b>Pending amount</b></td><td><b id="planAttBalance">—</b></td></tr>
             </tfoot>
           </table>
         </div>

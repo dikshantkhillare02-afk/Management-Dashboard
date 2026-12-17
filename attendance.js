@@ -304,7 +304,18 @@ const Attendance=(()=>{
  function drawSettings(){
   $a('attSessionEdit').innerHTML=settingsDraft.sessions.map((s,i)=>'<div class="att-session-edit"><label>Session name<input maxlength="60" data-att-setting="name" data-i="'+i+'" value="'+esc(s.name)+'"></label><label>Price (₹)<input type="number" min="0" max="1000000" step="0.01" data-att-setting="price" data-i="'+i+'" value="'+s.price/100+'"></label><label>Time (optional)<input maxlength="60" data-att-setting="time" data-i="'+i+'" value="'+esc(s.time)+'"></label><label class="att-check"><input type="checkbox" data-att-setting="active" data-i="'+i+'" '+(s.active?'checked':'')+'> Active</label></div>').join('');
  }
+ function isMonthEnd(date){
+  if(!dateOK(date))return false;
+  const [year,m,d]=date.split('-').map(Number);
+  return d===new Date(Date.UTC(year,m,0)).getUTCDate();
+ }
+ function drawMonthEndReminder(date=today()){
+  const host=$a('attMonthEndReminder');if(!host)return;
+  host.hidden=!enabled()||!isMonthEnd(date);
+ }
+ function openCurrentBills(){if(!enabled())return;month=today().slice(0,7);view='monthly';feeFilter='all';filter='all';search='';showTab('attendance')}
  function refresh(){
+  drawMonthEndReminder();
   const picker=$a('memberAttPdfMonth');if(picker){picker.max=today().slice(0,7);if(!monthOK(picker.value)||picker.value>picker.max)picker.value=picker.max}
   settingUI();const t=$a('attTab');if(t)t.hidden=!enabled();
   if(tab==='attendance'&&!enabled())showTab('overview');
@@ -536,12 +547,12 @@ const Attendance=(()=>{
    const all=period===today().slice(0,7)&&activeSessions.length>1&&selected.length===activeSessions.length;
    const detail=all?'All '+label().toLowerCase():selected.join(', ');
    const mode=stats.bill?modeName(stats.bill.mode):period===today().slice(0,7)?modeName(a.mode)+' (unbilled)':'No bill';
-   return {name:m.name,phone:m.phone||'—',mode:mode+(detail?' · '+detail:''),days:stats.days,sessions:stats.sessions,charges:stats.charges};
+   return {name:m.name,phone:m.phone||'—',mode:mode+(detail?' · '+detail:''),days:stats.days,sessions:stats.sessions,received:stats.paid,pending:Math.max(0,stats.balance),charges:stats.charges};
   });
  }
  function attendanceListPDF(d){
   const W=1684,H=1190,M=56,BOTTOM=H-72,FONT='"Segoe UI",Roboto,Arial,"Noto Sans Devanagari",sans-serif';
-  const cols=[['Name',340],['Mobile',200],['Mode',440],['Attendance',310],['Total bill',282]];
+  const cols=[['Name',255],['Mobile',190],['Mode',325],['Attendance',245],['Total bill',207],['Received',175],['Pending',175]];
   const pages=[];let cv,c,y;
   function text(v,x,yy,size=25,weight=400,color='#172033',align='left'){c.font=weight+' '+size+'px '+FONT;c.fillStyle=color;c.textBaseline='top';c.textAlign=align;c.fillText(String(v),x,yy)}
   function wrap(v,w,size=24,weight=400){
@@ -554,19 +565,27 @@ const Attendance=(()=>{
    let top=45;for(const l of wrap(d.business,W-2*M,36,700)){text(l,M,top,36,700);top+=44}
    text('Attendance list · '+d.month,M,top+4,27,600);top+=43;
    text(d.rows.length+' members'+(d.note?' · '+d.note:''),M,top,20,400,'#475569');top+=42;
-   c.fillStyle='#edf1f6';c.fillRect(M,top,W-2*M,50);let x=M;for(const [name,w] of cols){text(name,x+12,top+13,23,700);x+=w}y=top+50;
+   c.fillStyle='#edf1f6';c.fillRect(M,top,W-2*M,50);let x=M;for(let k=0;k<cols.length;k++){const [name,w]=cols[k];text(name,k>=4?x+w-12:x+12,top+13,23,700,'#172033',k>=4?'right':'left');x+=w}y=top+50;
   }
-  page();
-  for(let i=0;i<d.rows.length;i++){
-   const r=d.rows[i],values=[r.name,r.phone,r.mode,r.days+' days / '+r.sessions+' '+(d.label||'Sessions').toLowerCase(),money(r.charges)];
-   const lines=values.map((v,k)=>wrap(v,cols[k][1]-24,24,k===0||k===4?600:400));
-   let height=Math.max(56,Math.max(...lines.map(x=>x.length))*30+20);
+  function drawRow(values,bg,footer=false){
+   const size=23,lines=values.map((v,k)=>wrap(v,cols[k][1]-24,size,footer||k===0||k>=4?600:400));
+   const height=Math.max(56,Math.max(...lines.map(x=>x.length))*29+20);
    if(y+height>BOTTOM)page();
-   c.fillStyle=i%2?'#f7f8fa':'#fff';c.fillRect(M,y,W-2*M,height);let x=M;
-   for(let k=0;k<cols.length;k++){for(let j=0;j<lines[k].length;j++)text(lines[k][j],k===4?x+cols[k][1]-12:x+12,y+11+j*30,24,k===0||k===4?600:400,'#172033',k===4?'right':'left');x+=cols[k][1]}
+   c.fillStyle=bg;c.fillRect(M,y,W-2*M,height);let x=M;
+   for(let k=0;k<cols.length;k++){
+    const color=k===5?'#13744a':k===6?'#b32624':'#172033';
+    for(let j=0;j<lines[k].length;j++)text(lines[k][j],k>=4?x+cols[k][1]-12:x+12,y+11+j*29,size,footer||k===0||k>=4?600:400,color,k>=4?'right':'left');
+    x+=cols[k][1];if(k<cols.length-1){c.fillStyle='#e2e7ed';c.fillRect(x,y,1,height)}
+   }
    c.fillStyle='#dbe1e8';c.fillRect(M,y+height-1,W-2*M,1);y+=height;
   }
-  if(y+50>BOTTOM)page();text('Total bill: '+money(d.rows.reduce((sum,r)=>sum+r.charges,0)),W-M,y+13,27,700,'#172033','right');
+  page();
+  const totals={received:0,pending:0,charges:0};
+  for(let i=0;i<d.rows.length;i++){
+   const r=d.rows[i];totals.received+=r.received;totals.pending+=r.pending;totals.charges+=r.charges;
+   drawRow([r.name,r.phone,r.mode,r.days+' days / '+r.sessions+' '+(d.label||'Sessions').toLowerCase(),money(r.charges),money(r.received),money(r.pending)],i%2?'#f7f8fa':'#fff');
+  }
+  drawRow(['TOTAL','','','',money(totals.charges),money(totals.received),money(totals.pending)],'#edf1f6',true);
   const bytes=pages.map((canvas,i)=>{const cc=canvas.getContext('2d');cc.font='20px '+FONT;cc.fillStyle='#64748b';cc.textAlign='right';cc.textBaseline='top';cc.fillText('Page '+(i+1)+' of '+pages.length,W-M,H-48);return Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.9).split(',')[1]),ch=>ch.charCodeAt(0))});
   return pdfAssemble(bytes,W,H);
  }
@@ -670,7 +689,8 @@ const Attendance=(()=>{
   $a('planPerDay').onclick=()=>{planCalc='daily';drawPlanOverview(false)};
   $a('planFixedMonthly').onclick=()=>{planCalc='monthly';drawPlanOverview(false)};
   $a('planAttRefresh').onclick=()=>{history.at=0;sync()};
-  $a('planOpenBills').onclick=()=>{if(!enabled())return;month=today().slice(0,7);view='monthly';feeFilter='all';filter='all';search='';showTab('attendance')};
+  $a('planOpenBills').onclick=openCurrentBills;
+  $a('attMonthEndOpen').onclick=openCurrentBills;
   $a('attEnabled').onchange=e=>{const c=copy(cfgA());c.enabled=e.target.checked;if(!mutate('settings',{config:c}))e.target.checked=enabled();if(!c.enabled&&tab==='attendance')showTab('overview');render()};
   $a('attEditSettings').onclick=editSettings;
   $a('attAddSession').onclick=()=>{if(settingsDraft.sessions.length>=12){toast('Maximum 12 session types. Deactivate old sessions instead of deleting them.');return}settingsDraft.sessions.push({id:uid(),name:'New session',price:0,time:'',active:true});drawSettings()};
@@ -709,7 +729,7 @@ const Attendance=(()=>{
   });
   window.addEventListener('online',sync);
   window.addEventListener('storage',e=>{if(scope&&e.key?.startsWith(scope)){delete cache[e.key.slice(scope.length)];refresh()}});
-  setInterval(()=>{if(!document.hidden){const old=day;dateInit();if(day!==old&&enabled()){refresh();sync()}}},15000);
+  setInterval(()=>{if(!document.hidden){const old=lastToday;dateInit();if(lastToday!==old&&enabled()){refresh();sync()}}},15000);
   setInterval(()=>{if(!document.hidden&&connection())sync()},45000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){dateInit();refresh();sync()}});
  }
