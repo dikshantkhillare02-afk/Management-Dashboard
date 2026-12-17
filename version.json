@@ -1,6 +1,9 @@
 {
-  "version": "2026-12-17-classic-session-plans-14",
+  "version": "2026-12-17-classic-monthly-download-17",
   "notes": [
+    "Monthly Bills download is above the bill list, with a mobile-width report button, clear individual bill PDF labels, and longer PDF URL lifetime.",
+    "Separated checked-session attendance count and billed amount into two columns in Attendance Plans, in both billing modes.",
+    "Attendance plans now match the original membership table, with compact Per Day/Fixed Monthly switches, inline 3-row totals, and no Other saved bills row. Current assignments only; archived history stays in Monthly Bills.",
     "Session plans: mutually exclusive assignment groups, configured fees and actual attendance/amount by group, three monthly income rows for Per Day and Fixed Monthly; attendance-list PDF moved below member statuses.",
     "Monthly bill totals and member counts now follow all filters. Fixed monthly shows configured session groups and All Sessions. Membership/Attendance filter cards and the five-column attendance list PDF are available in Members and Monthly Bills.",
     "Simplified Plans and Fees: current configurable session rates and assigned member lists, two actual billing calculation views with total/received/balance, aligned daily summary cards, and Active/Pending member filter boxes with billing-type labels.",

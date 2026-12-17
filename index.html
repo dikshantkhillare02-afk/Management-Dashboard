@@ -185,10 +185,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:dark}
 select{appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a2bd' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
 #months{min-width:0}#months select{display:block;width:100%;max-width:100%}
 @media(max-width:640px){
- #plans,#months table{table-layout:fixed;width:100%}
- #plans th,#plans td,#months th,#months td{padding:9px 5px;overflow-wrap:anywhere;font-size:13px}
- #plans th,#months th{font-size:10px;letter-spacing:.03em}
- #plans th:first-child,#months th:first-child{width:30%}
+ #plans,#planAttBreakdown,#months table{table-layout:fixed;width:100%}
+ #plans th,#plans td,#planAttBreakdown th,#planAttBreakdown td,#months th,#months td{padding:9px 5px;overflow-wrap:anywhere;font-size:13px}
+ #plans th,#planAttBreakdown th,#months th{font-size:10px;letter-spacing:.03em}
+ #plans th:first-child,#planAttBreakdown th:first-child,#months th:first-child{width:30%}
  #months td .pill{white-space:normal;padding:2px 7px}
  #months td .note{font-size:12px;overflow-wrap:anywhere}
 }
@@ -356,9 +356,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #plansCard .plan-metric span{font-size:12px;color:var(--muted);display:block}
 #plansCard .plan-metric strong{font-size:clamp(17px,3vw,23px);display:block;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin-top:4px}
 #plansCard .plan-month-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
-#plansCard #planAttBreakdown{min-width:0;width:100%}
-#plansCard #planAttBreakdown td,#plansCard #planAttBreakdown th{padding:8px 5px;white-space:normal;overflow-wrap:anywhere}
-#plansCard #planAttBreakdown th:not(:first-child),#plansCard #planAttBreakdown td:not(:first-child){text-align:right}
 #plansCard #planAttNote,#plansCard #planAttAverageNote{margin:7px 0}
 /* Final all-rounder: focused shortcuts, billing-specific fields and compact mobile actions. */
 .overview-quick{display:flex;gap:8px;margin:0 0 12px}.overview-quick .btn{flex:1;min-width:0;text-align:center}
@@ -375,13 +372,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 @media(max-width:380px){#addMemberCard .form{grid-template-columns:1fr}}
 
 /* Plans and Fees: original cards, clearer attendance mode comparison. */
-#plansCard #planAttBreakdown td,#plansCard #planAttBreakdown th{vertical-align:top}
-#plansCard #planAttBreakdown td:first-child{overflow-wrap:anywhere}
-#plansCard #planAttBreakdown td:nth-child(2){text-align:right}
-#plansCard #planAttBreakdown details summary{cursor:pointer;color:var(--ink);font-weight:600}
-#plansCard #planAttBreakdown .plan-assigned-names{font-size:12px;line-height:1.45;text-align:left;max-height:140px;overflow:auto;padding:5px 0}
-#plansCard #planAttBreakdown .plan-assigned-names span{display:block;overflow-wrap:anywhere}
-#plansCard #planAssignedTitle{color:var(--ink);margin:4px 0 6px}
 #plansCard #planAttNote{white-space:normal}
 #plansCard .plan-metric-grid .plan-metric{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
 /* Align values and captions across all three daily summary cards. */
@@ -420,29 +410,49 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #p-attendance .att-status-totals strong{font-size:23px;font-variant-numeric:tabular-nums}
 #p-attendance .att-status-totals [data-att-status=active] strong{color:var(--ok)}
 #p-attendance .att-status-totals [data-att-status=pending] strong{color:var(--bad)}
-#p-attendance #attMonthlyPdfWrap{margin:10px 0;justify-content:flex-start}
+#p-attendance #attMonthlyPdfWrap{margin:8px 0;justify-content:flex-start}
+#p-attendance #attMonthlyPdf{min-height:44px;white-space:normal;text-align:center}
+@media(max-width:600px){#p-attendance #attMonthlyPdf{width:100%}}
 @media(max-width:380px){#p-members .member-att-pdf{grid-template-columns:1fr}}
 
 
 /* Keep the membership-plan table style; use exclusive session groups and three income rows. */
-#plansCard #planAttBreakdown{table-layout:fixed;font-size:14px}
-#plansCard #planAttBreakdown th:first-child{width:27%}
-#plansCard #planAttBreakdown th:nth-child(2){width:19%}
-#plansCard #planAttBreakdown th:nth-child(3){width:24%}
-#plansCard #planAttBreakdown th:nth-child(4){width:30%}
-#plansCard #planAttBreakdown th,#plansCard #planAttBreakdown td{padding:8px 4px;overflow-wrap:anywhere;vertical-align:top}
-#plansCard #planAttBreakdown .plan-group-att{display:block;font-size:11px;color:var(--muted);line-height:1.3}
-#plansCard #planAttBreakdown .plan-group-amount{display:block;font-weight:700;font-variant-numeric:tabular-nums}
-#plansCard #planAttBreakdown .plan-group-fee-note{display:block;color:var(--muted);font-size:11px}
-#plansCard .plan-income-title{color:var(--ink);margin:9px 0 5px}
-#plansCard .plan-income-rows{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
-#plansCard .plan-income-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
-#plansCard .plan-income-row:last-child{border-bottom:0}
-#plansCard .plan-income-row strong{font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
-#plansCard #planAttBalance{color:var(--warn)}#plansCard #planAttPaid{color:var(--ok)}
 #plansCard .plan-history{font-size:13px;margin:10px 0;color:var(--muted)}#plansCard .plan-history summary{cursor:pointer}
-@media(max-width:430px){#plansCard #planAttBreakdown{font-size:12px}#plansCard #planAttBreakdown th{font-size:10px;letter-spacing:0}#plansCard #planAttBreakdown th,#plansCard #planAttBreakdown td{padding:7px 3px}}
 
+
+/* Attendance plans use the original membership table and inline total rows. */
+#planAttBreakdown{min-width:0}
+#planAttBreakdown th,#planAttBreakdown td{white-space:normal;overflow-wrap:anywhere;vertical-align:middle;text-align:left}
+#planAttBreakdown tbody tr:last-child td{border-bottom:1px solid var(--line)}
+#planAttBreakdown tfoot td:first-child{font-weight:700}
+#planAttBreakdown .plan-group-att,#planAttBreakdown .plan-group-fee-note{display:block;color:var(--muted);font-weight:400;font-size:12px}
+#planAttBreakdown .plan-group-amount{display:block;font-variant-numeric:tabular-nums}
+#planAttBreakdown .plan-assigned-names{font-size:12px;line-height:1.4;max-height:130px;overflow:auto;padding:5px 0}
+#planAttBreakdown .plan-assigned-names span{display:block}
+#planAttBreakdown summary{cursor:pointer;list-style:none}
+#planAttBreakdown summary::-webkit-details-marker{display:none}
+#planAttBreakdown summary:hover,#planAttBreakdown summary:focus-visible{text-decoration:underline}
+#plansCard .plan-compact-actions{margin:7px 0 0;align-items:center}
+#plansCard .plan-compact-actions .note{margin:0;font-size:12px}
+#plansCard .plan-compact-actions .btn{font-size:12px;padding:5px 8px;min-height:34px}
+#plansCard .plan-history{font-size:12px;margin:7px 0 0}
+@media(max-width:640px){#planAttBreakdown th:first-child{width:23%}#planAttBreakdown th:nth-child(2){width:17%}#planAttBreakdown th:nth-child(3){width:17%}#planAttBreakdown th:nth-child(4){width:21%}#planAttBreakdown th:nth-child(5){width:22%}#planAttBreakdown .plan-group-att,#planAttBreakdown .plan-group-fee-note{font-size:11px}#planAttBreakdown th,#planAttBreakdown td{padding-left:3px;padding-right:3px}}
+
+#plansCard .plan-calculation-switch{margin:0 0 8px}
+#plansCard .plan-calculation-switch .plan-choice{text-align:center;min-height:38px;padding:7px 8px}
+/* Responsive five-column attendance plan table. */
+#planAttBreakdown td:nth-child(3),#planAttBreakdown td:nth-child(4),#planAttBreakdown th:nth-child(3),#planAttBreakdown th:nth-child(4){text-align:center}
+#planAttBreakdown td:nth-child(5),#planAttBreakdown th:nth-child(5),#planAttBreakdown tfoot td:last-child{text-align:right}
+#planAttBreakdown td:nth-child(n+2){font-variant-numeric:tabular-nums}
+#planAttBreakdown summary{min-height:32px;display:flex;align-items:center;justify-content:center}
+@media(max-width:640px){
+ #planAttBreakdown th{font-size:10px;letter-spacing:0;text-transform:none;line-height:1.25}
+ #planAttBreakdown td{font-size:clamp(11px,3.4vw,13px);line-height:1.35}
+ #planAttBreakdown tfoot td{font-size:13px;padding-top:11px;padding-bottom:11px}
+ #planAttBreakdown .note,#planAttBreakdown .plan-group-fee-note{font-size:10px;line-height:1.3}
+ #planAttBreakdown .plan-assigned-names{font-size:11px}
+}
+@media(max-width:360px){#planAttBreakdown th{font-size:9px}#planAttBreakdown td{font-size:11px}#planAttBreakdown th,#planAttBreakdown td{padding-left:2px;padding-right:2px}}
 </style>
 </head>
 <body>
@@ -475,24 +485,28 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
       </div>
       <div id="planMembershipView"><div class="scroll"><table id="plans"></table></div></div>
       <div id="planAttendanceView" hidden>
-        <div class="plan-switch" role="group" aria-label="Attendance calculation">
-          <button class="plan-choice" id="planPerDay" type="button" aria-pressed="true"><b>Per Day</b><span>Pay for checked sessions</span></button>
-          <button class="plan-choice" id="planFixedMonthly" type="button" aria-pressed="false"><b>Fixed Monthly</b><span>Agreed monthly fee</span></button>
+        <div class="plan-switch plan-calculation-switch" role="group" aria-label="Attendance calculation">
+          <button class="plan-choice" id="planPerDay" type="button" aria-pressed="true"><b>Per Day</b></button>
+          <button class="plan-choice" id="planFixedMonthly" type="button" aria-pressed="false"><b>Fixed Monthly</b></button>
         </div>
-        <h3 id="planAssignedTitle">Session plans</h3>
-        <div class="scroll"><table id="planAttBreakdown" aria-label="Session plans, fees and attendance amounts"></table></div>
-        <p class="note" id="planAssignedNote"></p><p class="note" id="planTodayCharges"></p>
-        <div class="plan-month-heading"><b id="planAttMonth"></b><button class="btn sm" id="planAttRefresh" type="button">Refresh</button></div>
-        <h3 class="plan-income-title">Monthly income</h3>
-        <div class="plan-income-rows">
-          <div class="plan-income-row"><span>Total amount</span><strong id="planAttCharges">—</strong></div>
-          <div class="plan-income-row"><span>Pending amount</span><strong id="planAttBalance">—</strong></div>
-          <div class="plan-income-row"><span>Received amount</span><strong id="planAttPaid">—</strong></div>
+        <div class="scroll">
+          <table id="planAttBreakdown" aria-label="Session plans and current month charges">
+            <thead><tr><th>Session</th><th>Fee</th><th>Members</th><th title="Checked sessions this month">Attendance</th><th>Amount</th></tr></thead>
+            <tbody id="planAttRows"></tbody>
+            <tfoot>
+              <tr class="plan-income-row"><td colspan="4"><b>Total amount</b></td><td><b id="planAttCharges">—</b></td></tr>
+              <tr class="plan-income-row"><td colspan="4"><b>Pending amount</b></td><td><b id="planAttBalance">—</b></td></tr>
+              <tr class="plan-income-row"><td colspan="4"><b>Received amount</b></td><td><b id="planAttPaid">—</b></td></tr>
+            </tfoot>
+          </table>
         </div>
-        <details class="plan-history"><summary>Average monthly income</summary><div class="plan-metric"><span>Average billing (all attendance)</span><strong id="planAttAverage">—</strong></div><p class="note" id="planAttAverageNote" role="status"></p></details>
-        
-        <p class="note" id="planAttNote" role="status"></p>
-        <button class="btn sm" id="planOpenBills" type="button">View monthly bills</button>
+        <div class="plan-month-heading plan-compact-actions"><span class="note" id="planAttMonth"></span><button class="btn sm" type="button" id="planOpenBills">View monthly bills</button></div>
+        <p class="note" id="planAttNote" role="status" hidden></p>
+        <details class="plan-history"><summary>More</summary>
+          <p class="note" id="planAssignedNote"></p><p class="note" id="planTodayCharges"></p>
+          <div class="plan-metric"><span>Average monthly income (all attendance)</span><strong id="planAttAverage">—</strong></div><p class="note" id="planAttAverageNote" role="status"></p>
+          <button class="btn sm" id="planAttRefresh" type="button">Refresh</button>
+        </details>
       </div>
     </div>
     <div class="card"><h2>Members by joining month</h2><div id="months"></div></div>
@@ -564,7 +578,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
   </div>
   <div class="att-toolbar"><div><label for="attSearch">Member search</label><input id="attSearch" type="search" placeholder="Name or phone"></div><div id="attFilterWrap"><label for="attFilter" id="attFilterLabel">Attendance sessions</label><select id="attFilter"></select></div><div><label for="attFeeFilter">Membership status</label><select id="attFeeFilter"><option value="all">All members</option><option value="active">Active</option><option value="pending">Pending fees</option><option value="inactive" id="attInactiveOption" hidden disabled>Inactive members</option></select></div></div>
   <div class="att-sync-strip"><p class="note" id="attStatus" role="status" data-state="idle"></p><button type="button" class="btn sm" id="attRetry">Sync now</button></div><p id="attDailyHint" class="note" style="margin:4px 0">Fixed monthly charges appear on the monthly bill, not in daily charges.</p>
-  <div id="attBody" style="margin-top:8px"></div><div id="attMonthlyPdfWrap" class="acts" hidden><button id="attMonthlyPdf" type="button" class="btn">Download attendance list PDF</button></div>
+  <div id="attMonthlyPdfWrap" class="acts" hidden><button id="attMonthlyPdf" type="button" class="btn" disabled>Download attendance list PDF</button></div><div id="attBody" style="margin-top:8px"></div>
   <div class="acts" id="attSaveWrap" style="margin-top:10px"><button class="btn pri" id="attSaveNow" type="button">Save attendance / sync</button></div>
  </div>
 </section>

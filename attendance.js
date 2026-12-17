@@ -10,6 +10,7 @@ const Attendance=(()=>{
  const uid=()=>crypto.randomUUID().replace(/-/g,'');
  const $a=id=>document.getElementById(id);
  let scope='',cache={},busy=false,notice='',day='',lastToday='',month='',view='daily',search='',filter='all',calendarMember=null,calendarMonth='',calendarDay='',assignMember=null,settingsDraft=null,settingsOpen=false,feeFilter='all',newSig='',paymentTarget=null,newMemberScope='';
+ let reportBusy=false,monthlyPdfAvailable=false;
  let reminderMode='membership',overviewIndexState=null,overviewIndex=null,planMode='membership',planCalc='daily',history={month:'',at:0,loading:false,average:null,averagePaid:null,count:0,error:false};
  const connection=()=>{try{
   if(!LIC.ok||localStorage.getItem('gymdesk-mobile')!==LIC.mobile||!ownUrl())return null;
@@ -170,13 +171,12 @@ const Attendance=(()=>{
    const selected=sessions.filter(x=>a.sessions.includes(x.id)),g=add(selected);g.people.push(member.name);membersById.set(String(member.id),g);
    if(fixed)g.rates.add(a.rate);else if(a.mode==='day')g.legacyRates.add(a.rate);
   }
-  const saved={name:'Other saved bills',people:[],rate:null,extra:'Inactive or changed billing type',rates:new Set(),legacyRates:new Set(),sessions:0,days:0,charges:0,paid:0,history:true};
   for(const [id,r] of index){
    if(!r.bill||(kind==='monthly')!==(r.bill.mode==='monthly'))continue;
-   const g=membersById.get(id)||saved;if(g===saved)saved.people.push(r.bill.name);
+   const g=membersById.get(id);if(!g)continue;
    g.sessions+=r.sessions;g.days+=r.days;g.charges+=r.charges;g.paid+=r.paid;
   }
-  const rows=[...groups.values()];if(saved.people.length)rows.push(saved);
+  const rows=[...groups.values()];
   for(const g of rows){g.rates=[...g.rates].sort((a,b)=>a-b);g.legacyRates=[...g.legacyRates].sort((a,b)=>a-b);if(!daily&&g.rates.length===1)g.rate=g.rates[0];}
   return {count,rows,loaded:state!==null};
  }
@@ -188,17 +188,17 @@ const Attendance=(()=>{
  function drawAssignedPlans(state){
   const a=assignedPlanRows(planCalc,state),daily=planCalc==='daily';
   $a('planPerDay').setAttribute('aria-pressed',daily);$a('planFixedMonthly').setAttribute('aria-pressed',!daily);
-  $a('planAssignedTitle').textContent='Session plans';
+  
   const memberList=people=>!people.length?'0':'<details><summary>'+people.length+'</summary><div class="plan-assigned-names">'+people.map(n=>'<span>'+esc(n)+'</span>').join('')+'</div></details>';
   const range=r=>r.length?(r.length===1?money(r[0]):money(r[0])+'–'+money(r[r.length-1])):'—';
   const fee=x=>{
-   if(x.history)return '—';
    if(!daily)return range(x.rates);
    const multi=x.sessionCount>1,normal=money(x.rate)+(multi?'<span class="plan-group-fee-note">all checked</span>':'');
    return normal+(x.legacyRates.length?'<span class="plan-group-fee-note">Legacy daily rate: '+range(x.legacyRates)+'</span>':'');
   };
-  $a('planAttBreakdown').innerHTML='<tr><th>Session</th><th>Members</th><th>Fee</th><th>Attendance / Amount</th></tr>'+a.rows.map(x=>'<tr><td>'+esc(x.name)+(x.extra?'<br><span class="note">'+esc(x.extra)+'</span>':'')+'</td><td>'+memberList(x.people)+'</td><td>'+fee(x)+'</td><td><span class="plan-group-att">'+(a.loaded?x.sessions+' '+esc(label().toLowerCase()):'—')+'</span><span class="plan-group-amount">'+(a.loaded?money(x.charges):'—')+'</span></td></tr>').join('')+(a.rows.length?'':'<tr><td colspan="4" class="note">No assigned members yet.</td></tr>');
-  $a('planAssignedNote').textContent=a.count+' assigned member'+(a.count===1?'':'s')+'. Each member is counted once. Tap a count for names. '+(daily?'Fees show current rates if all assigned sessions are checked.':'Fees show agreed monthly rates; a range means different member rates.')+' Attendance and amounts use saved bills for the current month, grouped by current session assignment.';
+  $a('planAttRows').innerHTML=a.rows.map(x=>'<tr><td>'+esc(x.name)+(x.extra?'<br><span class="note">'+esc(x.extra)+'</span>':'')+'</td><td>'+fee(x)+'</td><td>'+memberList(x.people)+'</td><td title="Checked '+esc(label().toLowerCase())+' this month">'+(a.loaded?x.sessions:'—')+'</td><td><span class="plan-group-amount">'+(a.loaded?money(x.charges):'—')+'</span></td></tr>').join('')||'<tr><td colspan="5" class="note">No assigned members yet.</td></tr>';
+  $a('planAssignedNote').textContent=a.count+' current assigned members. Tap a member count for names. '+(daily?'Group fees are the rates if all assigned sessions are checked.':'Monthly fees are agreed member rates.')+' Historical bills remain in Monthly Bills.';
+  return a;
  }
  function precedingMonths(ym){const [y,m]=ym.split('-').map(Number);return [1,2,3].map(i=>new Date(Date.UTC(y,m-1-i,1)).toISOString().slice(0,7))}
  async function loadPlanHistory(force=false){
@@ -227,17 +227,18 @@ const Attendance=(()=>{
   const isAtt=on&&planMode==='attendance';$a('planMembership').setAttribute('aria-pressed',!isAtt);$a('planAttendance').setAttribute('aria-pressed',isAtt);
   $a('planMembershipView').hidden=isAtt;$a('planAttendanceView').hidden=!isAtt;
   if(!isAtt||tab!=='overview')return;
-  const ym=today().slice(0,7),r=entry(ym),summary=r?selectedBillSummary(monthSummary(r.state),planCalc):null,h=history.month===ym?history:null;
-  drawAssignedPlans(r?r.state:null);
+  const ym=today().slice(0,7),r=entry(ym),h=history.month===ym?history:null;
+  const visible=drawAssignedPlans(r?r.state:null);
+  const summary=r?visible.rows.reduce((a,g)=>{a.charges+=g.charges;a.paid+=g.paid;a.balance+=g.charges-g.paid;return a},{charges:0,paid:0,balance:0}):null;
   const dailySummary=$a('planTodayCharges');dailySummary.hidden=planCalc!=='daily';
   if(planCalc==='daily'){const date=today(),total=r?Object.entries(r.state).filter(([key])=>key.startsWith('d:')&&key.endsWith(':'+date)).reduce((sum,[key,row])=>sum+dailyCost(ym,key.split(':')[1],row),0):null;dailySummary.textContent='Today’s checked charges: '+(total===null?'—':money(total))}
-  $a('planAttMonth').textContent=(planCalc==='daily'?'Per Day · ':'Fixed Monthly · ')+new Date(ym+'-01T00:00:00Z').toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'});
+  $a('planAttMonth').textContent='Current members · '+new Date(ym+'-01T00:00:00Z').toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'});
   for(const [id,k] of [['planAttCharges','charges'],['planAttPaid','paid'],['planAttBalance','balance']])$a(id).textContent=summary?money(summary[k]):'—';
   $a('planAttAverage').textContent=h?.average!=null?money(h.average):'—';
   $a('planAttAverageNote').textContent=h?.error?(h.average!=null?'Last loaded average; refresh when online.':'Could not load earlier months. Refresh when online.'):(!h||h.loading)?'Loading completed months…':h?.count?'Average of '+h.count+' completed calendar month'+(h.count===1?'':'s')+'; excludes this month. Average received per bill month: '+money(h.averagePaid)+'.':'No completed attendance months yet.';
   $a('planAttRefresh').disabled=!!h?.loading;
 
-  $a('planAttNote').textContent=!summary?'Loading current month; connect to Google Sheets.':(r.queue?.length?'Includes pending local changes. ':notice.startsWith('Attendance not synced:')?'Showing last saved local data. ':'')+'Actual saved bills for this month. Pending = total minus received. Inactive or changed-plan history appears under Other saved bills.';
+  const note=$a('planAttNote');note.textContent=!summary?'Connect Google Sheets to load charges.':r.queue?.length?'Pending sync':notice.startsWith('Attendance not synced:')?'Last saved records · sync needed':'';note.hidden=!note.textContent;
   if(fetchHistory&&!busy)loadPlanHistory();
  }
  function selectPlanMode(v){planMode=v==='attendance'&&enabled()?'attendance':'membership';drawPlanOverview(false);drawOverviewStats();if(planMode==='attendance')sync()}
@@ -327,7 +328,7 @@ const Attendance=(()=>{
   $a('attDate').value=day;$a('attDate').max=today();$a('attMonth').value=month;$a('attMonth').max=today().slice(0,7);
   $a('attDateWrap').hidden=view!=='daily';$a('attMonthWrap').hidden=view!=='monthly';
   $a('attDaily').setAttribute('aria-pressed',view==='daily');$a('attMonthly').setAttribute('aria-pressed',view==='monthly');
-  $a('attSummary').hidden=view!=='daily';$a('attSaveWrap').hidden=view!=='daily';$a('attMonthlyPdfWrap').hidden=view!=='monthly'||!entry(month);
+  $a('attSummary').hidden=view!=='daily';$a('attSaveWrap').hidden=view!=='daily';$a('attMonthlyPdfWrap').hidden=view!=='monthly'||!entry(month);monthlyPdfAvailable=false;$a('attMonthlyPdf').disabled=true;
   syncIndicator();$a('attDailyHint').hidden=view!=='daily';
   $a('attSearch').value=search;
   const periodState=view==='monthly'?current(month):state,all=[...active()];
@@ -369,7 +370,8 @@ const Attendance=(()=>{
    for(const [k,v] of Object.entries(monthRecords))if(/^b:|^d:|^p:/.test(k)){const id=k.split(':')[1];if(!people.has(id))people.set(id,members.find(m=>String(m.id)===id)||(typeof removed!=='undefined'?removed:[]).find(m=>String(m.id)===id)||{id,name:v.name,phone:''})}
    const list=[...people.values()].filter(found);
    const index=monthIndex(monthRecords),rows=list.map(m=>({m,s:index.get(String(m.id))||emptyStats(),status:billStatus(m,month,currentIds)}));
-   $a('attMonthlyPdf').onclick=()=>exportAttendanceList(month,rows.map(x=>x.m));
+   const reportMonth=month,reportPeople=rows.map(x=>x.m);monthlyPdfAvailable=rows.length>0;$a('attMonthlyPdf').disabled=reportBusy||!monthlyPdfAvailable;
+   $a('attMonthlyPdf').onclick=()=>exportAttendanceList(reportMonth,reportPeople);
    const totalSummary=summarizeVisibleBills(rows),totals=[totalSummary.charges,totalSummary.paid,totalSummary.balance];
    // One accessible table: the mobile stylesheet presents each row as a compact card.
    const color=n=>n>0?'att-money-due':'att-money-clear';
@@ -379,7 +381,7 @@ const Attendance=(()=>{
    const head='<div class="att-totals">'+total('Total charges',totals[0])+total('Received',totals[1],'att-money-clear')+total('Balance',totals[2],color(totals[2]))+'</div><div class="att-status-totals">'+statusCard('active','Active members')+statusCard('pending','Pending members')+'</div><p class="note">Totals and counts match the displayed members and their full bills for this month.'+(feeFilter==='inactive'?' Inactive members: '+totalSummary.inactive+'.':' Inactive history is available in the status filter.')+'</p>';
    const table='<div class="att-bills-scroll"><table class="att-bills" role="table" aria-label="Monthly attendance bills"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Member</th><th scope="col" role="columnheader">Days</th><th scope="col" role="columnheader">'+esc(label())+'</th><th scope="col" role="columnheader">Charges</th><th scope="col" role="columnheader">Received</th><th scope="col" role="columnheader">Balance</th><th scope="col" role="columnheader">Actions</th></tr></thead><tbody role="rowgroup">'+rows.map(({m,s,status:memberState})=>{
     const id=esc(m.id),mode=esc(modeName(s.bill?.mode||assignment(m.id).mode)),status=memberState==='inactive'?'Inactive member':memberState==='pending'?'Pending fees':'Active';
-    const action='<div class="acts">'+(s.bill?'<button type="button" class="btn sm pri" data-att-pay="'+id+'">Record payment</button><button type="button" class="btn sm" data-att-invoice="'+id+'">Download PDF</button><button type="button" class="btn sm" data-att-whatsapp="'+id+'">WhatsApp</button>':(currentIds.has(String(m.id))&&eligible(m)&&!isDemo(m)?'<button type="button" class="btn sm pri" data-att-bill="'+id+'">Create bill</button>':''))+'<button type="button" class="btn sm" data-att-cal="'+id+'">Calendar</button></div>';
+    const action='<div class="acts">'+(s.bill?'<button type="button" class="btn sm pri" data-att-pay="'+id+'">Record payment</button><button type="button" class="btn sm" data-att-invoice="'+id+'">Download bill PDF</button><button type="button" class="btn sm" data-att-whatsapp="'+id+'">WhatsApp</button>':(currentIds.has(String(m.id))&&eligible(m)&&!isDemo(m)?'<button type="button" class="btn sm pri" data-att-bill="'+id+'">Create bill</button>':''))+'<button type="button" class="btn sm" data-att-cal="'+id+'">Calendar</button></div>';
     return '<tr role="row"><td class="att-bill-name" role="cell"><b>'+esc(m.name)+'</b><div class="note">'+mode+(m.phone?' · '+esc(m.phone):'')+' · '+status+'</div></td>'+cell('Days attended',s.days)+cell(esc(label()),s.sessions)+cell('Charges',money(s.charges))+cell('Received',money(s.paid),'att-money-clear')+cell('Balance',money(s.balance),'att-bill-balance '+color(s.balance))+'<td class="att-bill-actions" role="cell">'+action+'</td></tr>';
    }).join('')+'</tbody></table></div>';
    $a('attBody').innerHTML=head+(rows.length?table:'<p class="note att-empty">No members match your search.</p>');
@@ -554,6 +556,7 @@ const Attendance=(()=>{
  async function exportAttendanceList(period,people){
   if(!enabled()||!monthOK(period)||period>today().slice(0,7)){toast('Choose a valid attendance report month.');return}
   const c=connection(),start=scope;if(!c)return toast('Connect Google Sheets first.');
+  if(reportBusy)return;reportBusy=true;
   const memberBtn=$a('memberAttPdf'),monthlyBtn=$a('attMonthlyPdf');memberBtn.disabled=monthlyBtn.disabled=true;
   try{
    const local=entry(period);let state=local?.state;
@@ -562,13 +565,16 @@ const Attendance=(()=>{
    const rows=attendanceListData(period,people,state);if(!rows.length)return toast('No attendance members match these filters.');
    const business=String(cfg.gym||'Management Dashboard'),safe=business.replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').trim().slice(0,80)||'Management Dashboard';
    const note=local?.queue?.length?'Includes pending local changes':local&&notice.startsWith('Attendance not synced:')?'Last saved local records':'Saved attendance records';
-   saveBlob(safe+' - Attendance List - '+period+'.pdf',attendanceListPDF({business,month:period,label:label(),note,rows}));toast('Attendance list PDF downloaded.');
-  }catch(e){toast('Could not export attendance list: '+(e.message||'Please retry.'))}finally{memberBtn.disabled=monthlyBtn.disabled=false}
+   saveBlob(safe+' - Attendance List - '+period+'.pdf',attendanceListPDF({business,month:period,label:label(),note,rows}));toast('Attendance list PDF ready. Check your downloads.');
+  }catch(e){toast('Could not export attendance list: '+(e.message||'Please retry.'))}finally{reportBusy=false;memberBtn.disabled=false;monthlyBtn.disabled=!monthlyPdfAvailable}
  }
- function saveBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+ function saveBlob(name,blob){
+  const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.style.display='none';
+  try{document.body.appendChild(a);a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ }
  function invoice(id){
   const d=invoiceData(id);if(!d)return;
-  try{saveBlob(billFileName(d),invoicePDF(d));toast('PDF bill downloaded.')}catch(e){toast('Could not create PDF on this device.')}
+  try{saveBlob(billFileName(d),invoicePDF(d));toast('Bill PDF ready. Check your downloads.')}catch(e){toast('Could not create PDF on this device.')}
  }
  function whatsapp(id){
   const d=invoiceData(id);if(!d)return;
