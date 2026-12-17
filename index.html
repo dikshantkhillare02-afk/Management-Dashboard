@@ -220,6 +220,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 /* Attendance only: inherits the dashboard theme. */
 #p-attendance .att-toolbar{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 #p-attendance .att-toolbar>div{flex:1;min-width:125px}
+#p-attendance .att-member-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px}
+#p-attendance .att-member-filters>div{min-width:0}
+#p-attendance .att-member-filters input,#p-attendance .att-member-filters select{width:100%;min-width:0}
 #p-attendance .att-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
 #p-attendance .att-summary .tile{padding:10px}
 #p-attendance .att-summary .n{font-size:clamp(17px,4vw,30px);overflow-wrap:anywhere}
@@ -234,7 +237,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #p-attendance .att-total{min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 #p-attendance .att-total .note{font-size:12px;margin:0 0 3px}
 #p-attendance .att-total strong{font:800 clamp(17px,3vw,24px)/1.25 Sora,Archivo,sans-serif;display:block;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-#p-attendance .att-money-due{color:var(--warn)}
+#p-attendance .att-money-due{color:var(--bad)}
 #p-attendance .att-money-clear{color:var(--ok)}
 #p-attendance .att-bills-scroll{overflow-x:auto}
 #p-attendance .att-bills{width:100%;border-collapse:collapse}
@@ -586,7 +589,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
    <div class="tile good"><div class="n" id="attMealCount">0</div><div class="l">Sessions</div></div>
    <div class="tile good"><div class="n" id="attDailyCharge">₹0</div><div class="l">Daily charges</div></div>
   </div>
-  <div class="att-toolbar"><div><label for="attSearch">Member search</label><input id="attSearch" type="search" placeholder="Name or phone"></div><div id="attFilterWrap"><label for="attFilter" id="attFilterLabel">Attendance sessions</label><select id="attFilter"></select></div><div><label for="attFeeFilter">Membership status</label><select id="attFeeFilter"><option value="all">All members</option><option value="active">Active</option><option value="pending">Pending fees</option><option value="inactive" id="attInactiveOption" hidden disabled>Inactive members</option></select></div></div>
+  <div class="att-toolbar att-member-filters"><div><label for="attSearch">Member search</label><input id="attSearch" type="search" placeholder="Name or phone"></div><div><label for="attBillingFilter">Billing mode</label><select id="attBillingFilter"><option value="all">All billing modes</option><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select></div><div id="attFilterWrap"><label for="attFilter" id="attFilterLabel">Attendance sessions</label><select id="attFilter"></select></div><div><label for="attFeeFilter">Membership status</label><select id="attFeeFilter"><option value="all">All members</option><option value="active">Active</option><option value="pending">Pending fees</option><option value="inactive" id="attInactiveOption" hidden disabled>Inactive members</option></select></div></div>
   <div class="att-sync-strip"><p class="note" id="attStatus" role="status" data-state="idle"></p><button type="button" class="btn sm" id="attRetry">Sync now</button></div><p id="attDailyHint" class="note" style="margin:4px 0">Fixed monthly charges appear on the monthly bill, not in daily charges.</p>
   <div id="attMonthlyPdfWrap" class="acts" hidden><button id="attMonthlyPdf" type="button" class="btn" disabled>Download attendance list PDF</button></div><div id="attBody" style="margin-top:8px"></div>
   <div class="acts" id="attSaveWrap" style="margin-top:10px"><button class="btn pri" id="attSaveNow" type="button">Save attendance / sync</button></div>
