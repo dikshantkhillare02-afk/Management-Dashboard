@@ -230,7 +230,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 .att-check small{display:block;color:var(--muted);font-size:11px}
 #p-attendance .att-member-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 /* Monthly bills: desktop table, mobile cards using the same record elements. */
-#p-attendance .att-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#p-attendance .att-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
 #p-attendance .att-total{min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 #p-attendance .att-total .note{font-size:12px;margin:0 0 3px}
 #p-attendance .att-total strong{font:800 clamp(17px,3vw,24px)/1.25 Sora,Archivo,sans-serif;display:block;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -414,7 +414,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #attMonthEndReminder{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;margin:10px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 #attMonthEndReminder .note{display:block;margin:4px 0 0}
 #attMonthEndReminder button{min-height:44px;white-space:normal}
-@media(max-width:600px){#attMonthEndReminder button{width:100%}}
+@media(max-width:600px){#attMonthEndReminder button{width:100%}#p-attendance .att-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #p-attendance #attMonthlyPdf{min-height:44px;white-space:normal;text-align:center}
 @media(max-width:600px){#p-attendance #attMonthlyPdf{width:100%}}
 @media(max-width:380px){#p-members .member-att-pdf{grid-template-columns:1fr}}
@@ -431,7 +431,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #planAttBreakdown tfoot td:first-child{font-weight:700}
 #planAttBreakdown .plan-group-att,#planAttBreakdown .plan-group-fee-note{display:block;color:var(--muted);font-weight:400;font-size:12px}
 #planAttBreakdown .plan-group-amount{display:block;font-variant-numeric:tabular-nums}
-#planAttBreakdown #planAttPaid{color:var(--ok)}
+#planAttBreakdown #planAttPaid,#planAttBreakdown #planAttCredit{color:var(--ok)}
 #planAttBreakdown #planAttBalance{color:var(--bad)}
 #planAttBreakdown .plan-assigned-names{font-size:12px;line-height:1.4;max-height:130px;overflow:auto;padding:5px 0}
 #planAttBreakdown .plan-assigned-names span{display:block}
@@ -505,6 +505,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
               <tr class="plan-income-row"><td colspan="4"><b>Total amount</b></td><td><b id="planAttCharges">—</b></td></tr>
               <tr class="plan-income-row"><td colspan="4"><b>Received amount</b></td><td><b id="planAttPaid">—</b></td></tr>
               <tr class="plan-income-row"><td colspan="4"><b>Pending amount</b></td><td><b id="planAttBalance">—</b></td></tr>
+              <tr class="plan-income-row" id="planAttOpeningRow" hidden><td colspan="4"><b>Opening Credit</b></td><td><b id="planAttOpening">—</b></td></tr>
+              <tr class="plan-income-row" id="planAttCreditRow" hidden><td colspan="4"><b>Credit remaining</b></td><td><b id="planAttCredit">—</b></td></tr>
             </tfoot>
           </table>
         </div>
@@ -538,7 +540,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
     <div id="attNewMember" hidden class="att-new-member">
       <h3>Attendance setup</h3><label id="attNewLabel">Assigned sessions</label><div id="attNewSessions" class="att-new-sessions"></div>
       <div class="f2"><div><label for="attNewMode">Attendance billing mode</label><select id="attNewMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select></div><div id="attNewRateWrap" hidden><label for="attNewRate">Monthly rate (₹)</label><input id="attNewRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0"></div></div>
-      <p class="note">Per Day adds the prices of only the sessions checked that day. Fixed Monthly uses the agreed monthly amount.</p><div id="attAddAction" class="acts"></div>
+      <div><label for="attNewCredit">Credit (₹) · optional</label><input id="attNewCredit" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" placeholder="0"><p class="note">Advance received. Unused Credit carries into the next month.</p></div><p class="note">Per Day adds the prices of only the sessions checked that day. Fixed Monthly uses the agreed monthly amount.</p><div id="attAddAction" class="acts"></div>
     </div>
     <div class="field" style="margin-top:4px"><label for="fnote">Note (optional)</label><input id="fnote" placeholder="e.g. Rented: Atomic Habits, locker 12, anything you want to remember"></div>
     <div id="err" style="color:var(--bad);font-size:14px;margin-top:8px;min-height:20px"></div>
@@ -952,7 +954,7 @@ function load(){members=seed();removed=[];cfg=defCfg();loadBad=false;if(!LIC.ok)
   setTimeout(()=>toast("Your saved data could not be read, so changes are paused to protect it. Restore from a backup file in Settings."),600)}
 function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;
   if(loadBad){toast("Your saved data could not be read, so this change was not saved. Restore from a backup file in Settings.");return}
-  try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud()}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.");toast("Device storage is full, so this change was NOT saved. Save a backup file now.")}}
+  try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud();return true}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.");toast("Device storage is full, so this change was NOT saved. Save a backup file now.");return false}}
 function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
 function st(m){if(!hasMembership(m))return Attendance.memberStatus(m);const d=diff(m.paidUntil,T());
   if(d<0)return{k:"pending",d,label:"Pending · "+(-d)+"d overdue",cls:"bad"};
@@ -1114,7 +1116,7 @@ $("add").onclick=()=>{
   if(!ISO_D.test(start)||isMember&&!cfg.plans.some(p=>p.id===plan)){toast("Choose a valid date and membership plan.");return}
   if(!Attendance.prepareNewMember(newId,kind))return;
   members.push({id:newId,name,phone:ph,billingType:kind,plan:isMember?plan:"",start,paidUntil:isMember?($("fd").value==="paid"?addP(start,plan):addD(start,-1)):"",last:"",session:isMember?$("fsn").value:"",note:$("fnote").value.trim()});
-  save();$("fn").value="";$("fp").value="";$("fnote").value="";Attendance.resetNewMember();render();toast(name+" added.")
+  if(!save()){members=members.filter(m=>m.id!==newId);render();return}const creditSaved=isMember||Attendance.recordNewCredit(newId,name);$("fn").value="";$("fp").value="";$("fnote").value="";Attendance.resetNewMember();render();toast(creditSaved?name+" added.":name+" added, but Credit was NOT recorded. Use Add credit in Monthly bills.")
 };
 $("reset").onclick=function(){const b=this,lab="Restore demo data";if(b.dataset.a){delete b.dataset.a;b.textContent=lab;trash(members.filter(m=>!isDemo(m)));members=seed();cfg=defCfg();loadBad=false;save();fillSettings();render();toast("Demo data restored. Your earlier members are under Recently removed for 7 days.")}else{b.dataset.a=1;b.textContent="Tap again: this replaces all your members with demo data";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3500)}};
 $("rf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const restoreCustomer=LIC.mobile;

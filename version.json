@@ -1,6 +1,7 @@
 {
-  "version": "2026-12-17-classic-bill-column-order-21",
+  "version": "2026-12-17-classic-credit-ledger-22",
   "notes": [
+    "Attendance-only registration supports optional Credit and monthly top-ups. Unused credit carries forward automatically without counting it as new cash; the PDF Credit column precedes Total Bill and has no grand total. Requires the new Google Apps Script.",
     "Attendance-list PDF shows Total bill, Received and Pending (zero when paid) after Attendance, with column totals and a month-end in-app reminder in the configured business timezone.",
     "Attendance Plans totals reordered to Total, Received, Pending; received amount uses existing light green and pending amount uses existing light red.",
     "Daily attendance summary counts only current attendance participants. Archived attendance and billing remain available under inactive members.",
