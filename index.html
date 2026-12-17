@@ -423,6 +423,26 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #p-attendance #attMonthlyPdfWrap{margin:10px 0;justify-content:flex-start}
 @media(max-width:380px){#p-members .member-att-pdf{grid-template-columns:1fr}}
 
+
+/* Keep the membership-plan table style; use exclusive session groups and three income rows. */
+#plansCard #planAttBreakdown{table-layout:fixed;font-size:14px}
+#plansCard #planAttBreakdown th:first-child{width:27%}
+#plansCard #planAttBreakdown th:nth-child(2){width:19%}
+#plansCard #planAttBreakdown th:nth-child(3){width:24%}
+#plansCard #planAttBreakdown th:nth-child(4){width:30%}
+#plansCard #planAttBreakdown th,#plansCard #planAttBreakdown td{padding:8px 4px;overflow-wrap:anywhere;vertical-align:top}
+#plansCard #planAttBreakdown .plan-group-att{display:block;font-size:11px;color:var(--muted);line-height:1.3}
+#plansCard #planAttBreakdown .plan-group-amount{display:block;font-weight:700;font-variant-numeric:tabular-nums}
+#plansCard #planAttBreakdown .plan-group-fee-note{display:block;color:var(--muted);font-size:11px}
+#plansCard .plan-income-title{color:var(--ink);margin:9px 0 5px}
+#plansCard .plan-income-rows{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+#plansCard .plan-income-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+#plansCard .plan-income-row:last-child{border-bottom:0}
+#plansCard .plan-income-row strong{font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+#plansCard #planAttBalance{color:var(--warn)}#plansCard #planAttPaid{color:var(--ok)}
+#plansCard .plan-history{font-size:13px;margin:10px 0;color:var(--muted)}#plansCard .plan-history summary{cursor:pointer}
+@media(max-width:430px){#plansCard #planAttBreakdown{font-size:12px}#plansCard #planAttBreakdown th{font-size:10px;letter-spacing:0}#plansCard #planAttBreakdown th,#plansCard #planAttBreakdown td{padding:7px 3px}}
+
 </style>
 </head>
 <body>
@@ -451,7 +471,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
     <div class="card" id="plansCard"><h2>Plans and fees</h2>
       <div id="planSwitch" class="plan-switch" hidden role="group" aria-label="Billing type">
         <button class="plan-choice" id="planMembership" type="button" aria-pressed="true"><b>Membership plans</b><span>Fixed membership fees</span></button>
-        <button class="plan-choice" id="planAttendance" type="button" aria-pressed="false"><b>Attendance billing</b><span>Daily and monthly charges</span></button>
+        <button class="plan-choice" id="planAttendance" type="button" aria-pressed="false"><b>Attendance plans</b><span>Per Day and Fixed Monthly</span></button>
       </div>
       <div id="planMembershipView"><div class="scroll"><table id="plans"></table></div></div>
       <div id="planAttendanceView" hidden>
@@ -459,17 +479,17 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
           <button class="plan-choice" id="planPerDay" type="button" aria-pressed="true"><b>Per Day</b><span>Pay for checked sessions</span></button>
           <button class="plan-choice" id="planFixedMonthly" type="button" aria-pressed="false"><b>Fixed Monthly</b><span>Agreed monthly fee</span></button>
         </div>
-        <h3 id="planAssignedTitle">Assigned sessions and rates</h3>
-        <div class="scroll"><table id="planAttBreakdown" aria-label="Assigned sessions and rates"></table></div>
+        <h3 id="planAssignedTitle">Session plans</h3>
+        <div class="scroll"><table id="planAttBreakdown" aria-label="Session plans, fees and attendance amounts"></table></div>
         <p class="note" id="planAssignedNote"></p><p class="note" id="planTodayCharges"></p>
         <div class="plan-month-heading"><b id="planAttMonth"></b><button class="btn sm" id="planAttRefresh" type="button">Refresh</button></div>
-        <div class="plan-metric-grid">
-          <div class="plan-metric"><span>Total amount</span><strong id="planAttCharges">—</strong></div>
-          <div class="plan-metric"><span>Received amount</span><strong id="planAttPaid">—</strong></div>
-          <div class="plan-metric"><span>Final amount (remaining)</span><strong id="planAttBalance">—</strong></div>
-          <div class="plan-metric"><span>Average monthly billing (all attendance)</span><strong id="planAttAverage">—</strong></div>
+        <h3 class="plan-income-title">Monthly income</h3>
+        <div class="plan-income-rows">
+          <div class="plan-income-row"><span>Total amount</span><strong id="planAttCharges">—</strong></div>
+          <div class="plan-income-row"><span>Pending amount</span><strong id="planAttBalance">—</strong></div>
+          <div class="plan-income-row"><span>Received amount</span><strong id="planAttPaid">—</strong></div>
         </div>
-        <p class="note" id="planAttAverageNote" role="status"></p>
+        <details class="plan-history"><summary>Average monthly income</summary><div class="plan-metric"><span>Average billing (all attendance)</span><strong id="planAttAverage">—</strong></div><p class="note" id="planAttAverageNote" role="status"></p></details>
         
         <p class="note" id="planAttNote" role="status"></p>
         <button class="btn sm" id="planOpenBills" type="button">View monthly bills</button>
@@ -510,8 +530,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
       <button class="btn" id="pdfBtn" type="button">⬇ Download PDF</button>
       <div id="memberTypeBoxes" class="member-type-boxes" role="group" aria-label="Member billing type" hidden><button type="button" class="btn sm" data-member-type="all" aria-pressed="true">All billing types</button><button type="button" class="btn member-type-box" data-member-type="membership" aria-pressed="false"><span>Membership</span><strong id="memberMembershipCount">0</strong></button><button type="button" class="btn member-type-box" data-member-type="attendance" aria-pressed="false"><span>Attendance</span><strong id="memberAttendanceCount">0</strong></button></div>
       <select id="memberTypeFilter" aria-label="Filter by billing type" hidden><option value="all">All billing types</option><option value="membership">Membership</option><option value="attendance">Attendance</option></select>
-      <div id="memberAttPdfWrap" class="member-att-pdf" hidden><label for="memberAttPdfMonth">Attendance report month</label><input type="month" id="memberAttPdfMonth"><button class="btn" type="button" id="memberAttPdf">Download attendance list PDF</button></div>
       <div class="seg" id="flt"><button id="memberAllFilter" type="button" data-v="all" aria-pressed="true">All members</button><button class="member-status-box" type="button" data-v="active" aria-pressed="false"><span>Active</span><strong id="memberActiveCount">0</strong></button><button class="member-status-box" type="button" data-v="pending" aria-pressed="false"><span>Pending</span><strong id="memberPendingCount">0</strong></button></div>
+      <div id="memberAttPdfWrap" class="member-att-pdf" hidden><label for="memberAttPdfMonth">Attendance report month</label><input type="month" id="memberAttPdfMonth"><button class="btn" type="button" id="memberAttPdf">Download attendance list PDF</button></div>
     </div>
     <div class="scroll"><table id="tbl"></table></div>
   </div>
