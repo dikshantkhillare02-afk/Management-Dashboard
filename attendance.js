@@ -231,7 +231,7 @@ const Attendance=(()=>{
   const visible=drawAssignedPlans(r?r.state:null);
   const summary=r?visible.rows.reduce((a,g)=>{a.charges+=g.charges;a.paid+=g.paid;a.balance+=g.charges-g.paid;return a},{charges:0,paid:0,balance:0}):null;
   const dailySummary=$a('planTodayCharges');dailySummary.hidden=planCalc!=='daily';
-  if(planCalc==='daily'){const date=today(),total=r?Object.entries(r.state).filter(([key])=>key.startsWith('d:')&&key.endsWith(':'+date)).reduce((sum,[key,row])=>sum+dailyCost(ym,key.split(':')[1],row),0):null;dailySummary.textContent='Today’s checked charges: '+(total===null?'—':money(total))}
+  if(planCalc==='daily'){const total=currentDailySummary(today(),r?.state);dailySummary.textContent='Today’s checked charges: '+(total===null?'—':money(total.charges))}
   $a('planAttMonth').textContent='Current members · '+new Date(ym+'-01T00:00:00Z').toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'});
   for(const [id,k] of [['planAttCharges','charges'],['planAttPaid','paid'],['planAttBalance','balance']])$a(id).textContent=summary?money(summary[k]):'—';
   $a('planAttAverage').textContent=h?.average!=null?money(h.average):'—';
@@ -243,6 +243,23 @@ const Attendance=(()=>{
  }
  function selectPlanMode(v){planMode=v==='attendance'&&enabled()?'attendance':'membership';drawPlanOverview(false);drawOverviewStats();if(planMode==='attendance')sync()}
  function dailyCost(b,id,r){if(!r?.sessions.length)return 0;const bill=getBill(b,id);return bill?.mode==='monthly'?0:bill?.mode==='day'?bill.rate:r.sessions.reduce((n,s)=>n+s.price,0)}
+ // Live summaries count current attendance participants only. Archived records
+ // stay in the journal and monthly bills; never delete them to reset a tile.
+ function currentDailySummary(date,state){
+  const ids=new Set(members.filter(m=>eligible(m)&&!isDemo(m)).map(m=>String(m.id)));
+  const totals={sessions:0,charges:0};
+  if(!ids.size)return totals;
+  if(!state)return null;
+  for(const [k,row] of Object.entries(state)){
+   if(!k.startsWith('d:')||!k.endsWith(':'+date)||!row.sessions?.length)continue;
+   const id=k.split(':')[1];if(!ids.has(id))continue;
+   totals.sessions+=row.sessions.length;
+   const bill=state[billKey(id)];
+   totals.charges+=bill?.mode==='monthly'?0:bill?.mode==='day'?bill.rate:row.sessions.reduce((n,s)=>n+s.price,0);
+  }
+  return totals;
+ }
+
  const modeName=m=>({session:'Per Day',day:'Legacy fixed daily rate',monthly:'Fixed Monthly'}[m]||'Per Day');
  function newMemberUI(){
   const wrap=$a('attNewMember'),button=$a('add'),host=$a('attNewSessions');if(!wrap)return;
@@ -298,8 +315,8 @@ const Attendance=(()=>{
  function drawOverviewStats(){
   const on=enabled(),host=$a('overviewAttendance');if(!host)return;$a('overviewAttState').textContent='Attendance: '+(on?'On':'Off');const show=on&&planMode==='attendance';host.hidden=!show;$a('quickAttendance').hidden=!on;$a('tiles').hidden=show;$a('brief').hidden=show;$a('batchHeading').hidden=show;$a('sgrid').hidden=show;if(!show||tab!=='overview')return;
   const t=today(),b=t.slice(0,7),r=entry(b);$a('ovAttMembers').textContent=members.length;$a('ovAttLabel').textContent=label()+' today';
-  let count=0,charges=0;if(r){for(const [k,v] of Object.entries(r.state))if(k.startsWith('d:')&&k.endsWith(':'+t)){count+=v.sessions.length;const bill=r.state[billKey(k.split(':')[1])];if(v.sessions.length)charges+=bill?.mode==='monthly'?0:bill?.mode==='day'?bill.rate:v.sessions.reduce((n,x)=>n+x.price,0)}}
-  $a('ovAttSessions').textContent=r?count:'—';$a('ovAttCharges').textContent=r?money(charges):'—';
+  const totals=currentDailySummary(t,r?.state);
+  $a('ovAttSessions').textContent=totals?totals.sessions:'—';$a('ovAttCharges').textContent=totals?money(totals.charges):'—';
  }
  function reminderRows(b,state){
   const result=[],directory=new Map([...members,...(typeof removed!=='undefined'?removed:[])].map(m=>[String(m.id),m]));
@@ -339,11 +356,11 @@ const Attendance=(()=>{
   const inactiveOption=$a('attInactiveOption');inactiveOption.hidden=view!=='monthly';inactiveOption.disabled=view!=='monthly';
   if(view==='daily'&&feeFilter==='inactive')feeFilter='all';
   $a('attFeeFilter').value=feeFilter;
-  const rows=Object.entries(state).filter(([k,r])=>k.startsWith('d:')&&k.endsWith(':'+day));
+  const totals=currentDailySummary(day,ready?state:null);
   $a('attMemberCount').textContent=members.length;
   $a('attMealCount').nextElementSibling.textContent=day===today()?label()+' today':label();
-  $a('attMealCount').textContent=rows.reduce((a,[k,r])=>a+r.sessions.length,0);
-  $a('attDailyCharge').textContent=money(rows.reduce((a,[k,r])=>a+dailyCost(b,k.split(':')[1],r),0));
+  $a('attMealCount').textContent=totals?totals.sessions:'—';
+  $a('attDailyCharge').textContent=totals?money(totals.charges):'—';
   const currentIds=new Set(members.map(m=>String(m.id))),historicalMatches=new Set();
   if(filter!=='all')for(const [k,r] of Object.entries(periodState))if(k.startsWith('d:')&&(view==='monthly'||k.endsWith(':'+day))&&r.sessions.some(x=>x.id===filter))historicalMatches.add(k.split(':')[1]);
   const found=m=>{

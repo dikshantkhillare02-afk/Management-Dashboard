@@ -1,6 +1,7 @@
 {
-  "version": "2026-12-17-classic-monthly-download-17",
+  "version": "2026-12-17-classic-current-daily-summary-18",
   "notes": [
+    "Daily attendance summary counts only current attendance participants. Archived attendance and billing remain available under inactive members.",
     "Monthly Bills download is above the bill list, with a mobile-width report button, clear individual bill PDF labels, and longer PDF URL lifetime.",
     "Separated checked-session attendance count and billed amount into two columns in Attendance Plans, in both billing modes.",
     "Attendance plans now match the original membership table, with compact Per Day/Fixed Monthly switches, inline 3-row totals, and no Other saved bills row. Current assignments only; archived history stays in Monthly Bills.",
