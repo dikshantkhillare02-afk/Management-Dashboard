@@ -1,10 +1,12 @@
 {
-  "version": "2026-12-18-bills-layout-32",
+  "version": "2026-12-18-auto-dismiss-33",
   "releaseNotes": [
+    "Update notices now close by themselves after 5 seconds.",
     "Monthly Bills: Credit now sits beside Pending, and the member search box is below the Active and Pending member boxes.",
     "WhatsApp opens the member's chat from their saved mobile number, including numbers saved with +91 or a leading 0."
   ],
   "notes": [
+    "After an update finishes, the 'App updated' and 'Updated just now' notices close automatically after 5 seconds. The 'New update available' prompt stays until you tap Update now or Dismiss so unfinished work is never lost.",
     "Monthly Bills mobile layout: Credit beside Pending (2x2 totals); member search moved below Active and Pending member boxes without losing typing focus.",
     "Fixed WhatsApp send: monthly bill button without a ready link now opens the member chat instead of a false 'bill changed' error; outstanding-balance reminders and membership reminders use the same tolerant mobile-number parsing.",
     "Restored the direct WhatsApp link for monthly bills without the contact picker, and added three device appearance options.",

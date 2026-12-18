@@ -935,10 +935,12 @@ async function syncLic(){try{const c=new AbortController(),t=setTimeout(()=>c.ab
     clearTimeout(t);if(!r.ok)return false;const j=await r.json();
     localStorage.setItem("gymdesk-sync",JSON.stringify({at:Date.now(),customers:(j.customers&&typeof j.customers==="object")?j.customers:{},plans:Array.isArray(j.plans)?j.plans:null,seller:String(j.seller||""),inbox:INBOX_RE.test(String(j.inbox||""))?String(j.inbox):""}));return true}catch(e){return false}}
 const plansSig=()=>{const x=syncGet();return JSON.stringify([x.plans||null,x.seller||"",x.inbox||""])};
-function showBar(head,notes,go){const t=$("updTx");t.textContent="";const h=document.createElement("b");h.textContent=head;t.appendChild(h);
+let barTimer=0;
+function showBar(head,notes,go,autoMs){clearTimeout(barTimer);const t=$("updTx");t.textContent="";const h=document.createElement("b");h.textContent=head;t.appendChild(h);
   if(notes&&notes.length){const ul=document.createElement("ul");notes.forEach(n=>{const li=document.createElement("li");li.textContent=n;ul.appendChild(li)});t.appendChild(ul)}
-  $("updGo").hidden=!go;$("updBar").hidden=false}
-$("updX").onclick=()=>{$("updBar").hidden=true};
+  $("updGo").hidden=!go;$("updBar").hidden=false;
+  if(autoMs&&!go)barTimer=setTimeout(()=>{$("updBar").hidden=true},autoMs)}
+$("updX").onclick=()=>{clearTimeout(barTimer);$("updBar").hidden=true};
 function licNotes(o,n){const L=[];
   if(!o.ok&&n.ok)L.push("Your license is now active"+(n.plan?": "+n.plan:"")+(n.exp?" until "+fd(n.exp):" (no expiry date)")+".");
   else if(o.ok&&!n.ok)L.push(n.why||"Your license was switched off. Please contact the seller.");
@@ -949,12 +951,12 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
   lpUI();licUI();const n=await checkLic();const notes=[];
   if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){notes.push(...licNotes(LIC,n));LIC=n;load();fillSettings();licUI();render()}
   if(plansChanged)notes.push("Plans, prices or the seller's contact were updated.");
-  if(notes.length){if(!updPending)showBar("Updated just now:",notes,false);toast(notes[0])}}
+  if(notes.length){if(!updPending)showBar("Updated just now:",notes,false,5000);toast(notes[0])}}
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-18-bills-layout-32";
-const APP_NOTES=["Monthly Bills: Credit now sits beside Pending, and the member search box is below the Active and Pending member boxes.","WhatsApp opens the member's chat from their saved mobile number, including numbers saved with +91 or a leading 0."];
+const APP_VERSION="2026-12-18-auto-dismiss-33";
+const APP_NOTES=["Update notices now close by themselves after 5 seconds.","Monthly Bills: Credit now sits beside Pending, and the member search box is below the Active and Pending member boxes.","WhatsApp opens the member's chat from their saved mobile number, including numbers saved with +91 or a leading 0."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
 const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";
@@ -994,7 +996,7 @@ function updGoNow(){
 $("updGo").onclick=updGoNow;
 function whatsNew(){
   try{if(localStorage.getItem(SEEN)===APP_VERSION)return;localStorage.setItem(SEEN,APP_VERSION);localStorage.removeItem(WN)}catch(e){}
-  showBar("App updated · "+APP_VERSION,APP_NOTES,false);
+  showBar("App updated · "+APP_VERSION,APP_NOTES,false,5000);
 }
 setInterval(()=>{if(!document.hidden)updCheck()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)updCheck()});
