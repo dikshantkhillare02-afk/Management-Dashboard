@@ -330,6 +330,12 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #attPayment .acts{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #attPayment .acts button{min-height:44px;text-align:center}
 #attPaymentAmount{font-size:20px}
+#attWhatsAppBill{width:min(420px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:18px}
+#attWhatsAppBill::backdrop{background:#000a}
+#attWhatsAppBill .acts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px}
+#attWhatsAppBill .btn{min-height:44px;text-align:center;display:flex;align-items:center;justify-content:center}
+#attWhatsAppBill [hidden]{display:none!important}
+#attWaFilename{overflow-wrap:anywhere}
 #p-attendance .att-bill-actions .acts{align-items:stretch}
 #p-attendance .att-bill-actions .acts button{min-width:0;overflow-wrap:anywhere}
 #p-attendance .att-bill-balance{font-variant-numeric:tabular-nums}
@@ -632,6 +638,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 <dialog id="attCalendar"><h2 id="attCalTitle">Attendance calendar</h2><label for="attCalMonth">Month</label><input type="month" id="attCalMonth"><p id="attCalStats"></p><div id="attCalGrid"></div><div id="attCalDetail"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
 <dialog id="attAssign"><h2 id="attAssignTitle">Member attendance setup</h2><label id="assignSessionLabel">Assigned sessions</label><div id="attAssignSessions"></div><label for="attMode">Billing mode</label><select id="attMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select><div id="attAssignRateWrap" hidden><label id="attAssignRateLabel" for="attRate">Monthly rate (₹)</label><input id="attRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></div><p class="note">Per Day adds only the checked session prices. Fixed Monthly charges the agreed amount. Existing monthly bills keep their original billing mode and rates.</p><p id="attLegacyNote" class="note" hidden>This member has an older fixed daily rate. You can keep it or choose a new billing mode for future bills. Existing bills will not change.</p><div class="acts"><button class="btn pri" id="attAssignSave">Save assignment</button><form method="dialog"><button class="btn">Cancel</button></form></div></dialog>
 <dialog id="attPayment" aria-labelledby="attPaymentTitle"><form id="attPaymentForm"><h2 id="attPaymentTitle">Record payment</h2><p class="note" id="attPaymentSummary"></p><label for="attPaymentAmount">Amount received (₹)</label><input id="attPaymentAmount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="Enter amount"><div class="acts"><button type="submit" class="btn pri" id="attPaymentSave">Save payment</button><button type="button" class="btn" id="attPaymentCancel">Cancel</button></div></form></dialog>
+<dialog id="attWhatsAppBill" aria-labelledby="attWaTitle"><h2 id="attWaTitle">Send bill PDF</h2><p id="attWaMember"></p><p id="attWaFilename" class="note"></p><p id="attWaNote" class="note"></p><div class="acts"><a class="btn pri" id="attWaOpen" target="_blank" rel="noopener noreferrer">Open member chat</a><button class="btn" type="button" id="attWaDownload">Download PDF again</button><button class="btn" type="button" id="attWaShare" hidden>Share PDF (choose recipient)</button><form method="dialog"><button class="btn" type="submit" style="width:100%">Close</button></form></div></dialog>
 <script src="backup-config.js"></script>
 <script src="attendance.js"></script>
 <script>
@@ -923,8 +930,8 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-18-stability-28";
-const APP_NOTES=["Refresh keeps your current section and filters.","Update notices appear once per release, with the changes listed.","Website updates wait for your confirmation to protect unfinished work.","Improved offline loading and attendance filter stability."];
+const APP_VERSION="2026-12-18-whatsapp-pdf-29";
+const APP_NOTES=["WhatsApp opens the saved member’s number and downloads the same formatted bill PDF.","Use the member chat's Document attachment to send the PDF. File sharing remains available on supported phones."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
 const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";

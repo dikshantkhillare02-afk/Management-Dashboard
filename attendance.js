@@ -58,7 +58,7 @@ const Attendance=(()=>{
   const c=connection(),next=c?prefix(c):'';
   if(next===scope)return false;
   scope=next;cache={};reminderMode='membership';overviewIndexState=null;overviewIndex=null;planMode='membership';planCalc='daily';history={month:'',at:0,loading:false,average:null,averagePaid:null,count:0,error:false};day='';month='';lastToday='';calendarMember=null;settingsDraft=null;settingsOpen=false;
-  paymentTarget=null;newSig='';newMemberScope='';feeFilter='all';billingFilter='all';filter='all';search='';if($a('newBillingType'))$a('newBillingType').value='membership';if($a('attNewMode'))$a('attNewMode').value='session';if($a('attNewRate'))$a('attNewRate').value='0';if($a('attNewCredit'))$a('attNewCredit').value='';for(const id of ['attCalendar','attAssign','attPayment'])if($a(id)?.open)$a(id).close();
+  paymentTarget=null;newSig='';newMemberScope='';feeFilter='all';billingFilter='all';filter='all';search='';if($a('newBillingType'))$a('newBillingType').value='membership';if($a('attNewMode'))$a('attNewMode').value='session';if($a('attNewRate'))$a('attNewRate').value='0';if($a('attNewCredit'))$a('attNewCredit').value='';for(const id of ['attCalendar','attAssign','attPayment','attWhatsAppBill'])if($a(id)?.open)$a(id).close();
   notice=scope?'Checking attendance backup…':'Connect Google Sheets in Settings to enable Attendance.';
   return true;
  }
@@ -352,6 +352,7 @@ const Attendance=(()=>{
   drawMonthEndReminder();
   const picker=$a('memberAttPdfMonth');if(picker){picker.max=today().slice(0,7);if(!monthOK(picker.value)||picker.value>picker.max)picker.value=picker.max}
   settingUI();const t=$a('attTab');if(t)t.hidden=!enabled();
+  if(!enabled()&&$a('attWhatsAppBill')?.open)$a('attWhatsAppBill').close();
   if(tab==='attendance'&&!enabled())showTab('overview');
   if(tab==='attendance'&&enabled())draw();
   if(calendarMember&&$a('attCalendar').open)drawCalendar();
@@ -664,28 +665,46 @@ const Attendance=(()=>{
  function invoice(id){
   if(!creditReady(month))return toast(creditNotice(month));
   const d=invoiceData(id);if(!d)return;
-  try{saveBlob(billFileName(d),invoicePDF(d));toast('Bill PDF ready. Check your downloads.')}catch(e){toast('Could not create PDF on this device.')}
+  try{const {name,blob}=billDocument(d);saveBlob(name,blob);toast('Bill PDF ready. Check your downloads.')}catch(e){toast('Could not create PDF on this device.')}
  }
- async function whatsapp(id){
+ function memberWhatsAppNumber(phone){
+  const digits=String(phone||'').replace(/\D/g,'');
+  return /^\d{10}$/.test(digits)?'91'+digits:/^91\d{10}$/.test(digits)?digits:'';
+ }
+ function billDocument(d){return {name:billFileName(d),blob:invoicePDF(d)}}
+ function whatsapp(id){
   if(!creditReady(month))return toast(creditNotice(month));
   const d=invoiceData(id);if(!d)return;
-  const message=billTitle(d)+' · '+d.month+'\nMember: '+d.name+'\nCharges: '+money(d.charges)+'\nReceived: '+money(d.paid)+'\nOpening Credit: '+money(d.opening)+'\nPending: '+money(d.balance)+'\nCredit remaining: '+money(d.credit);
+  const number=memberWhatsAppNumber(d.phone);
+  if(!number)return toast('Member phone number is missing or invalid. Update the member number first.');
   try{
-   const digits=String(d.phone||'').replace(/\D/g,''),number=digits.length===10?'91'+digits:digits.length===12&&digits.startsWith('91')?digits:'';
-   if(!number)return toast('Member phone number is missing or invalid. Update the member number first.');
-   const blob=invoicePDF(d),name=billFileName(d),file=new File([blob],name,{type:'application/pdf'});
-   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:billTitle(d)});return}
-    catch(e){if(e.name==='AbortError')return}
-   }
-   saveBlob(name,blob);
-   const panel=document.createElement('dialog');
-   panel.style.cssText='max-width:90vw;padding:20px;border-radius:12px';
-   const info=document.createElement('p');info.textContent='PDF downloaded. Open the member chat and attach the downloaded PDF using the paperclip button.';
-   const link=document.createElement('a');link.href='https://wa.me/'+number+'?text='+encodeURIComponent(message);link.target='_blank';link.rel='noopener noreferrer';link.className='btn pri';link.textContent='Open WhatsApp +'+number;
-   const close=document.createElement('button');close.type='button';close.textContent='Close';close.className='btn';close.onclick=()=>panel.close();
-   panel.append(info,link,close);panel.addEventListener('close',()=>panel.remove());document.body.appendChild(panel);panel.showModal();
-  }catch(e){toast('Could not share the PDF on this device. Use Download PDF.')}
+   const {blob,name}=billDocument(d),url='https://wa.me/'+number,startScope=scope,customer=LIC.mobile;
+   const panel=$a('attWhatsAppBill'),link=$a('attWaOpen'),downloadBtn=$a('attWaDownload'),shareBtn=$a('attWaShare'),note=$a('attWaNote');
+   const valid=()=>enabled()&&scope===startScope&&LIC.mobile===customer&&localStorage.getItem('gymdesk-mobile')===customer;
+   const guard=()=>{if(valid())return true;panel.close();toast('Customer changed. Open the bill again.');return false};
+   if(panel.open)return;
+   $a('attWaMember').textContent=d.name+' · +'+number;
+   $a('attWaFilename').textContent=name;
+   note.textContent='In the member chat, tap the paperclip or +, choose Document, select this PDF from Downloads, and send.';
+   link.href=url;link.onclick=e=>{if(!guard())e.preventDefault()};
+   downloadBtn.onclick=()=>{if(guard()){try{saveBlob(name,blob);toast('PDF download started.')}catch(e){toast('Could not download the PDF. Try again.')}}};
+   shareBtn.hidden=true;shareBtn.onclick=null;
+   // A file share can choose WhatsApp and the recipient, but cannot target a number.
+   try{
+    if(typeof File==='function'&&navigator.share&&navigator.canShare){
+     const file=new File([blob],name,{type:'application/pdf'});
+     if(navigator.canShare({files:[file]})){
+      shareBtn.hidden=false;shareBtn.onclick=async()=>{if(!guard())return;try{await navigator.share({files:[file],title:billTitle(d)})}catch(e){if(e.name!=='AbortError')toast('File sharing unavailable. Use Open member chat and attach the PDF.')}};
+     }
+    }
+   }catch(e){}
+   panel.onclose=()=>{link.removeAttribute('href');link.onclick=null;downloadBtn.onclick=null;shareBtn.onclick=null};
+   panel.showModal();
+   // Both actions are attempted from the original tap. Separate buttons remain
+   // available if the browser blocks either action.
+   try{saveBlob(name,blob)}catch(e){note.textContent='Download the PDF below, then open the member chat and attach it as a Document.'}
+   try{window.open(url,'_blank','noopener,noreferrer')}catch(e){toast('Tap Open member chat to continue.')}
+  }catch(e){toast('Could not prepare the PDF on this device. Use Download bill PDF.')}
  }
  function download(name,content,type='application/json'){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);

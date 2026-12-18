@@ -1,12 +1,11 @@
 {
-  "version": "2026-12-18-stability-28",
+  "version": "2026-12-18-whatsapp-pdf-29",
   "releaseNotes": [
-    "Refresh keeps your current section and filters.",
-    "Update notices appear once per release, with the changes listed.",
-    "Website updates wait for your confirmation to protect unfinished work.",
-    "Improved offline loading and attendance filter stability."
+    "WhatsApp opens the saved member’s number and downloads the same formatted bill PDF.",
+    "Use the member chat's Document attachment to send the PDF. File sharing remains available on supported phones."
   ],
   "notes": [
+    "WhatsApp now attempts the direct member chat and exact bill PDF download from the original click. The dialog provides separate download and chat actions plus optional PDF file sharing.",
     "Version-based update checks replace response-header checks. Refresh restores current section and filters; new release notices no longer forcibly reload the app.",
     "Monthly bills share the PDF file through supported device sharing. Other devices download the PDF and offer a direct member chat link for manual attachment.",
     "WhatsApp monthly bills open the saved member number directly. Missing numbers show an error. Download the PDF separately to attach it.",
