@@ -893,7 +893,7 @@ $("pdfBtn").onclick=pdfDownload;
 
 let lastDay=T(),rfT=null;
 function refreshNow(force){const a=document.activeElement,busy=!!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)),dc=T()!==lastDay;
-  if(busy&&!dc&&!force)return;
+  if(busy||document.querySelector?.("dialog[open]"))return;
   if(dc){const fs=$("fs");if(fs&&fs.value===lastDay)fs.value=T();lastDay=T()}
   render()}
 function startRefresh(){clearInterval(rfT);const n=parseInt(cfg.refresh==null?"30":cfg.refresh);rfT=n>0?setInterval(()=>{refreshNow(false);relic(false)},n*1000):null}
@@ -919,23 +919,53 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
   lpUI();licUI();const n=await checkLic();const notes=[];
   if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){notes.push(...licNotes(LIC,n));LIC=n;load();fillSettings();licUI();render()}
   if(plansChanged)notes.push("Plans, prices or the seller's contact were updated.");
-  if(notes.length){showBar("Updated just now:",notes,false);toast(notes[0])}}
+  if(notes.length){if(!updPending)showBar("Updated just now:",notes,false);toast(notes[0])}}
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const WN="gymdesk-whatsnew";let appSig=null,updPending=false;
-async function sigNow(){try{const r=await fetch(new URL("index.html",location.href).href+"?_="+Date.now(),{method:"HEAD",cache:"no-store"});if(!r.ok)return null;
-  const s=(r.headers.get("etag")||"")+"|"+(r.headers.get("last-modified")||"")+"|"+(r.headers.get("content-length")||"");return s==="||"?null:s}catch(e){return null}}
-async function updCheck(){if(updPending||location.protocol.indexOf("http")!==0)return;const s=await sigNow();if(!s)return;if(appSig===null){appSig=s;return}if(s!==appSig)updFound()}
-const updIdle=()=>{const a=document.activeElement;return !(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))};
-function updGoNow(){try{location.reload()}catch(e){}}
-async function updFound(){updPending=true;let notes=[];
-  try{const r=await fetch("version.json?_="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();if(Array.isArray(j.notes))notes=j.notes.map(String).slice(0,8)}}catch(e){}
-  try{localStorage.setItem(WN,JSON.stringify({notes,at:Date.now()}))}catch(e){}
-  showBar("A new version of the app is ready. It will refresh by itself in a moment.",notes,true);
-  const tryGo=()=>{if(updIdle())updGoNow();else setTimeout(tryGo,5000)};setTimeout(tryGo,6000)}
+const APP_VERSION="2026-12-18-stability-28";
+const APP_NOTES=["Refresh keeps your current section and filters.","Update notices appear once per release, with the changes listed.","Website updates wait for your confirmation to protect unfinished work.","Improved offline loading and attendance filter stability."];
+const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
+let updPending=null,updChecking=false;
+const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";
+function rememberView(){try{sessionStorage.setItem(VIEW,JSON.stringify({customer:viewCustomer(),tab,flt,q,sf,memberType,mSel,attendance:Attendance.viewState()}))}catch(e){}}
+function restoreView(){try{
+  const v=JSON.parse(sessionStorage.getItem(VIEW)||"null");if(!v||v.customer!==viewCustomer())return;
+  flt=["all","active","pending"].includes(v.flt)?v.flt:"all";q=typeof v.q==="string"?v.q.slice(0,200):"";
+  sf=["all","none",...SKs()].includes(v.sf)?v.sf:"all";memberType=Attendance.enabled()&&["membership","attendance"].includes(v.memberType)?v.memberType:"all";
+  mSel=/^\d{4}-\d{2}$/.test(v.mSel)?v.mSel:"";$("q").value=q;$("sf").value=sf;$("memberTypeFilter").value=memberType;
+  Attendance.restoreView(v.attendance);
+  showTab(["overview","members","reminders","attendance","settings"].includes(v.tab)&&(v.tab!=="attendance"||Attendance.enabled())?v.tab:"overview");
+ }catch(e){}}
+window.addEventListener("pagehide",rememberView);
+async function updCheck(){
+  if(updChecking||location.protocol.indexOf("http")!==0)return;updChecking=true;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  try{
+    const opts={cache:"no-store",signal:controller.signal};
+    const r=await fetch("version.json?_="+Date.now(),opts);if(!r.ok)return;
+    const j=await r.json(),v=j.version;
+    if(typeof v!=="string"||!/^[-a-zA-Z0-9.]{1,100}$/.test(v)||v===APP_VERSION||updPending?.version===v)return;
+    // A version file may reach the server before the HTML. Wait for both.
+    const html=await fetch("index.html?_="+Date.now(),opts);if(!html.ok||!(await html.text()).includes('const APP_VERSION="'+v+'";'))return;
+    const notes=Array.isArray(j.releaseNotes)?j.releaseNotes:Array.isArray(j.notes)?j.notes:[];
+    updPending={version:v,notes:notes.slice(0,5).map(n=>String(n).slice(0,300))};
+    showBar("New app update available · "+v,updPending.notes,true);
+  }catch(e){}finally{clearTimeout(timer);updChecking=false}
+}
+function updGoNow(){
+  if(!updPending)return;
+  if(cloudBusy||Attendance.syncBusy()){toast("Please wait for saving and sync to finish, then tap Update now.");return}
+  if(document.querySelector?.("dialog[open]")||!$("attSettingsEditor").hidden||["fn","fp","fnote","cloudCode"].some(id=>$(id).value.trim())){
+    if(!confirm("Finish and save your work before updating. Refresh now and lose unfinished form entries?"))return;
+  }
+  rememberView();location.reload();
+}
 $("updGo").onclick=updGoNow;
-function whatsNew(){try{const w=JSON.parse(localStorage.getItem(WN)||"null");if(!w)return;localStorage.removeItem(WN);if(Date.now()-w.at<15*60000)showBar("The app was updated to the latest version.",w.notes||[],false)}catch(e){}}
+function whatsNew(){
+  try{if(localStorage.getItem(SEEN)===APP_VERSION)return;localStorage.setItem(SEEN,APP_VERSION);localStorage.removeItem(WN)}catch(e){}
+  showBar("App updated · "+APP_VERSION,APP_NOTES,false);
+}
 setInterval(()=>{if(!document.hidden)updCheck()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)updCheck()});
 /* Install as an app (own icon, no browser bar) */
@@ -949,7 +979,7 @@ function instUI(){const c=$("instCard");if(!c)return;if(isApp()){c.hidden=true;r
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;instUI()});
 window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installed. Open it from your home screen.")});
 document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
-async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
+async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();restoreView();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{})}
 let loadBad=false;
 function load(){members=seed();removed=[];cfg=defCfg();loadBad=false;if(!LIC.ok)return;let raw=null;try{raw=localStorage.getItem(recordKey())}catch(e){}

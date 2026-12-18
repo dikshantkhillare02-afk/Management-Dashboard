@@ -357,6 +357,18 @@ const Attendance=(()=>{
   if(calendarMember&&$a('attCalendar').open)drawCalendar();
   drawPlanOverview();drawOverviewStats();drawReminders();
  }
+ function viewState(){return {day,month,lastToday,view,search,filter,feeFilter,billingFilter,planMode,planCalc,reminderMode}}
+ function restoreView(v){
+  if(!enabled()||!v||typeof v!=='object')return;
+  const t=today();
+  if(dateOK(v.day)&&v.day<=t)day=v.day===v.lastToday?t:v.day;
+  if(typeof v.month==='string'&&monthOK(v.month)&&v.month<=t.slice(0,7))month=typeof v.lastToday==='string'&&v.month===v.lastToday.slice(0,7)?t.slice(0,7):v.month;
+  view=v.view==='monthly'?'monthly':'daily';search=typeof v.search==='string'?v.search.slice(0,200):'';
+  filter=typeof v.filter==='string'?v.filter.slice(0,100):'all';feeFilter=['all','active','pending','inactive'].includes(v.feeFilter)?v.feeFilter:'all';
+  billingFilter=['session','monthly'].includes(v.billingFilter)?v.billingFilter:'all';
+  planMode=v.planMode==='attendance'?'attendance':'membership';planCalc=v.planCalc==='monthly'?'monthly':'daily';reminderMode=v.reminderMode==='attendance'?'attendance':'membership';
+  lastToday=t;
+ }
  function drawOverviewStats(){
   const on=enabled(),host=$a('overviewAttendance');if(!host)return;$a('overviewAttState').textContent='Attendance: '+(on?'On':'Off');const show=on&&planMode==='attendance';host.hidden=!show;$a('quickAttendance').hidden=!on;$a('tiles').hidden=show;$a('brief').hidden=show;$a('batchHeading').hidden=show;$a('sgrid').hidden=show;if(!show||tab!=='overview')return;
   const t=today(),b=t.slice(0,7),r=entry(b);$a('ovAttMembers').textContent=members.length;$a('ovAttLabel').textContent=label()+' today';
@@ -392,11 +404,12 @@ const Attendance=(()=>{
   $a('attDaily').setAttribute('aria-pressed',view==='daily');$a('attMonthly').setAttribute('aria-pressed',view==='monthly');
   $a('attSummary').hidden=view!=='daily';$a('attSaveWrap').hidden=view!=='daily';$a('attMonthlyPdfWrap').hidden=view!=='monthly'||!entry(month);monthlyPdfAvailable=false;$a('attMonthlyPdf').disabled=true;
   syncIndicator();$a('attDailyHint').hidden=view!=='daily';
-  $a('attSearch').value=search;
+  if($a('attSearch').value!==search)$a('attSearch').value=search;
   const periodState=view==='monthly'?current(month):state,all=[...active()];
   for(const [k,r] of Object.entries(periodState))if(k.startsWith('d:')&&(view==='monthly'||k.endsWith(':'+day))&&r.sessions)for(const s of r.sessions)if(!all.some(x=>x.id===s.id))all.push(s);
   $a('attFilterWrap').hidden=false;
-  $a('attFilter').innerHTML='<option value="all">All '+esc(label())+'</option>'+all.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+  const options='<option value="all">All '+esc(label())+'</option>'+all.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+  if($a('attFilter').dataset.options!==options){$a('attFilter').innerHTML=options;$a('attFilter').dataset.options=options}
   if(!all.some(s=>s.id===filter))filter='all';$a('attFilter').value=filter;
   const inactiveOption=$a('attInactiveOption');inactiveOption.hidden=view!=='monthly';inactiveOption.disabled=view!=='monthly';
   if(view==='daily'&&feeFilter==='inactive')feeFilter='all';
@@ -653,15 +666,25 @@ const Attendance=(()=>{
   const d=invoiceData(id);if(!d)return;
   try{saveBlob(billFileName(d),invoicePDF(d));toast('Bill PDF ready. Check your downloads.')}catch(e){toast('Could not create PDF on this device.')}
  }
- function whatsapp(id){
+ async function whatsapp(id){
   if(!creditReady(month))return toast(creditNotice(month));
   const d=invoiceData(id);if(!d)return;
   const message=billTitle(d)+' · '+d.month+'\nMember: '+d.name+'\nCharges: '+money(d.charges)+'\nReceived: '+money(d.paid)+'\nOpening Credit: '+money(d.opening)+'\nPending: '+money(d.balance)+'\nCredit remaining: '+money(d.credit);
   try{
    const digits=String(d.phone||'').replace(/\D/g,''),number=digits.length===10?'91'+digits:digits.length===12&&digits.startsWith('91')?digits:'';
    if(!number)return toast('Member phone number is missing or invalid. Update the member number first.');
-   window.open('https://wa.me/'+number+'?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
-   toast('Opening WhatsApp for +'+number+'. Use Download bill PDF to attach the bill.');
+   const blob=invoicePDF(d),name=billFileName(d),file=new File([blob],name,{type:'application/pdf'});
+   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:billTitle(d)});return}
+    catch(e){if(e.name==='AbortError')return}
+   }
+   saveBlob(name,blob);
+   const panel=document.createElement('dialog');
+   panel.style.cssText='max-width:90vw;padding:20px;border-radius:12px';
+   const info=document.createElement('p');info.textContent='PDF downloaded. Open the member chat and attach the downloaded PDF using the paperclip button.';
+   const link=document.createElement('a');link.href='https://wa.me/'+number+'?text='+encodeURIComponent(message);link.target='_blank';link.rel='noopener noreferrer';link.className='btn pri';link.textContent='Open WhatsApp +'+number;
+   const close=document.createElement('button');close.type='button';close.textContent='Close';close.className='btn';close.onclick=()=>panel.close();
+   panel.append(info,link,close);panel.addEventListener('close',()=>panel.remove());document.body.appendChild(panel);panel.showModal();
   }catch(e){toast('Could not share the PDF on this device. Use Download PDF.')}
  }
  function download(name,content,type='application/json'){
@@ -773,5 +796,5 @@ const Attendance=(()=>{
   setInterval(()=>{if(!document.hidden&&connection())sync()},45000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){dateInit();refresh();sync()}});
  }
- return {bind,hook,refresh,sync,memberButton,exportAll,restoreAll,enabled,ensure:sync,prepareNewMember,recordNewCredit,resetNewMember,memberSessionsText,memberStatus};
+ return {viewState,restoreView,syncBusy:()=>busy||reportBusy,bind,hook,refresh,sync,memberButton,exportAll,restoreAll,enabled,ensure:sync,prepareNewMember,recordNewCredit,resetNewMember,memberSessionsText,memberStatus};
 })();

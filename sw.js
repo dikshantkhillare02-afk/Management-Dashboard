@@ -1,5 +1,5 @@
 // Cache only this dashboard's static assets. Customer storage is untouched.
-const CACHE='dashboard-mobile-20261217-v34-whatsapp-number';
+const CACHE='dashboard-mobile-20261218-v36-stability';
 const ASSETS=['./','./index.html','./backup-config.js','./attendance.js','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.indexOf('dashboard-mobile-')===0).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -9,5 +9,13 @@ self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET'||url.origin!==base.origin||url.search||!ASSETS.some(asset=>new URL(asset,base).pathname===url.pathname))return;
  event.respondWith(fetch(new Request(event.request,{cache:'no-cache'})).then(response=>{
   if(response.ok){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put(event.request,copy)))}return response;
- }).catch(()=>caches.match(event.request,{cacheName:CACHE})));
+ }).catch(async()=>{
+  const saved=await caches.match(event.request,{cacheName:CACHE});
+  if(saved)return saved;
+  if(event.request.mode==='navigate'){
+   const page=await caches.match(new URL('index.html',base).href,{cacheName:CACHE});
+   if(page)return page;
+  }
+  return new Response('Dashboard asset unavailable offline. Reconnect and reload.',{status:503,headers:{'Content-Type':'text/plain'}});
+ }));
 });

@@ -1,6 +1,14 @@
 {
-  "version": "2026-12-17-whatsapp-number-26",
+  "version": "2026-12-18-stability-28",
+  "releaseNotes": [
+    "Refresh keeps your current section and filters.",
+    "Update notices appear once per release, with the changes listed.",
+    "Website updates wait for your confirmation to protect unfinished work.",
+    "Improved offline loading and attendance filter stability."
+  ],
   "notes": [
+    "Version-based update checks replace response-header checks. Refresh restores current section and filters; new release notices no longer forcibly reload the app.",
+    "Monthly bills share the PDF file through supported device sharing. Other devices download the PDF and offer a direct member chat link for manual attachment.",
     "WhatsApp monthly bills open the saved member number directly. Missing numbers show an error. Download the PDF separately to attach it.",
     "All PDF downloads now share a clean professional format: business header, report context, summary cards, aligned tables, colored financial status, totals and numbered pages. Calculations and stored data are unchanged.",
     "Daily / Sessions and Monthly Bills have All billing modes, Per Day and Fixed Monthly filters above membership status. Monthly totals and filtered PDF follow the mode; daily summary follows selected mode.",
