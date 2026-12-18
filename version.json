@@ -1,10 +1,10 @@
 {
-  "version": "2026-12-18-whatsapp-theme-30",
+  "version": "2026-12-18-whatsapp-fix-31",
   "releaseNotes": [
-    "WhatsApp opens the saved member's chat directly with the bill message and starts the same PDF download.",
-    "Light, Dark and System default themes are available in Settings."
+    "WhatsApp now opens the member's chat from their saved mobile number on every bill and reminder button, including numbers saved with +91 or a leading 0."
   ],
   "notes": [
+    "Fixed WhatsApp send: monthly bill button without a ready link now opens the member chat instead of a false 'bill changed' error; outstanding-balance reminders and membership reminders use the same tolerant mobile-number parsing.",
     "Restored the direct WhatsApp link for monthly bills without the contact picker, and added three device appearance options.",
     "WhatsApp now attempts the direct member chat and exact bill PDF download from the original click. The dialog provides separate download and chat actions plus optional PDF file sharing.",
     "Version-based update checks replace response-header checks. Refresh restores current section and filters; new release notices no longer forcibly reload the app.",
@@ -12,7 +12,7 @@
     "WhatsApp monthly bills open the saved member number directly. Missing numbers show an error. Download the PDF separately to attach it.",
     "All PDF downloads now share a clean professional format: business header, report context, summary cards, aligned tables, colored financial status, totals and numbered pages. Calculations and stored data are unchanged.",
     "Daily / Sessions and Monthly Bills have All billing modes, Per Day and Fixed Monthly filters above membership status. Monthly totals and filtered PDF follow the mode; daily summary follows selected mode.",
-    "Monthly bills always show numeric Pending and Credit amounts for loaded records, including \u20b90. Unsynced opening credit uses clearly marked estimates; payment and export safeguards remain.",
+    "Monthly bills always show numeric Pending and Credit amounts for loaded records, including ₹0. Unsynced opening credit uses clearly marked estimates; payment and export safeguards remain.",
     "Attendance-only registration supports optional Credit and monthly top-ups. Unused credit carries forward automatically without counting it as new cash; the PDF Credit column precedes Total Bill and has no grand total. Requires the new Google Apps Script.",
     "Attendance-list PDF shows Total bill, Received and Pending (zero when paid) after Attendance, with column totals and a month-end in-app reminder in the configured business timezone.",
     "Attendance Plans totals reordered to Total, Received, Pending; received amount uses existing light green and pending amount uses existing light red.",

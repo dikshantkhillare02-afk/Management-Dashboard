@@ -386,7 +386,7 @@ const Attendance=(()=>{
   $a('remMembershipView').hidden=att;$a('remAttendanceView').hidden=!att;if(!att||tab!=='reminders')return;
   const b=today().slice(0,7),r=entry(b),list=r&&creditReady(b)?reminderRows(b,r.state):[];$a('remAttMonth').textContent='Bill month: '+b;$a('remAttTotal').textContent=r&&!creditReady(b)?creditNotice(b):r?(notice.startsWith('Attendance not synced:')?'Last saved data · ':'')+'Outstanding balances: '+money(list.reduce((n,x)=>n+x.balance,0)):'Load this month from Google Sheets.';
   $a('remAttList').innerHTML=list.length?list.map(x=>{
-    const ph=String(x.phone).replace(/\D/g,''),number=/^\d{10}$/.test(ph)?'91'+ph:'',msg='Hello '+x.name+', your '+(cfg.gym||'Management Dashboard')+' bill for '+b+' has an outstanding balance of '+money(x.balance)+'. Please arrange payment. Thank you.';
+    const number=memberWhatsAppNumber(x.phone),msg='Hello '+x.name+', your '+(cfg.gym||'Management Dashboard')+' bill for '+b+' has an outstanding balance of '+money(x.balance)+'. Please arrange payment. Thank you.';
     return '<div><div><b>'+esc(x.name)+'</b><div class="note">'+money(x.balance)+'</div></div>'+(number?'<a class="btn sm pri" href="https://wa.me/'+number+'?text='+esc(encodeURIComponent(msg))+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>':'<span class="note">Phone unavailable</span>')+'</div>';
   }).join(''):(r?'<p class="note">No outstanding attendance balances for this month.</p>':'');
  }
@@ -669,8 +669,10 @@ const Attendance=(()=>{
   try{const {name,blob}=billDocument(d);saveBlob(name,blob);toast('Bill PDF ready. Check your downloads.')}catch(e){toast('Could not create PDF on this device.')}
  }
  function memberWhatsAppNumber(phone){
-  const digits=String(phone||'').replace(/\D/g,'');
-  return /^\d{10}$/.test(digits)?'91'+digits:/^91\d{10}$/.test(digits)?digits:'';
+  let digits=String(phone||'').replace(/\D/g,'');
+  if(digits.length===11&&digits[0]==='0')digits=digits.slice(1);
+  if(digits.length===12&&digits.startsWith('91'))digits=digits.slice(2);
+  return /^\d{10}$/.test(digits)?'91'+digits:'';
  }
  function billDocument(d){return {name:billFileName(d),blob:invoicePDF(d)}}
  function billChatUrl(d){
@@ -685,11 +687,13 @@ const Attendance=(()=>{
   const d=invoiceData(id);if(!d)return stop('Bill unavailable.');
   const url=billChatUrl(d);
   if(!url)return stop('Member phone number is missing or invalid. Update the member number first.');
-  if(!link)return stop('Bill changed. Refresh this bill and tap WhatsApp again.');
-  // Leave native link navigation intact; no system share menu or scripted popup.
-  link.href=url;
+  // Link taps keep native navigation; button taps open the chat through a temporary link in the same tap.
+  let a=link;
+  if(!a){a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer';a.style.display='none';document.body.appendChild(a)}
+  a.href=url;
   try{const {name,blob}=billDocument(d);saveBlob(name,blob);toast('Bill PDF download started. Attach it as a Document in the member chat.')}
   catch(e){toast('Use Download bill PDF to get the document. The member chat will still open.')}
+  if(!link){a.click();setTimeout(()=>a.remove(),1000)}
  }
  function download(name,content,type='application/json'){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
