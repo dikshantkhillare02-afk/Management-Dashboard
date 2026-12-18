@@ -528,7 +528,7 @@ const Attendance=(()=>{
   const m=[...members,...(typeof removed!=='undefined'?removed:[])].find(x=>String(x.id)===String(id));
   const daily=s.rows.map(([k,r])=>({date:k.split(':')[2],sessions:r.sessions.map(x=>x.name+' '+money(x.price)).join(', '),charge:dailyCost(month,id,r)})).sort((a,b)=>a.date.localeCompare(b.date));
   const payments=Object.entries(current(month)).filter(([k])=>k.startsWith('p:'+id+':')).map(([k,v])=>({date:v.date,amount:v.amount,credit:v.note==='Credit'})).sort((a,b)=>a.date.localeCompare(b.date));
-  return {sessionLabel:label(),businessName:String(cfg.gym||'').trim()||'Management Dashboard',name:b?.name||m?.name||openingCredit(month)[id]?.name||Object.entries(current(month)).find(([k])=>k.startsWith('p:'+id+':'))?.[1]?.name||'Member',phone:m?.phone||'',month,mode:b?modeName(b.mode):'Not billed',days:s.days,meals:s.sessions,charges:s.charges,paid:s.paid,balance:s.balance,opening:s.opening,credit:s.credit,daily,payments};
+  return {sessionLabel:label(),businessName:String(cfg.gym||'').trim()||'Management Dashboard',brand:/^#[0-9a-f]{6}$/i.test(cfg.color||'')?cfg.color:'#ff5a1f',generated:today(),name:b?.name||m?.name||openingCredit(month)[id]?.name||Object.entries(current(month)).find(([k])=>k.startsWith('p:'+id+':'))?.[1]?.name||'Member',phone:m?.phone||'',month,mode:b?modeName(b.mode):'Not billed',days:s.days,meals:s.sessions,charges:s.charges,paid:s.paid,balance:s.balance,opening:s.opening,credit:s.credit,daily,payments};
  }
  function billTitle(d){return (String(d.businessName||'').trim()||'Management Dashboard')+' Bill';}
  function billFileName(d){
@@ -536,45 +536,40 @@ const Attendance=(()=>{
   return (safe(d.name)||'Member')+' - '+(safe(billTitle(d))||'Management Dashboard Bill')+' - '+d.month+'.pdf';
  }
  function invoicePDF(d){
-  // Local, offline-capable PDF renderer using the dashboard's own JPEG/PDF assembler.
-  const W=1190,H=1684,M=64,BOTTOM=H-95,FONT='"Segoe UI",Roboto,Arial,"Noto Sans Devanagari",sans-serif';
+  const W=1190,H=1684,M=64,BOTTOM=H-104,FONT='"Segoe UI",Roboto,Arial,"Noto Sans Devanagari",sans-serif',BRAND=d.brand||'#ff5a1f';
   const pages=[];let cv,c,y;
-  function text(t,x,yy,size=28,weight=400,color='#202938',align='left'){c.font=weight+' '+size+'px '+FONT;c.fillStyle=color;c.textAlign=align;c.textBaseline='top';c.fillText(String(t),x,yy)}
-  function wrap(t,width,size=28,weight=400){
-   c.font=weight+' '+size+'px '+FONT;const out=[];let line='';
-   for(const token of String(t).split(/\s+/)){if(!token)continue;
-    if(line&&c.measureText(line+' '+token).width>width){out.push(line);line=''}
-    let rest=token;while(c.measureText(rest).width>width){let cut=1;while(cut<rest.length&&c.measureText(rest.slice(0,cut+1)).width<=width)cut++;out.push(rest.slice(0,cut));rest=rest.slice(cut)}
-    line+=(line?' ':'')+rest;
-   }if(line)out.push(line);return out.length?out:[''];
+  function text(v,x,yy,size=26,weight=400,color='#172033',align='left'){c.font=weight+' '+size+'px '+FONT;c.fillStyle=color;c.textAlign=align;c.textBaseline='top';c.fillText(String(v),x,yy)}
+  function wrap(v,width,size=25,weight=400){c.font=weight+' '+size+'px '+FONT;const out=[];let line='';for(let word of String(v||'—').split(/\s+/)){if(!word)continue;if(line&&c.measureText(line+' '+word).width>width){out.push(line);line=''}while(c.measureText(word).width>width){let n=1;while(n<word.length&&c.measureText(word.slice(0,n+1)).width<=width)n++;out.push(word.slice(0,n));word=word.slice(n)}line+=(line?' ':'')+word}if(line)out.push(line);return out.length?out:['—']}
+  function header(){
+   cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');if(!c)throw Error('PDF canvas unavailable');pages.push(cv);
+   c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle=BRAND;c.fillRect(0,0,W,16);
+   text(d.businessName,M,54,38,800);text('MONTHLY ATTENDANCE INVOICE',M,104,22,700,'#64748b');
+   text('Bill month',W-M,55,20,500,'#64748b','right');text(d.month,W-M,82,30,800,'#172033','right');
+   c.fillStyle='#f4f6f9';c.fillRect(M,154,W-2*M,112);
+   text('MEMBER',M+22,174,18,700,'#64748b');text(d.name,M+22,202,29,800);
+   text('PHONE',M+430,174,18,700,'#64748b');text(d.phone||'—',M+430,204,25,600);
+   text('BILLING MODE',M+760,174,18,700,'#64748b');text(d.mode,M+760,204,25,600);
+   y=300;
   }
-  function page(){
-   cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');if(!c)throw Error('PDF canvas unavailable');
-   c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#ff5a1f';c.fillRect(0,0,W,14);
-   text(d.month,W-M,58,27,600,'#4b5563','right');const titleLines=wrap(billTitle(d),W-2*M-245,36,800);let titleY=52;for(const l of titleLines){text(l,M,titleY,36,800);titleY+=45}y=Math.max(126,titleY+27);
-   for(const l of wrap(d.name,W-2*M,33,700)){text(l,M,y,33,700);y+=43}
-   text(d.mode+(d.phone?'  |  '+d.phone:''),M,y,25,400,'#4b5563');y+=44;
-   pages.push(cv);
+  function room(h){if(y+h>BOTTOM)header()}
+  function heading(v){room(62);text(v,M,y,27,800);y+=42;c.fillStyle=BRAND;c.fillRect(M,y,W-2*M,3);y+=16}
+  function cards(){
+   const gap=14,w=(W-2*M-gap*3)/4,data=[['TOTAL BILL',money(d.charges),'#172033'],['RECEIVED',money(d.paid),'#13744a'],['PENDING',money(d.balance),d.balance?'#b32624':'#13744a'],['CREDIT',money(d.credit||0),'#13744a']];
+   for(let i=0;i<data.length;i++){const x=M+i*(w+gap);c.fillStyle='#f4f6f9';c.fillRect(x,y,w,105);text(data[i][0],x+16,y+16,17,700,'#64748b');text(data[i][1],x+16,y+49,27,800,data[i][2])}y+=126;
+   text('Attendance days: '+d.days,M,y,22,600,'#475569');text((d.sessionLabel||'Sessions')+': '+d.meals,M+330,y,22,600,'#475569');text('Opening Credit: '+money(d.opening||0),W-M,y,22,600,'#475569','right');y+=50;
   }
-  function room(h){if(y+h>BOTTOM)page()}
-  function divider(){c.fillStyle='#dbe0e8';c.fillRect(M,y,W-2*M,2);y+=15}
-  function heading(label){room(65);y+=10;text(label,M,y,28,800);y+=44;divider()}
-  function item(label,val){room(48);text(label,M,y,25,400,'#4b5563');text(val,W-M,y,28,700,'#111827','right');y+=45}
-  page();item('Attendance days',d.days);item(d.sessionLabel||'Sessions',d.meals);divider();item('Total charges',money(d.charges));item('Payment received',money(d.paid));item('Opening Credit',money(d.opening||0));item('Pending',money(d.balance));item('Credit remaining',money(d.credit||0));divider();
-  heading('Daily attendance');
-  if(!d.daily.length){room(40);text('No checked sessions',M,y,26,400,'#4b5563');y+=40}
-  for(const r of d.daily){
-   const lines=wrap(r.sessions,W-2*M-260,25);room(60+lines.length*33);
-   text(r.date,M,y,25,700);text(money(r.charge),W-M,y,26,700,'#111827','right');y+=36;
-   for(const l of lines){room(35);text(l,M,y,25,400,'#4b5563');y+=33}y+=9;divider();
-  }
-  heading('Payments received');
-  if(!d.payments.length){room(40);text('No payments recorded',M,y,26,400,'#4b5563');y+=40}
-  for(const r of d.payments)item(r.date+(r.credit?' · Credit':''),money(r.amount));
-  const bytes=pages.map((canvas,i)=>{
-   const cc=canvas.getContext('2d');cc.font='22px '+FONT;cc.fillStyle='#6b7280';cc.textAlign='right';cc.textBaseline='top';cc.fillText('Page '+(i+1)+' of '+pages.length,W-M,H-58);
-   const binary=atob(canvas.toDataURL('image/jpeg',0.9).split(',')[1]);return Uint8Array.from(binary,ch=>ch.charCodeAt(0));
-  });
+  function tableHead(cols){c.fillStyle='#e9edf3';c.fillRect(M,y,W-2*M,48);let x=M;for(const [label,w,align] of cols){text(label,align==='right'?x+w-12:x+12,y+13,20,700,'#172033',align||'left');x+=w}y+=48}
+  function tableRow(cols,values,index){const lineSets=values.map((v,i)=>wrap(v,cols[i][1]-24,22,i===0?600:400)),h=Math.max(52,Math.max(...lineSets.map(a=>a.length))*27+18);room(h+50);if(y<330)tableHead(cols);c.fillStyle=index%2?'#f8fafc':'#fff';c.fillRect(M,y,W-2*M,h);let x=M;for(let i=0;i<cols.length;i++){const align=cols[i][2]||'left';for(let j=0;j<lineSets[i].length;j++)text(lineSets[i][j],align==='right'?x+cols[i][1]-12:x+12,y+10+j*27,22,i===0?600:400,'#172033',align);x+=cols[i][1]}c.fillStyle='#dbe1e8';c.fillRect(M,y+h-1,W-2*M,1);y+=h}
+  header();cards();
+  heading('Attendance details');
+  const activityCols=[['Date',190],['Sessions consumed',650],['Amount',222,'right']];tableHead(activityCols);
+  if(!d.daily.length)tableRow(activityCols,['—','No checked sessions',money(0)],0);
+  else d.daily.forEach((r,i)=>tableRow(activityCols,[r.date,r.sessions,d.mode==='Fixed Monthly'?'Included':money(r.charge)],i));
+  y+=22;heading('Payment history');
+  const paymentCols=[['Date',260],['Type',500],['Amount',302,'right']];tableHead(paymentCols);
+  if(!d.payments.length)tableRow(paymentCols,['—','No payments recorded',money(0)],0);
+  else d.payments.forEach((r,i)=>tableRow(paymentCols,[r.date,r.credit?'Credit':'Payment',money(r.amount)],i));
+  const bytes=pages.map((canvas,i)=>{const cc=canvas.getContext('2d');cc.fillStyle='#64748b';cc.font='20px '+FONT;cc.textBaseline='top';cc.textAlign='left';cc.fillText('Generated '+(d.generated||''),M,H-60);cc.textAlign='right';cc.fillText('Page '+(i+1)+' of '+pages.length,W-M,H-60);const binary=atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1]);return Uint8Array.from(binary,ch=>ch.charCodeAt(0))});
   return pdfAssemble(bytes,W,H);
  }
  function attendanceListData(period,people,state,opening=openingCredit(period)){
@@ -591,9 +586,9 @@ const Attendance=(()=>{
   });
  }
  function attendanceListPDF(d){
-  const W=1684,H=1190,M=56,BOTTOM=H-72,FONT='"Segoe UI",Roboto,Arial,"Noto Sans Devanagari",sans-serif';
+  const W=1684,H=1190,M=56,BOTTOM=H-76,FONT='"Segoe UI",Roboto,Arial,"Noto Sans Devanagari",sans-serif',BRAND=d.brand||'#ff5a1f';
   const cols=[['Name',225],['Mobile',175],['Mode',250],['Attendance',205],['Credit',198],['Total bill',173],['Received',173],['Pending',173]];
-  const pages=[];let cv,c,y;
+  const totals=d.rows.reduce((a,r)=>{a.received+=r.received;a.pending+=r.pending;a.charges+=r.charges;return a},{received:0,pending:0,charges:0}),pages=[];let cv,c,y;
   function text(v,x,yy,size=25,weight=400,color='#172033',align='left'){c.font=weight+' '+size+'px '+FONT;c.fillStyle=color;c.textBaseline='top';c.textAlign=align;c.fillText(String(v),x,yy)}
   function wrap(v,w,size=24,weight=400){
    c.font=weight+' '+size+'px '+FONT;const out=[];let line='';
@@ -601,10 +596,13 @@ const Attendance=(()=>{
   }
   function page(){
    cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');if(!c)throw Error('PDF canvas unavailable');pages.push(cv);
-   c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#ff5a1f';c.fillRect(0,0,W,12);
-   let top=45;for(const l of wrap(d.business,W-2*M,36,700)){text(l,M,top,36,700);top+=44}
-   text('Attendance list · '+d.month,M,top+4,27,600);top+=43;
-   text(d.rows.length+' members'+(d.note?' · '+d.note:''),M,top,20,400,'#475569');top+=42;
+   c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle=BRAND;c.fillRect(0,0,W,12);
+   let top=38;for(const l of wrap(d.business,W-2*M-330,36,700)){text(l,M,top,36,700);top+=42}
+   text('MONTHLY ATTENDANCE REPORT',M,top+2,22,700,'#64748b');
+   text('Bill month',W-M,42,18,500,'#64748b','right');text(d.month,W-M,68,29,800,'#172033','right');top+=45;
+   const gap=12,w=(W-2*M-gap*3)/4,cards=[['MEMBERS',d.rows.length,'#172033'],['TOTAL BILL',money(totals.charges),'#172033'],['RECEIVED',money(totals.received),'#13744a'],['PENDING',money(totals.pending),totals.pending?'#b32624':'#13744a']];
+   for(let i=0;i<cards.length;i++){const x=M+i*(w+gap);c.fillStyle='#f4f6f9';c.fillRect(x,top,w,76);text(cards[i][0],x+14,top+10,16,700,'#64748b');text(cards[i][1],x+14,top+35,24,800,cards[i][2])}top+=92;
+   text(d.note||'Saved attendance records',M,top,18,400,'#64748b');top+=34;
    c.fillStyle='#edf1f6';c.fillRect(M,top,W-2*M,50);let x=M;for(let k=0;k<cols.length;k++){const [name,w]=cols[k];text(name,k>=4?x+w-12:x+12,top+13,23,700,'#172033',k>=4?'right':'left');x+=w}y=top+50;
   }
   function drawRow(values,bg,footer=false){
@@ -620,13 +618,12 @@ const Attendance=(()=>{
    c.fillStyle='#dbe1e8';c.fillRect(M,y+height-1,W-2*M,1);y+=height;
   }
   page();
-  const totals={received:0,pending:0,charges:0};
   for(let i=0;i<d.rows.length;i++){
-   const r=d.rows[i];totals.received+=r.received;totals.pending+=r.pending;totals.charges+=r.charges;
+   const r=d.rows[i];
    drawRow([r.name,r.phone,r.mode,r.days+' days / '+r.sessions+' '+(d.label||'Sessions').toLowerCase(),r.opening?['Open '+money(r.opening),'Left '+money(r.credit||0)]:money(r.credit||0),money(r.charges),money(r.received),money(r.pending)],i%2?'#f7f8fa':'#fff');
   }
   drawRow(['TOTAL','','','','',money(totals.charges),money(totals.received),money(totals.pending)],'#edf1f6',true);
-  const bytes=pages.map((canvas,i)=>{const cc=canvas.getContext('2d');cc.font='20px '+FONT;cc.fillStyle='#64748b';cc.textAlign='right';cc.textBaseline='top';cc.fillText('Page '+(i+1)+' of '+pages.length,W-M,H-48);return Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.9).split(',')[1]),ch=>ch.charCodeAt(0))});
+  const bytes=pages.map((canvas,i)=>{const cc=canvas.getContext('2d');cc.font='20px '+FONT;cc.fillStyle='#64748b';cc.textBaseline='top';cc.textAlign='left';cc.fillText('Generated '+(d.generated||''),M,H-48);cc.textAlign='right';cc.fillText('Page '+(i+1)+' of '+pages.length,W-M,H-48);return Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1]),ch=>ch.charCodeAt(0))});
   return pdfAssemble(bytes,W,H);
  }
  async function exportAttendanceList(period,people){
@@ -643,7 +640,8 @@ const Attendance=(()=>{
    const rows=attendanceListData(period,people,state,opening||{});if(!rows.length)return toast('No attendance members match these filters.');
    const business=String(cfg.gym||'Management Dashboard'),safe=business.replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').trim().slice(0,80)||'Management Dashboard';
    const note=local?.queue?.length?'Includes pending local changes':local&&notice.startsWith('Attendance not synced:')?'Last saved local records':'Saved attendance records';
-   saveBlob(safe+' - Attendance List - '+period+'.pdf',attendanceListPDF({business,month:period,label:label(),note,rows}));toast('Attendance list PDF ready. Check your downloads.');
+   const brand=/^#[0-9a-f]{6}$/i.test(cfg.color||'')?cfg.color:'#ff5a1f';
+   saveBlob(safe+' - Attendance List - '+period+'.pdf',attendanceListPDF({business,brand,generated:today(),month:period,label:label(),note,rows}));toast('Attendance list PDF ready. Check your downloads.');
   }catch(e){toast('Could not export attendance list: '+(e.message||'Please retry.'))}finally{reportBusy=false;memberBtn.disabled=false;monthlyBtn.disabled=!monthlyPdfAvailable}
  }
  function saveBlob(name,blob){
@@ -660,13 +658,10 @@ const Attendance=(()=>{
   const d=invoiceData(id);if(!d)return;
   const message=billTitle(d)+' · '+d.month+'\nMember: '+d.name+'\nCharges: '+money(d.charges)+'\nReceived: '+money(d.paid)+'\nOpening Credit: '+money(d.opening)+'\nPending: '+money(d.balance)+'\nCredit remaining: '+money(d.credit);
   try{
-   const blob=invoicePDF(d),name=billFileName(d),file=new File([blob],name,{type:'application/pdf'});
-   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:billTitle(d),text:message}).catch(e=>{if(e.name!=='AbortError'){saveBlob(name,blob);toast('PDF downloaded. Attach it in WhatsApp manually.')}});return;
-   }
-   saveBlob(name,blob);const digits=String(d.phone||'').replace(/\D/g,''),number=digits.length===10?'91'+digits:digits.length===12&&digits.startsWith('91')?digits:'';
+   const digits=String(d.phone||'').replace(/\D/g,''),number=digits.length===10?'91'+digits:digits.length===12&&digits.startsWith('91')?digits:'';
+   if(!number)return toast('Member phone number is missing or invalid. Update the member number first.');
    window.open('https://wa.me/'+number+'?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
-   toast('PDF downloaded. Attach it to the WhatsApp chat.');
+   toast('Opening WhatsApp for +'+number+'. Use Download bill PDF to attach the bill.');
   }catch(e){toast('Could not share the PDF on this device. Use Download PDF.')}
  }
  function download(name,content,type='application/json'){

@@ -851,7 +851,7 @@ function pdfDownload(){
  const W=1684,H=1190,M=60,FONT='"Segoe UI",Roboto,Arial,"Noto Sans Devanagari",sans-serif';
  const col=/^#[0-9a-f]{6}$/i.test(cfg.color||"")?cfg.color:"#0f766e";
  const cols=[["#",54,"c"],["Name",250],["Phone",180],["Batch",222],["Plan",200],["Fee (₹)",150],["Join date",178],["Expiry date",178],["Status",152]];
- const HEAD=62,ROW=58,TOP1=250,TOP2=110,BOTTOM=H-110,today=T();
+ const HEAD=62,ROW=58,TOP1=330,TOP2=110,BOTTOM=H-110,today=T();
  const fit=(c,t,w)=>{t=String(t);if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"};
  const parts=[];if(flt!=="all")parts.push(flt==="active"?"Active members":"Pending fees");if(sf!=="all")parts.push(sn(sf==="none"?"":sf));if(memberType!=="all")parts.push(memberType==="membership"?"Membership":"Attendance");if(q)parts.push('Search: "'+q+'"');
  const pages=[];let i=0;
@@ -861,10 +861,12 @@ function pdfDownload(){
   let y=TOP2;
   if(!pages.length){
    c.fillStyle=col;c.fillRect(0,0,W,16);
-   c.fillStyle="#111827";c.textAlign="left";c.font="700 46px "+FONT;c.fillText(fit(c,cfg.gym||"Members",W-2*M),M,104);
-   c.fillStyle="#374151";c.font="600 28px "+FONT;c.fillText("Member list",M,152);
-   c.fillStyle="#6b7280";c.font="400 22px "+FONT;
-   c.fillText(fit(c,"Generated "+fd(today)+"  ·  "+list.length+" member"+(list.length===1?"":"s")+(parts.length?"  ·  "+parts.join("  ·  "):""),W-2*M),M,192);
+   c.fillStyle="#111827";c.textAlign="left";c.font="700 46px "+FONT;c.fillText(fit(c,cfg.gym||"Members",W-2*M-300),M,88);
+   c.fillStyle="#64748b";c.font="700 24px "+FONT;c.fillText("MEMBER DIRECTORY",M,136);
+   c.textAlign="right";c.font="500 19px "+FONT;c.fillText("Generated",W-M,76);c.fillStyle="#111827";c.font="700 26px "+FONT;c.fillText(fd(today),W-M,105);
+   const active=list.filter(m=>st(m).k!=="pending").length,pending=list.length-active,gap=14,cw=(W-2*M-gap*2)/3,cards=[["TOTAL MEMBERS",list.length,"#111827"],["ACTIVE",active,"#13744a"],["PENDING",pending,pending?"#b32624":"#13744a"]];
+   cards.forEach((card,n)=>{const xx=M+n*(cw+gap);c.fillStyle="#f3f4f6";c.fillRect(xx,176,cw,80);c.fillStyle="#64748b";c.textAlign="left";c.font="700 17px "+FONT;c.fillText(card[0],xx+16,199);c.fillStyle=card[2];c.font="800 27px "+FONT;c.fillText(String(card[1]),xx+16,232)});
+   c.fillStyle="#6b7280";c.textAlign="left";c.font="400 20px "+FONT;c.fillText(fit(c,parts.length?parts.join("  ·  "):"All members",W-2*M),M,286);
    y=TOP1}
   c.fillStyle=col;c.fillRect(M,y,W-2*M,HEAD);c.fillStyle="#fff";c.font="700 22px "+FONT;
   let x=M;cols.forEach(k=>{const pad=18;if(k[2]==="c"){c.textAlign="center";c.fillText(k[0],x+k[1]/2,y+HEAD/2)}else{c.textAlign="left";c.fillText(k[0],x+pad,y+HEAD/2)}x+=k[1]});
@@ -881,7 +883,7 @@ function pdfDownload(){
   c.fillStyle="#9ca3af";c.fillRect(M,y,W-2*M,2);
   pages.push(cv)}
  const jpegs=pages.map((cv,p)=>{const c=cv.getContext("2d");c.fillStyle="#6b7280";c.font="400 20px "+FONT;c.textBaseline="middle";
-  c.textAlign="left";c.fillText(fit(c,cfg.gym||"",W/2-M),M,H-60);c.textAlign="right";c.fillText("Page "+(p+1)+" of "+pages.length,W-M,H-60);
+  c.textAlign="left";c.fillText(fit(c,(cfg.gym||"")+" · Member directory",W/2-M),M,H-60);c.textAlign="right";c.fillText("Page "+(p+1)+" of "+pages.length,W-M,H-60);
   const b=atob(cv.toDataURL("image/jpeg",0.92).split(",")[1]),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return u});
  const a=document.createElement("a");a.href=URL.createObjectURL(pdfAssemble(jpegs,W,H));a.download=(String(cfg.gym||"Members").replace(/[\\/:*?"<>|\x00-\x1f]/g,"-").replace(/[. ]+$/,"").slice(0,80)||"Members")+" - Members - "+today+".pdf";document.body.appendChild(a);a.click();
  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
