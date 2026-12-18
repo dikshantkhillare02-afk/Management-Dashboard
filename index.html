@@ -309,7 +309,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 }
 @media(max-width:430px){
  #p-attendance .att-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- #p-attendance .att-total:last-child{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
  #p-attendance .att-total{padding:10px}
  #p-attendance .att-total strong{font-size:19px}
  #p-attendance .att-bills tbody tr{padding:11px}
@@ -954,8 +953,8 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-18-whatsapp-fix-31";
-const APP_NOTES=["WhatsApp now opens the member's chat from their saved mobile number on every bill and reminder button, including numbers saved with +91 or a leading 0."];
+const APP_VERSION="2026-12-18-bills-layout-32";
+const APP_NOTES=["Monthly Bills: Credit now sits beside Pending, and the member search box is below the Active and Pending member boxes.","WhatsApp opens the member's chat from their saved mobile number, including numbers saved with +91 or a leading 0."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
 const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";
