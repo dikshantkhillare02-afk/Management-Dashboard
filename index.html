@@ -5,6 +5,23 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090b13">
+<script>
+/* Appearance is a device preference; it never modifies membership data. */
+(()=>{
+ const key="gymdesk-theme-mode",allowed=["light","dark","system"],root=document.documentElement;
+ const media=typeof matchMedia==="function"?matchMedia("(prefers-color-scheme: dark)"):null;
+ let mode="dark";try{const saved=localStorage.getItem(key);if(allowed.includes(saved))mode=saved}catch(e){}
+ const apply=()=>{const resolved=mode==="system"?(media?.matches?"dark":"light"):mode;
+  root.dataset.theme=resolved;root.style.colorScheme=resolved;
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=resolved==="light"?"#f2f4f9":"#090b13";
+  const picker=document.getElementById("themeMode");if(picker)picker.value=mode;
+ };
+ apply();
+ document.addEventListener("DOMContentLoaded",()=>{const picker=document.getElementById("themeMode");if(!picker)return;apply();picker.addEventListener("change",()=>{if(!allowed.includes(picker.value))return;mode=picker.value;try{localStorage.setItem(key,mode)}catch(e){}apply()})});
+ if(media?.addEventListener)media.addEventListener("change",()=>{if(mode==="system")apply()});else if(media?.addListener)media.addListener(()=>{if(mode==="system")apply()});
+ window.addEventListener("storage",e=>{if(e.key===key){mode=allowed.includes(e.newValue)?e.newValue:"dark";apply()}});
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -330,12 +347,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 #attPayment .acts{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #attPayment .acts button{min-height:44px;text-align:center}
 #attPaymentAmount{font-size:20px}
-#attWhatsAppBill{width:min(420px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:18px}
-#attWhatsAppBill::backdrop{background:#000a}
-#attWhatsAppBill .acts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px}
-#attWhatsAppBill .btn{min-height:44px;text-align:center;display:flex;align-items:center;justify-content:center}
-#attWhatsAppBill [hidden]{display:none!important}
-#attWaFilename{overflow-wrap:anywhere}
 #p-attendance .att-bill-actions .acts{align-items:stretch}
 #p-attendance .att-bill-actions .acts button{min-width:0;overflow-wrap:anywhere}
 #p-attendance .att-bill-balance{font-variant-numeric:tabular-nums}
@@ -468,6 +479,18 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
  #planAttBreakdown .plan-assigned-names{font-size:11px}
 }
 @media(max-width:360px){#planAttBreakdown th{font-size:9px}#planAttBreakdown td{font-size:11px}#planAttBreakdown th,#planAttBreakdown td{padding-left:2px;padding-right:2px}}
+/* Light appearance keeps the original layout and business accent. */
+html:root[data-theme="light"]:not(#x){--bg:#f2f4f9;--surface:#fff;--ink:#172033;--muted:#4f5d73;--line:#d4dce8;--band:#e8edf7;--bandink:#172033;--gold:#725817;--bad:#b42318;--badbg:#fce7e5;--warn:#854d0e;--warnbg:#fff1d6;--ok:#116a42;--okbg:#dcf4e5}
+html[data-theme="light"] .band{background:radial-gradient(820px 330px at 8% 0%,color-mix(in srgb,var(--brand) 19%,transparent),transparent),linear-gradient(180deg,#fff,#e8edf7)}
+html[data-theme="light"] .band h1{background:none;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+html[data-theme="light"] .card,html[data-theme="light"] .tile,html[data-theme="light"] .brief,html[data-theme="light"] .tabs{background:var(--surface);box-shadow:0 6px 18px rgba(28,47,84,.08)}
+html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea,html[data-theme="light"] .preview,html[data-theme="light"] #monthMembers>summary{background:#f8fafc;color:var(--ink)}
+html[data-theme="light"] .btn:not(.pri){background:#f4f6fa}
+html[data-theme="light"] .btn.danger:hover,html[data-theme="light"] .btn.danger.arm{background:var(--bad);color:#fff}
+html[data-theme="light"] tr:hover td{background:#eaf0f8}
+html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transparent}
+.att-bill-actions a[data-att-whatsapp]{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){.att-bill-actions a[data-att-whatsapp]{width:100%}}
 </style>
 </head>
 <body>
@@ -614,6 +637,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
     </div>
     <h3>Brand color</h3>
     <div class="sw" id="sw"></div>
+    <h3>Theme mode</h3>
+    <div class="f2"><div><label for="themeMode">Appearance on this device</label><select id="themeMode"><option value="light">Light</option><option value="dark" selected>Dark</option><option value="system">System default</option></select></div></div>
   </div>
   <div class="card"><h2>Membership plans and fees</h2><p class="note">Add any membership option, for example "Student 3 months" or "Couple annual". Choose Days or Months, set how long it lasts and its fee in ₹. Use a day plan for one-day visitors, for example a customer who rents an item or attends for a day.</p><div id="planList"></div><div class="acts"><button class="btn pri" id="addPlan" type="button">Add plan</button></div></div>
   <div class="card"><h2>Auto-refresh</h2><p class="note">Keeps the dashboard up to date while the app stays open: member statuses change at midnight, the screen refreshes when you come back to the app, and changes made in another window appear here too.</p><div class="f2"><div><label for="rfs">Refresh every</label><select id="rfs"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div></div></div>
@@ -638,7 +663,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;background-ima
 <dialog id="attCalendar"><h2 id="attCalTitle">Attendance calendar</h2><label for="attCalMonth">Month</label><input type="month" id="attCalMonth"><p id="attCalStats"></p><div id="attCalGrid"></div><div id="attCalDetail"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
 <dialog id="attAssign"><h2 id="attAssignTitle">Member attendance setup</h2><label id="assignSessionLabel">Assigned sessions</label><div id="attAssignSessions"></div><label for="attMode">Billing mode</label><select id="attMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select><div id="attAssignRateWrap" hidden><label id="attAssignRateLabel" for="attRate">Monthly rate (₹)</label><input id="attRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></div><p class="note">Per Day adds only the checked session prices. Fixed Monthly charges the agreed amount. Existing monthly bills keep their original billing mode and rates.</p><p id="attLegacyNote" class="note" hidden>This member has an older fixed daily rate. You can keep it or choose a new billing mode for future bills. Existing bills will not change.</p><div class="acts"><button class="btn pri" id="attAssignSave">Save assignment</button><form method="dialog"><button class="btn">Cancel</button></form></div></dialog>
 <dialog id="attPayment" aria-labelledby="attPaymentTitle"><form id="attPaymentForm"><h2 id="attPaymentTitle">Record payment</h2><p class="note" id="attPaymentSummary"></p><label for="attPaymentAmount">Amount received (₹)</label><input id="attPaymentAmount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="Enter amount"><div class="acts"><button type="submit" class="btn pri" id="attPaymentSave">Save payment</button><button type="button" class="btn" id="attPaymentCancel">Cancel</button></div></form></dialog>
-<dialog id="attWhatsAppBill" aria-labelledby="attWaTitle"><h2 id="attWaTitle">Send bill PDF</h2><p id="attWaMember"></p><p id="attWaFilename" class="note"></p><p id="attWaNote" class="note"></p><div class="acts"><a class="btn pri" id="attWaOpen" target="_blank" rel="noopener noreferrer">Open member chat</a><button class="btn" type="button" id="attWaDownload">Download PDF again</button><button class="btn" type="button" id="attWaShare" hidden>Share PDF (choose recipient)</button><form method="dialog"><button class="btn" type="submit" style="width:100%">Close</button></form></div></dialog>
 <script src="backup-config.js"></script>
 <script src="attendance.js"></script>
 <script>
@@ -930,8 +954,8 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-18-whatsapp-pdf-29";
-const APP_NOTES=["WhatsApp opens the saved member’s number and downloads the same formatted bill PDF.","Use the member chat's Document attachment to send the PDF. File sharing remains available on supported phones."];
+const APP_VERSION="2026-12-18-whatsapp-theme-30";
+const APP_NOTES=["WhatsApp opens the saved member's chat directly with the bill message and starts the same PDF download.","Light, Dark and System default themes are available in Settings."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
 const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";

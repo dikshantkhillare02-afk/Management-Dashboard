@@ -58,7 +58,7 @@ const Attendance=(()=>{
   const c=connection(),next=c?prefix(c):'';
   if(next===scope)return false;
   scope=next;cache={};reminderMode='membership';overviewIndexState=null;overviewIndex=null;planMode='membership';planCalc='daily';history={month:'',at:0,loading:false,average:null,averagePaid:null,count:0,error:false};day='';month='';lastToday='';calendarMember=null;settingsDraft=null;settingsOpen=false;
-  paymentTarget=null;newSig='';newMemberScope='';feeFilter='all';billingFilter='all';filter='all';search='';if($a('newBillingType'))$a('newBillingType').value='membership';if($a('attNewMode'))$a('attNewMode').value='session';if($a('attNewRate'))$a('attNewRate').value='0';if($a('attNewCredit'))$a('attNewCredit').value='';for(const id of ['attCalendar','attAssign','attPayment','attWhatsAppBill'])if($a(id)?.open)$a(id).close();
+  paymentTarget=null;newSig='';newMemberScope='';feeFilter='all';billingFilter='all';filter='all';search='';if($a('newBillingType'))$a('newBillingType').value='membership';if($a('attNewMode'))$a('attNewMode').value='session';if($a('attNewRate'))$a('attNewRate').value='0';if($a('attNewCredit'))$a('attNewCredit').value='';for(const id of ['attCalendar','attAssign','attPayment'])if($a(id)?.open)$a(id).close();
   notice=scope?'Checking attendance backup…':'Connect Google Sheets in Settings to enable Attendance.';
   return true;
  }
@@ -352,7 +352,6 @@ const Attendance=(()=>{
   drawMonthEndReminder();
   const picker=$a('memberAttPdfMonth');if(picker){picker.max=today().slice(0,7);if(!monthOK(picker.value)||picker.value>picker.max)picker.value=picker.max}
   settingUI();const t=$a('attTab');if(t)t.hidden=!enabled();
-  if(!enabled()&&$a('attWhatsAppBill')?.open)$a('attWhatsAppBill').close();
   if(tab==='attendance'&&!enabled())showTab('overview');
   if(tab==='attendance'&&enabled())draw();
   if(calendarMember&&$a('attCalendar').open)drawCalendar();
@@ -460,7 +459,9 @@ const Attendance=(()=>{
    const table='<div class="att-bills-scroll"><table class="att-bills" role="table" aria-label="Monthly attendance bills"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Member</th><th scope="col" role="columnheader">Days</th><th scope="col" role="columnheader">'+esc(label())+'</th><th scope="col" role="columnheader">Charges</th><th scope="col" role="columnheader">Received</th><th scope="col" role="columnheader">'+(verified?'Pending':'Pending (estimate)')+'</th><th scope="col" role="columnheader">'+(verified?'Credit':'Credit (estimate)')+'</th><th scope="col" role="columnheader">Actions</th></tr></thead><tbody role="rowgroup">'+rows.map(({m,s,status:memberState})=>{
     const id=esc(m.id),mode=esc(modeName(s.bill?.mode||assignment(m.id).mode)),status=memberState==='inactive'?'Inactive member':memberState==='pending'?'Pending fees':'Active';
     const canCredit=currentIds.has(String(m.id))&&eligible(m)&&!isDemo(m),hasRecord=!!s.bill||s.paid>0||s.opening>0;
-    const action='<div class="acts">'+(hasRecord?'<button type="button" class="btn sm pri" data-att-pay="'+id+'">Record payment</button><button type="button" class="btn sm" data-att-invoice="'+id+'">Download bill PDF</button><button type="button" class="btn sm" data-att-whatsapp="'+id+'">WhatsApp</button>':'' )+(!s.bill&&canCredit?'<button type="button" class="btn sm" data-att-bill="'+id+'">Create bill</button>':'')+(canCredit&&month===today().slice(0,7)?'<button type="button" class="btn sm" data-att-credit="'+id+'">Add credit</button>':'')+'<button type="button" class="btn sm" data-att-cal="'+id+'">Calendar</button></div>';
+    const chat=verified?billChatUrl({phone:m.phone,name:s.bill?.name||m.name,businessName:cfg.gym,month,charges:s.charges,paid:s.paid,balance:s.balance,opening:s.opening,credit:s.credit}):'';
+    const wa=chat?'<a class="btn sm" data-att-whatsapp="'+id+'" href="'+esc(chat)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>':'<button type="button" class="btn sm" data-att-whatsapp="'+id+'">WhatsApp</button>';
+    const action='<div class="acts">'+(hasRecord?'<button type="button" class="btn sm pri" data-att-pay="'+id+'">Record payment</button><button type="button" class="btn sm" data-att-invoice="'+id+'">Download bill PDF</button>'+wa:'' )+(!s.bill&&canCredit?'<button type="button" class="btn sm" data-att-bill="'+id+'">Create bill</button>':'')+(canCredit&&month===today().slice(0,7)?'<button type="button" class="btn sm" data-att-credit="'+id+'">Add credit</button>':'')+'<button type="button" class="btn sm" data-att-cal="'+id+'">Calendar</button></div>';
     return '<tr role="row"><td class="att-bill-name" role="cell"><b>'+esc(m.name)+'</b><div class="note">'+mode+(m.phone?' · '+esc(m.phone):'')+ ' · '+status+'</div>'+(s.opening?'<div class="note">Opening Credit: '+money(s.opening)+'</div>':'')+'</td>'+cell('Days attended',s.days)+cell(esc(label()),s.sessions)+cell('Charges',money(s.charges))+cell('Received',money(s.paid),'att-money-clear')+cell(verified?'Pending':'Pending (estimate)',money(s.balance),'att-bill-balance '+color(s.balance))+cell(verified?'Credit':'Credit (estimate)',money(s.credit),'att-money-clear')+'<td class="att-bill-actions" role="cell">'+action+'</td></tr>';
    }).join('')+'</tbody></table></div>';
    $a('attBody').innerHTML=head+(rows.length?table:'<p class="note att-empty">No members match your search.</p>');
@@ -672,39 +673,23 @@ const Attendance=(()=>{
   return /^\d{10}$/.test(digits)?'91'+digits:/^91\d{10}$/.test(digits)?digits:'';
  }
  function billDocument(d){return {name:billFileName(d),blob:invoicePDF(d)}}
- function whatsapp(id){
-  if(!creditReady(month))return toast(creditNotice(month));
-  const d=invoiceData(id);if(!d)return;
-  const number=memberWhatsAppNumber(d.phone);
-  if(!number)return toast('Member phone number is missing or invalid. Update the member number first.');
-  try{
-   const {blob,name}=billDocument(d),url='https://wa.me/'+number,startScope=scope,customer=LIC.mobile;
-   const panel=$a('attWhatsAppBill'),link=$a('attWaOpen'),downloadBtn=$a('attWaDownload'),shareBtn=$a('attWaShare'),note=$a('attWaNote');
-   const valid=()=>enabled()&&scope===startScope&&LIC.mobile===customer&&localStorage.getItem('gymdesk-mobile')===customer;
-   const guard=()=>{if(valid())return true;panel.close();toast('Customer changed. Open the bill again.');return false};
-   if(panel.open)return;
-   $a('attWaMember').textContent=d.name+' · +'+number;
-   $a('attWaFilename').textContent=name;
-   note.textContent='In the member chat, tap the paperclip or +, choose Document, select this PDF from Downloads, and send.';
-   link.href=url;link.onclick=e=>{if(!guard())e.preventDefault()};
-   downloadBtn.onclick=()=>{if(guard()){try{saveBlob(name,blob);toast('PDF download started.')}catch(e){toast('Could not download the PDF. Try again.')}}};
-   shareBtn.hidden=true;shareBtn.onclick=null;
-   // A file share can choose WhatsApp and the recipient, but cannot target a number.
-   try{
-    if(typeof File==='function'&&navigator.share&&navigator.canShare){
-     const file=new File([blob],name,{type:'application/pdf'});
-     if(navigator.canShare({files:[file]})){
-      shareBtn.hidden=false;shareBtn.onclick=async()=>{if(!guard())return;try{await navigator.share({files:[file],title:billTitle(d)})}catch(e){if(e.name!=='AbortError')toast('File sharing unavailable. Use Open member chat and attach the PDF.')}};
-     }
-    }
-   }catch(e){}
-   panel.onclose=()=>{link.removeAttribute('href');link.onclick=null;downloadBtn.onclick=null;shareBtn.onclick=null};
-   panel.showModal();
-   // Both actions are attempted from the original tap. Separate buttons remain
-   // available if the browser blocks either action.
-   try{saveBlob(name,blob)}catch(e){note.textContent='Download the PDF below, then open the member chat and attach it as a Document.'}
-   try{window.open(url,'_blank','noopener,noreferrer')}catch(e){toast('Tap Open member chat to continue.')}
-  }catch(e){toast('Could not prepare the PDF on this device. Use Download bill PDF.')}
+ function billChatUrl(d){
+  const number=memberWhatsAppNumber(d.phone);if(!number)return '';
+  const message=billTitle(d)+' · '+d.month+'\nMember: '+d.name+'\nTotal bill: '+money(d.charges)+'\nReceived: '+money(d.paid)+'\nPending: '+money(d.balance)+'\nCredit: '+money(d.credit||0)+'\nOpening Credit: '+money(d.opening||0);
+  return 'https://wa.me/'+number+'?text='+encodeURIComponent(message);
+ }
+ function whatsapp(id,event,link){
+  const stop=message=>{event?.preventDefault();if(message)toast(message)};
+  if(!enabled()||localStorage.getItem('gymdesk-mobile')!==LIC.mobile)return stop('Customer changed. Reopen the bill.');
+  if(!creditReady(month))return stop(creditNotice(month));
+  const d=invoiceData(id);if(!d)return stop('Bill unavailable.');
+  const url=billChatUrl(d);
+  if(!url)return stop('Member phone number is missing or invalid. Update the member number first.');
+  if(!link)return stop('Bill changed. Refresh this bill and tap WhatsApp again.');
+  // Leave native link navigation intact; no system share menu or scripted popup.
+  link.href=url;
+  try{const {name,blob}=billDocument(d);saveBlob(name,blob);toast('Bill PDF download started. Attach it as a Document in the member chat.')}
+  catch(e){toast('Use Download bill PDF to get the document. The member chat will still open.')}
  }
  function download(name,content,type='application/json'){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
@@ -801,13 +786,14 @@ const Attendance=(()=>{
   $a('attCalendar').addEventListener('close',()=>{calendarMember=null;calendarDay=''});
   document.addEventListener('change',e=>{if(e.target.matches('[data-att-mark]'))mark(e.target.dataset.attMark,e.target.dataset.session,e.target.checked)});
   document.addEventListener('click',e=>{
+   const wa=e.target.closest('a[data-att-whatsapp]');if(wa){whatsapp(wa.dataset.attWhatsapp,e,wa);return}
    if(!enabled())return;const b=e.target.closest('button');if(!b)return;
    if(b.dataset.attStatus&&view==='monthly'){feeFilter=feeFilter===b.dataset.attStatus?'all':b.dataset.attStatus;draw();return}
    if(b.dataset.attCal)openCalendar(b.dataset.attCal);
    if(b.dataset.attAssign)openAssign(b.dataset.attAssign);
    if(b.dataset.attDay){calendarDay=b.dataset.attDay;drawCalendar()}
    if(b.dataset.attBill){const m=members.find(x=>String(x.id)===b.dataset.attBill);if(m&&eligible(m)&&confirm('Create the '+month+' bill using current billing settings? The monthly rate and mode will be locked.'))mutate(month,{[billKey(m.id)]:snapshot(m)})}
-   if(b.dataset.attCredit)pay(b.dataset.attCredit,true);if(b.dataset.attPay)pay(b.dataset.attPay);if(b.dataset.attInvoice)invoice(b.dataset.attInvoice);if(b.dataset.attWhatsapp)whatsapp(b.dataset.attWhatsapp);
+   if(b.dataset.attCredit)pay(b.dataset.attCredit,true);if(b.dataset.attPay)pay(b.dataset.attPay);if(b.dataset.attInvoice)invoice(b.dataset.attInvoice);if(b.dataset.attWhatsapp)whatsapp(b.dataset.attWhatsapp,e,null);
   });
   window.addEventListener('online',sync);
   window.addEventListener('storage',e=>{if(scope&&e.key?.startsWith(scope)){delete cache[e.key.slice(scope.length)];refresh()}});
