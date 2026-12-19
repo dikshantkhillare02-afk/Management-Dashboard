@@ -957,8 +957,8 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-18-auto-dismiss-33";
-const APP_NOTES=["Update notices now close by themselves after 5 seconds.","Monthly Bills: Credit now sits beside Pending, and the member search box is below the Active and Pending member boxes.","WhatsApp opens the member's chat from their saved mobile number, including numbers saved with +91 or a leading 0."];
+const APP_VERSION="2026-12-19-google-drive-35";
+const APP_NOTES=["Member and dashboard edits now refresh from Google Drive on a second connected device.","Attendance settings and marks refresh from Google Drive when both devices are online.","Keep the app open and let a change finish syncing before editing the same record on another device."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
 const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";
@@ -1266,7 +1266,28 @@ async function cloudSyncOnce(connect, auto) {
     if (raw == null) raw = JSON.stringify({members,cfg,removed});
     const hash = await fingerprint(raw);
     const state2 = JSON.parse(localStorage.getItem(stateKey) || "{}");
-    if (!connect && state2.hash === hash) return cloudStatus("All local changes backed up.");
+    if (!connect && state2.hash === hash) {
+      // A clean device must still read Drive. Otherwise edits made on another
+      // device are never shown here, even though the local hash is unchanged.
+      const bundle = await DriveSync.readBundle();
+      if (!current()) return;
+      const d = bundle.dashboard;
+      if (!d || !Array.isArray(d.members) || !Array.isArray(d.removed) || !d.cfg)
+        return cloudStatus("Google Drive has no dashboard copy. Your data on this device is kept.");
+      const remoteRaw = JSON.stringify({members:d.members,cfg:d.cfg,removed:d.removed});
+      if (remoteRaw !== raw) {
+        // A member may have been edited while the Drive request was in flight.
+        // Never overwrite that newer local edit with the older read result.
+        if (localStorage.getItem(key) !== raw) { queueCloud(); return; }
+        const remoteHash = await fingerprint(remoteRaw);
+        if (!current() || localStorage.getItem(key) !== raw) { queueCloud(); return; }
+        localStorage.setItem(key, remoteRaw);
+        localStorage.setItem(stateKey, JSON.stringify({hash:remoteHash,remoteHash}));
+        load(); fillSettings(); render();
+        return cloudStatus("Latest Google Drive changes loaded on this device.");
+      }
+      return cloudStatus("All local changes backed up.");
+    }
     if (!current()) return;
 
     const outcome = await DriveSync.update(async bundle => {

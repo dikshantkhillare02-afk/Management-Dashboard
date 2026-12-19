@@ -1,6 +1,7 @@
 {
-  "version": "2026-12-19-google-drive-34",
+  "version": "2026-12-19-google-drive-35",
   "releaseNotes": [
+    "Member and dashboard edits now refresh automatically from Google Drive on a second connected device.",
     "Backup and Attendance now use Google Drive: sign in once with your Google account instead of pasting a link and a recovery code.",
     "Attendance no longer depends on a separate Google Apps Script or a visible spreadsheet; your data lives in a private file in your own Google Drive.",
     "Settings: Online backup is now called Google Drive backup, with Connect and Disconnect buttons."
