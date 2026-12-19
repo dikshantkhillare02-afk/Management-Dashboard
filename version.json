@@ -1,12 +1,16 @@
 {
-  "version": "2026-12-19-google-drive-35",
+  "version": "2026-12-19-google-drive-37",
   "releaseNotes": [
+    "Google Drive connection is now truly one-time: a small relay keeps your Google sign-in active in the background, so you never see a reconnect prompt again.",
+    "Google Drive now stays connected: no more 'connect again' each time you open the app. Sync is also lighter and faster.",
     "Member and dashboard edits now refresh automatically from Google Drive on a second connected device.",
     "Backup and Attendance now use Google Drive: sign in once with your Google account instead of pasting a link and a recovery code.",
     "Attendance no longer depends on a separate Google Apps Script or a visible spreadsheet; your data lives in a private file in your own Google Drive.",
     "Settings: Online backup is now called Google Drive backup, with Connect and Disconnect buttons."
   ],
   "notes": [
+    "Switched Google Drive auth to a server-held refresh token via a Cloudflare Worker relay. The browser no longer stores or requests a Google access token at all; Connect Google Drive is a one-time action per customer. Requires deploying worker.js (see SETUP.md) and updating backup-config/drive-sync with the Worker URL and app key.",
+    "Google Drive stays connected: the sign-in token is kept on the device until it expires, background timers no longer try to open Google sign-in, and the next tap renews it quietly. The Drive file is downloaded only when it changed, reducing lag and data use. Fixed old 'private Google Sheet' wording.",
     "Replaced the Google Sheets / Apps Script backend with Google Drive. Members, plans, bills and attendance are now stored in one private file per customer in their own Google Drive, connected with a single Google sign-in instead of a pasted Apps Script link and a recovery code. The 'Refresh Sheet reports' button is now 'Sync now'; use the existing PDF downloads for reports.",
     "After an update finishes, the 'App updated' and 'Updated just now' notices close automatically after 5 seconds. The 'New update available' prompt stays until you tap Update now or Dismiss so unfinished work is never lost.",
     "Monthly Bills mobile layout: Credit beside Pending (2x2 totals); member search moved below Active and Pending member boxes without losing typing focus.",
