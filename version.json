@@ -1,14 +1,12 @@
 {
-  "version": "2026-12-19-attendance-performance-34",
+  "version": "2026-12-19-google-drive-34",
   "releaseNotes": [
-    "Faster opening with cached dashboard files on repeat launches.",
-    "Attendance month data and billing totals are reused in memory to reduce lag.",
-    "Attendance changes save locally first and sync in small groups in the background."
+    "Backup and Attendance now use Google Drive: sign in once with your Google account instead of pasting a link and a recovery code.",
+    "Attendance no longer depends on a separate Google Apps Script or a visible spreadsheet; your data lives in a private file in your own Google Drive.",
+    "Settings: Online backup is now called Google Drive backup, with Connect and Disconnect buttons."
   ],
   "notes": [
-    "Faster opening with cached dashboard files on repeat launches.",
-    "Attendance month data and billing totals are reused in memory to reduce lag.",
-    "Attendance changes save locally first and sync in small groups in the background.",
+    "Replaced the Google Sheets / Apps Script backend with Google Drive. Members, plans, bills and attendance are now stored in one private file per customer in their own Google Drive, connected with a single Google sign-in instead of a pasted Apps Script link and a recovery code. The 'Refresh Sheet reports' button is now 'Sync now'; use the existing PDF downloads for reports.",
     "After an update finishes, the 'App updated' and 'Updated just now' notices close automatically after 5 seconds. The 'New update available' prompt stays until you tap Update now or Dismiss so unfinished work is never lost.",
     "Monthly Bills mobile layout: Credit beside Pending (2x2 totals); member search moved below Active and Pending member boxes without losing typing focus.",
     "Fixed WhatsApp send: monthly bill button without a ready link now opens the member chat instead of a false 'bill changed' error; outstanding-balance reminders and membership reminders use the same tolerant mobile-number parsing.",

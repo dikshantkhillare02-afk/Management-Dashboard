@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090b13">
 <script>
@@ -22,13 +22,13 @@
  window.addEventListener("storage",e=>{if(e.key===key){mode=allowed.includes(e.newValue)?e.newValue:"dark";apply()}});
 })();
 </script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Management Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#f2f3f7;--surface:#fff;--ink:#141824;--muted:#5f667a;--line:#dfe2ec;--band:#141824;--bandink:#fff;--brand:#ff5a1f;--brand-ink:#141824;--bad:#c4301c;--badbg:#fde6e1;--warn:#9a5b00;--warnbg:#fdf0d6;--ok:#13744a;--okbg:#dcf3e5}
@@ -645,12 +645,12 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
   <div class="card"><h2>Membership batches</h2><p class="note">Add as many batches as you need (up to 12), for example "Morning (6-9 AM)". You pick one for each member when you add them.</p><div id="sessList"></div><div class="acts"><button class="btn pri" id="addSess" type="button">Add batch</button></div></div>
   <div class="card" id="attSettings"><h2>Attendance</h2>
     <label class="att-check"><input type="checkbox" id="attEnabled" disabled> Enable Attendance</label>
-    <p class="note" id="attSettingsStatus" role="status">Connect Google Sheets to enable Attendance.</p>
-    <details id="attAdvanced"><summary>Advanced attendance sync</summary><p class="note">Changes sync automatically. If a save fails, export pending changes before discarding them. Discarding removes only unsynced local changes, not records in Google Sheets.</p><div class="acts"><button type="button" class="btn sm" id="attPending">Export pending changes</button><button type="button" class="btn sm danger" id="attDiscard">Discard unsynced changes</button><button type="button" class="btn sm" id="attReports">Refresh Sheet reports</button></div></details>
+    <p class="note" id="attSettingsStatus" role="status">Connect Google Drive to enable Attendance.</p>
+    <details id="attAdvanced"><summary>Advanced attendance sync</summary><p class="note">Changes sync automatically. If a save fails, export pending changes before discarding them. Discarding removes only unsynced local changes, not records in Google Drive.</p><div class="acts"><button type="button" class="btn sm" id="attPending">Export pending changes</button><button type="button" class="btn sm danger" id="attDiscard">Discard unsynced changes</button><button type="button" class="btn sm" id="attReports">Sync now</button></div></details>
     <div id="attOptions" hidden><div class="chips" id="sessionPreview" style="margin:8px 0"></div><button class="btn" id="attEditSettings">Customize attendance sessions</button><p class="note">Disabling hides Attendance without deleting records. Existing membership fees are separate from attendance billing.</p></div>
     <div id="attSettingsEditor" hidden><label for="attTerminology">Attendance label (plural)</label><input id="attTerminology" maxlength="24" placeholder="Sessions"><label for="attZone">Business timezone (IANA)</label><input id="attZone" placeholder="Asia/Kolkata"><div id="attSessionEdit"></div><div class="acts"><button class="btn" id="attAddSession">Add session</button><button class="btn pri" id="attSaveSettings">Save attendance settings</button><button class="btn" id="attCancelSettings">Cancel</button></div><p class="note">Deactivate unused sessions; saved historical names and rates never change.</p></div>
   </div>
-  <div class="card" id="shCard"><h2>Google Sheets backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect cloud backup.</p><label for="cloudUrl">This customer’s Google Sheets connection</label><input id="cloudUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"><p class="note" style="margin:4px 0 10px">Paste the deployed Apps Script link for this customer’s own Google Sheet. This connection is saved separately for each customer.</p><label for="cloudCode">Private recovery code</label><input id="cloudCode" type="password" autocomplete="off"><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudGen">Create a new code</button><button class="btn" type="button" id="cloudShow">Show code</button></div><p class="note" id="cloudGenNote" hidden></p><button class="btn" type="button" id="cloudConnect">Connect or restore</button></div>
+  <div class="card" id="shCard"><h2>Google Drive backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect Google Drive backup.</p><p class="note" style="margin:4px 0 10px">Members, plans, bills and attendance are saved to a private file in your own Google Drive. Sign in with the same Google account on another device to restore — no recovery code needed.</p><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudConnect">Connect Google Drive</button><button class="btn" type="button" id="cloudDisconnect" hidden>Disconnect</button></div></div>
   <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
   <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. Use Online backup above to also keep your members safe online.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
 </section>
@@ -664,6 +664,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
 <dialog id="attAssign"><h2 id="attAssignTitle">Member attendance setup</h2><label id="assignSessionLabel">Assigned sessions</label><div id="attAssignSessions"></div><label for="attMode">Billing mode</label><select id="attMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select><div id="attAssignRateWrap" hidden><label id="attAssignRateLabel" for="attRate">Monthly rate (₹)</label><input id="attRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></div><p class="note">Per Day adds only the checked session prices. Fixed Monthly charges the agreed amount. Existing monthly bills keep their original billing mode and rates.</p><p id="attLegacyNote" class="note" hidden>This member has an older fixed daily rate. You can keep it or choose a new billing mode for future bills. Existing bills will not change.</p><div class="acts"><button class="btn pri" id="attAssignSave">Save assignment</button><form method="dialog"><button class="btn">Cancel</button></form></div></dialog>
 <dialog id="attPayment" aria-labelledby="attPaymentTitle"><form id="attPaymentForm"><h2 id="attPaymentTitle">Record payment</h2><p class="note" id="attPaymentSummary"></p><label for="attPaymentAmount">Amount received (₹)</label><input id="attPaymentAmount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="Enter amount"><div class="acts"><button type="submit" class="btn pri" id="attPaymentSave">Save payment</button><button type="button" class="btn" id="attPaymentCancel">Cancel</button></div></form></dialog>
 <script src="backup-config.js"></script>
+<script src="drive-sync.js"></script>
 <script src="attendance.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -679,11 +680,9 @@ const T=()=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()
 const addM=(s,n)=>{const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
 const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
-const shortDateFormat=new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric"});
-const fd=s=>{const d=parse(s);return Number.isNaN(+d)?"Invalid Date":shortDateFormat.format(d)};
+const fd=s=>parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
 const hm=()=>new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
-const rupeeNumberFormat=new Intl.NumberFormat("en-IN");
-const rs=n=>"₹"+rupeeNumberFormat.format(Number(n));
+const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defCfg=()=>({gym:"Management Dashboard",tag:"Daily members and fees",logo:"📋",upi:"",color:COLORS[0],tpl:DEF_TPL,refresh:"30",plans:defPlans(),sess:{s1:"Morning (6-9 AM)",s2:"Afternoon (12-3 PM)",s3:"Evening (5-9 PM)"},fees:{monthly:1000,quarterly:2700,annual:9000}});
 let cfg=defCfg(),members=[],flt="all",q="",tab="overview",tt,delArm=null,delT,mSel="",sf="all",memberType="all",removed=[],locked=false;
@@ -929,7 +928,7 @@ function refreshNow(force){const a=document.activeElement,busy=!!(a&&/^(INPUT|SE
   if(busy||document.querySelector?.("dialog[open]"))return;
   if(dc){const fs=$("fs");if(fs&&fs.value===lastDay)fs.value=T();lastDay=T()}
   render()}
-function startRefresh(){clearInterval(rfT);const n=parseInt(cfg.refresh==null?"30":cfg.refresh);rfT=n>0?setInterval(()=>{if(!document.hidden){refreshNow(false);relic(false)}},n*1000):null}
+function startRefresh(){clearInterval(rfT);const n=parseInt(cfg.refresh==null?"30":cfg.refresh);rfT=n>0?setInterval(()=>{refreshNow(false);relic(false)},n*1000):null}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&parseInt(cfg.refresh==null?"30":cfg.refresh)>0)refreshNow(true)});
 window.addEventListener("storage",e=>{if(LIC.ok&&e.key===recordKey()){load();const a=document.activeElement;if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))fillSettings();render()}});
 let lastSync=0;
@@ -958,8 +957,8 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-19-attendance-performance-34";
-const APP_NOTES=["Faster opening with cached dashboard files on repeat launches.", "Attendance month data and billing totals are reused in memory to reduce lag.", "Attendance changes save locally first and sync in small groups in the background."];
+const APP_VERSION="2026-12-18-auto-dismiss-33";
+const APP_NOTES=["Update notices now close by themselves after 5 seconds.","Monthly Bills: Credit now sits beside Pending, and the member search box is below the Active and Pending member boxes.","WhatsApp opens the member's chat from their saved mobile number, including numbers saved with +91 or a leading 0."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
 const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";
@@ -988,34 +987,13 @@ async function updCheck(){
     showBar("New app update available · "+v,updPending.notes,true);
   }catch(e){}finally{clearTimeout(timer);updChecking=false}
 }
-let applyingUpdate=false;
-async function updGoNow(){
-  if(!updPending||applyingUpdate)return;
+function updGoNow(){
+  if(!updPending)return;
   if(cloudBusy||Attendance.syncBusy()){toast("Please wait for saving and sync to finish, then tap Update now.");return}
-  if(document.querySelector?.("dialog[open]")||!$("attSettingsEditor").hidden||["fn","fp","fnote","cloudCode"].some(id=>$(id).value.trim())){
+  if(document.querySelector?.("dialog[open]")||!$("attSettingsEditor").hidden||["fn","fp","fnote"].some(id=>$(id).value.trim())){
     if(!confirm("Finish and save your work before updating. Refresh now and lose unfinished form entries?"))return;
   }
-  applyingUpdate=true;$("updGo").disabled=true;
-  try{
-    // A cache-first installed version needs its new worker before reload.
-    if("serviceWorker" in navigator&&navigator.serviceWorker.controller){
-      const reg=await navigator.serviceWorker.getRegistration();
-      if(reg){
-        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
-        try{
-          // Checking the served HTML also handles a worker already activated in the background.
-          const ready=async()=>{const r=await fetch("index.html",{signal:controller.signal});return r.ok&&(await r.text()).includes('const APP_VERSION="'+updPending.version+'";')};
-          if(!await ready()){
-            await Promise.race([reg.update(),new Promise((_,reject)=>controller.signal.addEventListener("abort",()=>reject(Error("Update timed out")),{once:true}))]);
-            while(!await ready()){if(controller.signal.aborted)throw Error("Update timed out");await new Promise(r=>setTimeout(r,300))}
-          }
-        }finally{clearTimeout(timer)}
-      }
-    }
-    if(cloudBusy||Attendance.syncBusy()){toast("Please wait for saving and sync to finish, then tap Update now.");return}
-    rememberView();location.reload();
-  }catch(e){toast("The update is still downloading. Please try Update now again.")}
-  finally{applyingUpdate=false;$("updGo").disabled=false}
+  rememberView();location.reload();
 }
 $("updGo").onclick=updGoNow;
 function whatsNew(){
@@ -1139,7 +1117,7 @@ function fillSess(){const sig=JSON.stringify(cfg.sess);if(sig===sessSig)return;s
 function focusNewMember(){showTab("members");$("addMemberCard").scrollIntoView({block:"start"});$("fn").focus()}
 $("quickAdd").onclick=focusNewMember;$("memberQuickAdd").onclick=focusNewMember;
 function showTab(t){if(t==="attendance"&&!Attendance.enabled())return;tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings","attendance"].forEach(n=>$("p-"+n).hidden=n!==t);if(t==="attendance"){Attendance.refresh();Attendance.sync()}else if(t==="overview"||t==="reminders"||t==="members"){render();if(t!=="overview"&&Attendance.enabled())Attendance.sync()}}
-function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;$("remLang").value=cfg.remLang||"en";planList();drawSw();fillCloudUrl()}
+function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;$("remLang").value=cfg.remLang||"en";planList();drawSw();fillDriveUI()}
 function drawSw(){const dz=locked?" disabled":"";$("sw").innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${cfg.color===c}"${dz}></button>`).join("")+`<input type="color" id="cc" value="${cfg.color}" aria-label="Custom color"${dz}>`}
 document.addEventListener("click",e=>{
   const tb=e.target.closest("#tabs button");if(tb)showTab(tb.dataset.t);
@@ -1230,103 +1208,104 @@ async function fingerprint(raw) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
 }
-const OWN_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 function customerSetting(name){return "gymdesk:"+String(LIC.mobile||"unactivated")+":"+name}
-function ownUrl(){try{const u=localStorage.getItem(customerSetting("backup-url"))||"";return OWN_RE.test(u)?u:""}catch(e){return ""}}
-function backupUrl(){return ownUrl()||(typeof BACKUP_WEB_APP!=="undefined"?BACKUP_WEB_APP:"")}
-function fillCloudUrl(){const el=$("cloudUrl");if(el&&document.activeElement!==el)el.value=ownUrl()}
+function fillDriveUI(){
+  const connected = DriveSync.isConnected();
+  $("cloudConnect").hidden = connected; $("cloudDisconnect").hidden = !connected;
+  if (!connected) cloudStatus(LIC.ok ? "Connect Google Drive above to back up and sync this dashboard." : "Activate your dashboard to connect Google Drive backup.");
+}
 function cloudErr(e) {
   const m = String(e && e.message || e);
   if (e && e.name === "AbortError") return "The backup took too long. Check the internet and try again.";
-  if (/Failed to fetch|NetworkError|Load failed|Unexpected token|JSON/i.test(m)) return "Could not reach the backup link. Check the internet, and that the script is deployed with Who has access: Anyone.";
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Could not reach Google Drive. Check the internet and try again.";
   return m;
 }
-async function cloudSync(connect) {
-  const r = await cloudSyncOnce(connect);
-  if (r === "conflict") await cloudSyncOnce(true, true);
-}
+async function cloudSync(connect) { return cloudSyncOnce(connect); }
 async function cloudSyncOnce(connect, auto) {
   if (cloudBusy) return;
   if (!LIC.ok || localStorage.getItem("gymdesk-mobile") !== LIC.mobile) {
-    if (connect) cloudStatus("This device is not activated yet. In Activation above, enter the same registered mobile number you use on your phone and tap Activate. Then connect the backup. If it says the number is already active on the maximum number of devices, ask the seller to release a device first.");
+    if (connect) cloudStatus("This device is not activated yet. In Activation above, enter the same registered mobile number you use on your phone and tap Activate. Then connect Google Drive. If it says the number is already active on the maximum number of devices, ask the seller to release a device first.");
     return;
   }
   const mobile = LIC.mobile, key = recordKey(), stateKey = key + ":cloud";
   const current = () => LIC.ok && LIC.mobile === mobile && localStorage.getItem("gymdesk-mobile") === mobile;
-  if (connect && !auto && $("cloudUrl")) {
-    const typed = $("cloudUrl").value.trim();
-    if (typed && !OWN_RE.test(typed)) { cloudBusy = false; return cloudStatus("That backup link is not valid. It must look like https://script.google.com/macros/s/.../exec"); }
-    if (typed && typed !== ownUrl()) {
-      cloudStatus("Checking the backup link...");
-      try { const r = await fetch(typed, {credentials:"omit", referrerPolicy:"no-referrer"}); const j = await r.json(); if (!j || j.ok !== true) throw new Error("not a backup script"); }
-      catch (e) { return cloudStatus("This link did not respond like a dashboard backup script. Open the link in a browser tab: it should show {\"ok\":true...}. If it shows a Google sign-in page, go to Deploy > Manage deployments and set Who has access to Anyone."); }
-    }
+
+  if (connect && !DriveSync.isConnected()) {
+    cloudStatus("Opening Google sign-in...");
+    try { await DriveSync.connect(mobile); } catch (e) { return cloudStatus("Could not connect Google Drive. " + cloudErr(e)); }
     if (!current()) return;
-    if (typed !== ownUrl()) {
-      try { typed ? localStorage.setItem(customerSetting("backup-url"), typed) : localStorage.removeItem(customerSetting("backup-url")); localStorage.removeItem(stateKey); } catch (e) {}
-    }
+    fillDriveUI();
   }
-  const BACKUP_URL = backupUrl();
-  if (!BACKUP_URL) return cloudStatus("Cloud backup is awaiting setup by the dashboard owner.");
+  if (!DriveSync.isConnected()) return;
+
   cloudBusy = true;
   try {
-    const state = JSON.parse(localStorage.getItem(stateKey) || "{}");
-    const code = connect && !auto ? $("cloudCode").value.trim() || state.code : state.code;
-    if (!code) return cloudStatus("Enter your private recovery code to connect this business.");
-    if (!/^[a-f0-9]{64}$/.test(code)) return cloudStatus("Check the recovery code supplied by your administrator.");
-    async function call(action, extra) {
-      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 25000);
-      try {
-        const response = await fetch(BACKUP_URL, {method:"POST",credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,
-          body:JSON.stringify({action,mobile,code,...extra})});
-        const reply = await response.json();
-        if (!response.ok || reply.error) throw new Error(reply.error || "Backup service unavailable.");
-        if (!reply.conflict && !Number.isSafeInteger(reply.rev)) throw new Error("Unexpected backup response.");
-        return reply;
-      } finally { clearTimeout(timer); }
-    }
     let raw = localStorage.getItem(key);
-    let rev = state.rev;
-    if (connect || rev == null || raw == null) {
-      const remote = await call("read");
-      if (!current() || localStorage.getItem(key) !== raw) return;
-      rev = remote.rev;
-      if (rev) {
-        const d = remote.data;
-        if (!d || !Array.isArray(d.members) || !Array.isArray(d.removed) || !d.cfg) throw new Error("Invalid cloud backup.");
+    const state = JSON.parse(localStorage.getItem(stateKey) || "{}");
+
+    if (connect || !state.hash || raw == null) {
+      cloudStatus("Checking Google Drive...");
+      const bundle = await DriveSync.readBundle();
+      if (!current()) return;
+      const d = bundle.dashboard;
+      if (d && Array.isArray(d.members) && Array.isArray(d.removed) && d.cfg) {
         const recovered = JSON.stringify({members:d.members,cfg:d.cfg,removed:d.removed});
-        if (raw !== null && raw !== recovered && !confirm("Replace this device's dashboard with the saved cloud copy? Cancel to keep this device's data. You can export it first.")) return cloudStatus("Restore cancelled. Your local data is still here.");
-        localStorage.setItem(key,recovered);
-        localStorage.setItem(stateKey,JSON.stringify({code,rev,hash:await fingerprint(recovered)}));
-        if (current()) { load(); fillSettings(); render(); $("cloudCode").value=""; cloudStatus("Cloud backup connected. Saved dashboard restored."); }
-        return;
+        if (raw !== null && raw !== recovered && !confirm("Replace this device's dashboard with the saved Google Drive copy? Cancel to keep this device's data. You can export it first.")) {
+          cloudStatus("Restore cancelled. Your local data is still here.");
+        } else {
+          localStorage.setItem(key, recovered);
+          localStorage.setItem(stateKey, JSON.stringify({hash:await fingerprint(recovered), remoteHash:await fingerprint(recovered)}));
+          if (current()) { load(); fillSettings(); render(); cloudStatus("Google Drive connected. Saved dashboard restored."); }
+          raw = recovered;
+        }
+      } else if (connect) {
+        cloudStatus("Google Drive connected. This device's data will be uploaded.");
       }
-      if (raw === null) return cloudStatus("No saved backup was found for this mobile number and recovery code. Check both are exactly the same as on your phone, and make sure the phone shows 'All local changes backed up'. Nothing was changed on this device.");
     }
+
     if (raw == null) raw = JSON.stringify({members,cfg,removed});
     const hash = await fingerprint(raw);
-    if (!connect && state.rev && state.hash === hash) return cloudStatus("All local changes backed up.");
+    const state2 = JSON.parse(localStorage.getItem(stateKey) || "{}");
+    if (!connect && state2.hash === hash) return cloudStatus("All local changes backed up.");
     if (!current()) return;
-    const reply = await call("write",{rev,data:JSON.parse(raw)});
-    if (reply.conflict) { cloudStatus("Another device saved newer data. Checking the cloud copy..."); return "conflict"; }
+
+    const outcome = await DriveSync.update(async bundle => {
+      const d = bundle.dashboard;
+      const remoteRaw = d && Array.isArray(d.members) && Array.isArray(d.removed) && d.cfg ? JSON.stringify({members:d.members,cfg:d.cfg,removed:d.removed}) : null;
+      const remoteHash = remoteRaw ? await fingerprint(remoteRaw) : null;
+      if (remoteRaw && remoteRaw !== raw && remoteHash !== state2.remoteHash) return { bundle, result: {conflict:true, remoteRaw, remoteHash} };
+      bundle.dashboard = JSON.parse(raw);
+      return { bundle, result: {ok:true} };
+    });
+
+    if (outcome.conflict) {
+      if (!confirm("Another device saved different dashboard data to Google Drive. Replace this device's data with that copy? Cancel to keep this device's data and overwrite Google Drive instead.")) {
+        localStorage.setItem(stateKey, JSON.stringify({...state2, remoteHash: outcome.remoteHash}));
+        await DriveSync.update(async bundle => { bundle.dashboard = JSON.parse(raw); return { bundle, result:{ok:true} }; });
+        localStorage.setItem(stateKey, JSON.stringify({hash, remoteHash: hash}));
+        cloudStatus("Kept this device's data and saved it to Google Drive.");
+      } else {
+        localStorage.setItem(key, outcome.remoteRaw);
+        localStorage.setItem(stateKey, JSON.stringify({hash: outcome.remoteHash, remoteHash: outcome.remoteHash}));
+        if (current()) { load(); fillSettings(); render(); }
+        cloudStatus("Replaced this device's dashboard with Google Drive's copy.");
+      }
+      return;
+    }
+
     if (!current()) return;
     if (localStorage.getItem(key) == null) localStorage.setItem(key,raw);
-    localStorage.setItem(stateKey,JSON.stringify({code,rev:reply.rev,hash}));
-    $("cloudCode").value="";
+    localStorage.setItem(stateKey,JSON.stringify({hash, remoteHash:hash}));
     cloudStatus("All local changes backed up.");
     if (localStorage.getItem(key) !== raw) queueCloud();
   } catch (error) { cloudStatus("Cloud backup pending. " + cloudErr(error)); }
   finally { cloudBusy = false; }
 }
 $("cloudConnect").onclick = () => cloudSync(true);
-$("cloudGen").onclick = () => {
-  const a = new Uint8Array(32); crypto.getRandomValues(a);
-  const el = $("cloudCode"); el.type = "text"; el.value = [...a].map(b => b.toString(16).padStart(2,"0")).join("");
-  $("cloudShow").textContent = "Hide code";
-  const n = $("cloudGenNote"); n.hidden = false;
-  n.textContent = "Your new code is shown above. Copy it and save it with this customer's mobile number, then tap Connect or restore. Create a new code only for the first backup on your own sheet. To restore on another device, enter the same code again.";
+$("cloudDisconnect").onclick = () => {
+  if (!confirm("Disconnect Google Drive on this device? Your backup file in Drive is kept, and this device's data stays here. Reconnect any time with the same Google account.")) return;
+  DriveSync.disconnect(); fillDriveUI();
 };
-$("cloudShow").onclick = () => { const el = $("cloudCode"); el.type = el.type === "password" ? "text" : "password"; $("cloudShow").textContent = el.type === "password" ? "Show code" : "Hide code"; };
 window.addEventListener("online",queueCloud);
 setInterval(() => { if (!document.hidden) queueCloud(); },30000);
 
