@@ -22,6 +22,7 @@
  window.addEventListener("storage",e=>{if(e.key===key){mode=allowed.includes(e.newValue)?e.newValue:"dark";apply()}});
 })();
 </script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -956,7 +957,7 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-19-google-drive-37";
+const APP_VERSION="2026-12-19-google-drive-35";
 const APP_NOTES=["Member and dashboard edits now refresh from Google Drive on a second connected device.","Attendance settings and marks refresh from Google Drive when both devices are online.","Keep the app open and let a change finish syncing before editing the same record on another device."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
@@ -1327,7 +1328,6 @@ $("cloudDisconnect").onclick = () => {
   DriveSync.disconnect(); fillDriveUI();
 };
 window.addEventListener("online",queueCloud);
-window.addEventListener("drivesync-token",queueCloud);
 setInterval(() => { if (!document.hidden) queueCloud(); },30000);
 
 

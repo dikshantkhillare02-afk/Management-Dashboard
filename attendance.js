@@ -152,7 +152,7 @@ const Attendance=(()=>{
   for(const k of later){if(!monthOK(k)||k<=b)continue;const r=entry(k);if(!r)continue;const stale={...r,creditStale:true};try{write(k,stale)}catch(e){cache[k]=stale}}
  }
  function mutate(b,values){
-  if(!scope||!connection()||!LIC.ok||loadBad){toast('Connect Google Drive and restore your data first.');return false;}
+  if(!scope||!connection()||!LIC.ok||loadBad){toast('Connect and restore the private Google Sheet first.');return false;}
   const r=read(b);if(!r){toast('Load this attendance period online before recording.');sync();return false}
   const state=copy(r.state),changes=[];
   for(const [k,v] of Object.entries(values)){
@@ -770,7 +770,7 @@ const Attendance=(()=>{
  async function restoreAll(a){
   if(!a)return;
   if(a.version!==1||!a.buckets||typeof a.buckets!=='object')throw Error('Invalid attendance backup.');
-  const c=connection(),start=scope;if(!c)throw Error('Connect Google Drive before restoring attendance.');
+  const c=connection(),start=scope;if(!c)throw Error('Connect the private Google Sheet before restoring attendance.');
   if(a.customer&&a.customer!==sha256('gymdesk:'+c.mobile))throw Error('Attendance backup belongs to another customer.');
   if(busy)throw Error('Attendance sync is in progress. Try again shortly.');
   await sync();if(pendingBuckets().length)throw Error('Finish pending attendance sync before restoring.');
@@ -856,7 +856,6 @@ const Attendance=(()=>{
    if(b.dataset.attCredit)pay(b.dataset.attCredit,true);if(b.dataset.attPay)pay(b.dataset.attPay);if(b.dataset.attInvoice)invoice(b.dataset.attInvoice);if(b.dataset.attWhatsapp)whatsapp(b.dataset.attWhatsapp,e,null);
   });
   window.addEventListener('online',sync);
-  window.addEventListener('drivesync-token',sync);
   window.addEventListener('storage',e=>{if(scope&&e.key?.startsWith(scope)){delete cache[e.key.slice(scope.length)];refresh()}});
   setInterval(()=>{if(!document.hidden){const old=lastToday;dateInit();if(lastToday!==old&&enabled()){refresh();sync()}}},15000);
   setInterval(()=>{if(!document.hidden&&connection())sync()},45000);

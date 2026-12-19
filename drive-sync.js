@@ -1,86 +1,182 @@
-/* GymDashboard Drive sync — one-time connection version.
-   The browser never holds a Google token. It talks only to your Cloudflare
-   Worker (see worker.js + SETUP.md), which holds a Google refresh token per
-   customer and mints fresh Google access tokens behind the scenes forever.
-   So Connect Google Drive is a true one-time setup per customer. */
+/* Google Drive-backed storage for the whole dashboard (members, plans, bills
+   and attendance). Replaces the old Google Sheets / Apps Script backend.
+   One private JSON file per customer lives in that customer's own Google
+   Drive ("GymDashboard-<mobile>.json"), visible to them (drive.file scope).
+   Customer storage (localStorage) stays the source of truth on this device;
+   this module only mirrors it to Drive and reads it back on another device. */
 const DriveSync = (() => {
-  // Fill these in after deploying the Worker (see SETUP.md).
-  const WORKER_URL = 'https://PUT-YOUR-WORKER-URL-HERE.workers.dev';
-  const APP_KEY = 'PUT-THE-SAME-STRING-YOU-SET-AS-API_KEY-HERE';
+  const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  let tokenClient = null, accessToken = '', tokenExpiresAt = 0, gisReady = null;
+  let tokenPromise = null, rejectToken = null;
+  let fileId = '';
 
+  function clientId() { return typeof DRIVE_CLIENT_ID !== 'undefined' ? DRIVE_CLIENT_ID : ''; }
+  function fileIdKey() { return customerSetting('drive-file-id'); }
   function connectedKey() { return customerSetting('drive-connected'); }
   function filename(mobile) { return 'GymDashboard-' + mobile + '.json'; }
-  function isConnected() { try { return localStorage.getItem(connectedKey()) === '1'; } catch (e) { return false; } }
 
-  async function call(path, opts) {
-    opts = opts || {};
-    const headers = Object.assign({ 'X-App-Key': APP_KEY }, opts.headers);
-    if (opts.body && typeof opts.body !== 'string') { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.body); }
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
-    try { return await fetch(WORKER_URL + path, Object.assign({}, opts, { headers, signal: controller.signal })); }
-    catch (e) { if (e.name === 'AbortError') throw new Error('Google Drive took too long. Tap Sync now to retry.'); throw new Error('Could not reach the sync server. Check the internet and try again.'); }
-    finally { clearTimeout(timer); }
+  function isConnected() {
+    try { return localStorage.getItem(connectedKey()) === '1'; } catch (e) { return false; }
   }
 
-  function connect(mobile) {
-    return new Promise((resolve, reject) => {
-      const ret = location.href.split('#')[0];
-      const popup = window.open(WORKER_URL + '/start?mobile=' + encodeURIComponent(mobile) + '&return=' + encodeURIComponent(ret), 'drive-connect', 'width=480,height=640');
-      if (!popup) return reject(new Error('Google sign-in was blocked. Allow pop-ups and tap Connect again.'));
-      let done = false;
-      const onMsg = e => {
-        if (e.origin !== location.origin) return;
-        if (e.data && typeof e.data.driveSync === 'boolean') {
-          done = true; window.removeEventListener('message', onMsg); clearInterval(poll);
-          if (e.data.driveSync) { try { localStorage.setItem(connectedKey(), '1'); } catch (er) {} resolve(); }
-          else reject(new Error('Could not connect Google Drive. Try again.'));
-        }
-      };
-      window.addEventListener('message', onMsg);
-      const poll = setInterval(() => { if (popup.closed && !done) { clearInterval(poll); window.removeEventListener('message', onMsg); reject(new Error('Google sign-in window was closed before finishing.')); } }, 500);
+  function waitForGis() {
+    if (gisReady) return gisReady;
+    gisReady = new Promise((resolve, reject) => {
+      const start = Date.now();
+      (function poll() {
+        if (window.google && google.accounts && google.accounts.oauth2) return resolve();
+        if (Date.now() - start > 12000) return reject(new Error('Could not load Google sign-in. Check the internet and reload.'));
+        setTimeout(poll, 100);
+      })();
     });
+    return gisReady;
   }
 
-  function authorize() { return Promise.resolve(); } // nothing to do — the Worker always has a fresh token
+  function client() {
+    if (tokenClient) return tokenClient;
+    if (!clientId()) throw new Error('Google Drive is not set up yet. Ask the dashboard owner to add a Drive client ID.');
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: clientId(), scope: SCOPE, callback: () => {},
+      error_callback: error => {
+        if (rejectToken) rejectToken(new Error(error?.type === 'popup_failed_to_open'
+          ? 'Google sign-in was blocked. Allow pop-ups and tap Sync now.'
+          : 'Google sign-in was closed. Tap Sync now to try again.'));
+      }
+    });
+    return tokenClient;
+  }
+
+  async function ensureToken(interactive) {
+    await waitForGis();
+    if (accessToken && Date.now() < tokenExpiresAt - 30000) return accessToken;
+    // Dashboard backup and attendance can request a token at the same time.
+    // They must share one request; replacing its callback strands the first caller.
+    if (tokenPromise) return tokenPromise;
+    const c = client();
+    tokenPromise = new Promise((resolve, reject) => {
+      let done = false;
+      const finish = (error, token) => {
+        if (done) return;
+        done = true; clearTimeout(timer); rejectToken = null;
+        if (error) reject(error); else resolve(token);
+      };
+      const timer = setTimeout(() => finish(new Error('Google sign-in did not respond. Tap Sync now to reconnect.')), 20000);
+      rejectToken = error => finish(error);
+      c.callback = (resp) => {
+        if (resp && resp.error) return finish(new Error(resp.error === 'access_denied' ? 'Google Drive access was not granted.' : 'Google sign-in failed. Tap Sync now.'));
+        if (!resp?.access_token) return finish(new Error('Google sign-in did not return access. Tap Sync now.'));
+        accessToken = resp.access_token;
+        tokenExpiresAt = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
+        finish(null, accessToken);
+      };
+      try { c.requestAccessToken({ prompt: interactive ? 'consent' : '' }); }
+      catch (e) { finish(e); }
+    }).finally(() => { tokenPromise = null; });
+    return tokenPromise;
+  }
+
+  function authorize() { return ensureToken(true); }
+
+  async function api(url, options, interactive) {
+    options = options || {};
+    const token = await ensureToken(!!interactive);
+    const headers = Object.assign({}, options.headers, { Authorization: 'Bearer ' + token });
+    async function request(h) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      try { return await fetch(url, Object.assign({}, options, { headers: h, signal: controller.signal })); }
+      catch (e) { if (e.name === 'AbortError') throw new Error('Google Drive took too long. Tap Sync now to retry.'); throw e; }
+      finally { clearTimeout(timer); }
+    }
+    let res = await request(headers);
+    if (res.status === 401 && !interactive) {
+      accessToken = '';
+      throw new Error('Google Drive sign-in expired. Tap Sync now to reconnect.');
+    }
+    return res;
+  }
+
+  function emptyBundle(mobile) { return { v: 1, mobile, dashboard: null, attendance: { buckets: {} } }; }
+
+  async function findFile(mobile) {
+    const q = encodeURIComponent("name='" + filename(mobile).replace(/'/g, "\\'") + "' and trashed=false");
+    const res = await api('https://www.googleapis.com/drive/v3/files?q=' + q + '&spaces=drive&fields=files(id,version)', {}, true);
+    if (!res.ok) throw new Error('Could not reach Google Drive. Check the internet and try again.');
+    const j = await res.json();
+    return (j.files && j.files[0]) || null;
+  }
+
+  async function createFile(mobile) {
+    const boundary = 'gymdeskdrive';
+    const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: filename(mobile) })
+      + '\r\n--' + boundary + '\r\nContent-Type: application/json\r\n\r\n' + JSON.stringify(emptyBundle(mobile))
+      + '\r\n--' + boundary + '--';
+    const res = await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,version', {
+      method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body
+    }, true);
+    if (!res.ok) throw new Error('Could not create the Google Drive backup file.');
+    return res.json();
+  }
+
+  async function connect(mobile) {
+    await ensureToken(true);
+    let f = await findFile(mobile);
+    if (!f) f = await createFile(mobile);
+    fileId = f.id;
+    try { localStorage.setItem(fileIdKey(), fileId); localStorage.setItem(connectedKey(), '1'); } catch (e) {}
+    return fileId;
+  }
 
   function disconnect() {
-    try { localStorage.removeItem(connectedKey()); } catch (e) {}
-    call('/disconnect', { method: 'POST', body: { mobile: LIC.mobile } }).catch(() => {});
+    accessToken = ''; tokenExpiresAt = 0; fileId = '';
+    try { localStorage.removeItem(connectedKey()); localStorage.removeItem(fileIdKey()); } catch (e) {}
+  }
+
+  function ensureFileId() {
+    if (fileId) return fileId;
+    try { fileId = localStorage.getItem(fileIdKey()) || ''; } catch (e) {}
+    return fileId;
+  }
+
+  async function getVersion() {
+    const id = ensureFileId();
+    if (!id) throw new Error('Google Drive is not connected.');
+    const res = await api('https://www.googleapis.com/drive/v3/files/' + id + '?fields=version');
+    if (!res.ok) throw new Error('Could not reach Google Drive. Check the internet and try again.');
+    return (await res.json()).version;
   }
 
   async function readBundle() {
-    const res = await call('/bundle?mobile=' + encodeURIComponent(LIC.mobile));
-    if (res.status === 409) { try { localStorage.removeItem(connectedKey()); } catch (e) {} throw new Error('Google Drive is not connected. Tap Connect Google Drive in Settings.'); }
+    const id = ensureFileId();
+    if (!id) throw new Error('Google Drive is not connected.');
+    const res = await api('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media');
+    if (res.status === 404) throw new Error('The Google Drive backup file was not found. Reconnect Google Drive in Settings.');
     if (!res.ok) throw new Error('Could not reach Google Drive. Check the internet and try again.');
-    const { text } = await res.json();
     let bundle;
-    try { bundle = JSON.parse(text); } catch (e) { throw new Error('The Google Drive backup file is unreadable.'); }
-    if (!bundle || typeof bundle !== 'object') bundle = { v: 1, mobile: LIC.mobile, dashboard: null, attendance: { buckets: {} } };
+    try { bundle = await res.json(); } catch (e) { throw new Error('The Google Drive backup file is unreadable.'); }
+    if (!bundle || typeof bundle !== 'object') bundle = emptyBundle(LIC.mobile);
     if (!bundle.attendance || typeof bundle.attendance !== 'object') bundle.attendance = { buckets: {} };
     if (!bundle.attendance.buckets || typeof bundle.attendance.buckets !== 'object') bundle.attendance.buckets = {};
     return bundle;
   }
 
-  async function getVersion() {
-    const res = await call('/version?mobile=' + encodeURIComponent(LIC.mobile));
-    if (res.status === 409) throw new Error('Google Drive is not connected.');
-    if (!res.ok) throw new Error('Could not reach Google Drive. Check the internet and try again.');
-    return (await res.json()).version;
-  }
-
   async function writeBundle(bundle, expectedVersion) {
-    const res = await call('/save', { method: 'POST', body: { mobile: LIC.mobile, text: JSON.stringify(bundle), expectedVersion } });
-    if (res.status === 409) {
-      const j = await res.json().catch(() => ({}));
-      const e = new Error(j.error === 'version-conflict' ? 'version-conflict' : 'Google Drive is not connected.');
-      if (j.error === 'version-conflict') e.code = 'version-conflict';
-      throw e;
+    const id = ensureFileId();
+    if (!id) throw new Error('Google Drive is not connected.');
+    if (expectedVersion != null) {
+      const current = await getVersion();
+      if (String(current) !== String(expectedVersion)) { const e = new Error('version-conflict'); e.code = 'version-conflict'; throw e; }
     }
+    const res = await api('https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=media&fields=version', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bundle)
+    });
     if (!res.ok) throw new Error('Could not save to Google Drive. Check the internet and try again.');
     return (await res.json()).version;
   }
 
+  // Reads the freshest bundle, lets mutate() decide the new bundle and a
+  // result to return, then writes it back only if nobody else wrote to the
+  // file meanwhile. Retries a few times on a race before giving up.
   async function update(mutate) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const version = await getVersion();
@@ -92,5 +188,5 @@ const DriveSync = (() => {
     throw new Error('Another device saved changes at the same time. Try again.');
   }
 
-  return { isConnected, connect, disconnect, authorize, readBundle, update, filename, hasToken: () => true };
+  return { isConnected, connect, disconnect, authorize, readBundle, update, filename };
 })();
