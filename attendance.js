@@ -1,3 +1,4 @@
+/* Build: 2026-12-19-attendance-performance-34 */
 /* Attendance extension. Existing dashboard storage and licensing stay independent. */
 const Attendance=(()=>{
  const defaults=()=>({enabled:false,timezone:'Asia/Kolkata',label:'Sessions',sessions:[
@@ -11,7 +12,7 @@ const Attendance=(()=>{
  const $a=id=>document.getElementById(id);
  let scope='',cache={},busy=false,notice='',day='',lastToday='',month='',view='daily',search='',filter='all',calendarMember=null,calendarMonth='',calendarDay='',assignMember=null,settingsDraft=null,settingsOpen=false,feeFilter='all',billingFilter='all',newSig='',paymentTarget=null,newMemberScope='';
  let reportBusy=false,monthlyPdfAvailable=false;
- let reminderMode='membership',overviewIndexState=null,overviewIndex=null,planMode='membership',planCalc='daily',history={month:'',at:0,loading:false,average:null,averagePaid:null,count:0,error:false};
+ let reminderMode='membership',indexCache=new WeakMap(),planMode='membership',planCalc='daily',history={month:'',at:0,loading:false,average:null,averagePaid:null,count:0,error:false};
  const connection=()=>{try{
   if(!LIC.ok||localStorage.getItem('gymdesk-mobile')!==LIC.mobile||!ownUrl())return null;
   const state=JSON.parse(localStorage.getItem(recordKey()+':cloud')||'{}');
@@ -21,7 +22,9 @@ const Attendance=(()=>{
  const key=b=>scope+b;
  function read(b){if(!scope)return null;try{const r=localStorage.getItem(key(b));return r?JSON.parse(r):null}catch(e){return null}}
  function write(b,r){localStorage.setItem(key(b),JSON.stringify(r));cache[b]=r;}
- const entry=b=>cache[b]||read(b);
+ // Cache the parsed bucket (including a missing bucket) on first access.
+ // Keep read() fresh for queue commits and conflict checks; storage events invalidate entry().
+ const entry=b=>{if(!scope)return null;if(!Object.prototype.hasOwnProperty.call(cache,b))cache[b]=read(b);return cache[b]};
  const current=b=>{const r=entry(b);return r?r.state:{}};
  const openingCredit=b=>entry(b)?.openingCredit||{};
  const hasEarlierPending=b=>!!scope&&Object.keys(localStorage).some(k=>{if(!k.startsWith(scope))return false;const period=k.slice(scope.length);return monthOK(period)&&period<b&&!!entry(period)?.queue?.length});
@@ -31,7 +34,11 @@ const Attendance=(()=>{
 
  const cfgA=()=>current('settings').config||defaults();
  const enabled=()=>!!LIC.ok&&!!scope&&cfgA().enabled;
- const today=()=>{try{const p=new Intl.DateTimeFormat('en-CA',{timeZone:cfgA().timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const x=t=>p.find(y=>y.type===t).value;return x('year')+'-'+x('month')+'-'+x('day')}catch(e){return T()}};
+ let dateZone='',dateFormatter=null,dateSecond=-1,dateValue='';
+ const today=()=>{try{const zone=cfgA().timezone,second=Math.floor(Date.now()/1000);
+  if(zone!==dateZone||!dateFormatter){dateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});dateZone=zone;dateSecond=-1}
+  if(second!==dateSecond){const p=dateFormatter.formatToParts(new Date());const x=t=>p.find(y=>y.type===t).value;dateValue=x('year')+'-'+x('month')+'-'+x('day');dateSecond=second}return dateValue
+ }catch(e){return T()}};
  const label=()=>{const v=cfgA().label;return typeof v==='string'&&v.trim()&&v.length<=24?v.trim():'Sessions'};
  const eligible=m=>m.billingType!=='membership';
  const active=()=>cfgA().sessions.filter(x=>x.active);
@@ -57,7 +64,7 @@ const Attendance=(()=>{
  function switchScope(){
   const c=connection(),next=c?prefix(c):'';
   if(next===scope)return false;
-  scope=next;cache={};reminderMode='membership';overviewIndexState=null;overviewIndex=null;planMode='membership';planCalc='daily';history={month:'',at:0,loading:false,average:null,averagePaid:null,count:0,error:false};day='';month='';lastToday='';calendarMember=null;settingsDraft=null;settingsOpen=false;
+  clearTimeout(syncTimer);syncTimer=null;syncRequested=false;scope=next;cache={};reminderMode='membership';indexCache=new WeakMap();planMode='membership';planCalc='daily';history={month:'',at:0,loading:false,average:null,averagePaid:null,count:0,error:false};day='';month='';lastToday='';calendarMember=null;settingsDraft=null;settingsOpen=false;
   paymentTarget=null;newSig='';newMemberScope='';feeFilter='all';billingFilter='all';filter='all';search='';if($a('newBillingType'))$a('newBillingType').value='membership';if($a('attNewMode'))$a('attNewMode').value='session';if($a('attNewRate'))$a('attNewRate').value='0';if($a('attNewCredit'))$a('attNewCredit').value='';for(const id of ['attCalendar','attAssign','attPayment'])if($a(id)?.open)$a(id).close();
   notice=scope?'Checking attendance backup…':'Connect Google Sheets in Settings to enable Attendance.';
   return true;
@@ -67,7 +74,7 @@ const Attendance=(()=>{
   const keep=new Set(['settings',day.slice(0,7),month,calendarMonth]);if(enabled())keep.add(today().slice(0,7));
   for(const b of Object.keys(cache))if(!keep.has(b)&&!entry(b)?.queue.length)delete cache[b];
   for(const k of Object.keys(localStorage))if(k.startsWith(scope)){
-   const b=k.slice(scope.length),r=read(b);if(!keep.has(b)&&r&&!r.queue.length)localStorage.removeItem(k);
+   const b=k.slice(scope.length),r=read(b);if(!keep.has(b)&&r&&!r.queue.length){localStorage.removeItem(k);delete cache[b]}
   }
  }
  async function syncBucket(b,conn,startScope){
@@ -86,20 +93,26 @@ const Attendance=(()=>{
   if(startScope!==scope)return;
   if(!remote.state||typeof remote.state!=='object')throw Error('Attendance backend must be updated.');
   r=read(b);if(r?.queue?.length)return;
-  write(b,{state:remote.state,queue:[],creditVersion:remote.creditVersion,openingCredit:remote.creditVersion===1?(remote.openingCredit||{}):(r?.openingCredit||{})});
+  const next={state:remote.state,queue:[],creditVersion:remote.creditVersion,openingCredit:remote.creditVersion===1?(remote.openingCredit||{}):(r?.openingCredit||{})};
+   // Compare against the latest persisted copy, not potentially stale cached data.
+   if(r&&!r.creditStale&&same(r,next)){if(!cache[b]||!same(cache[b],r))cache[b]=r;return}
+   write(b,next);
  }
+ let syncTimer=null,syncRequested=false;
+ function queueSync(){if(syncTimer!==null)return;syncTimer=setTimeout(()=>{syncTimer=null;sync()},350)}
  async function sync(){
-  if(busy)return;
-  switchScope();const conn=connection(),startScope=scope;if(!conn){refresh();return;}
-  const previouslyEnabled=enabled();busy=true;
+  clearTimeout(syncTimer);syncTimer=null;
+  if(busy){syncRequested=true;return;}
+  switchScope();syncRequested=false;const conn=connection(),startScope=scope;if(!conn){refresh();return;}
+  const previouslyEnabled=enabled();busy=true;let completed=false;
   try{
    const buckets=new Set(['settings',...pendingBuckets()]);
    if(enabled()||tab==='attendance'){if(monthOK(day.slice(0,7)))buckets.add(day.slice(0,7));if(monthOK(month))buckets.add(month);if(calendarMember&&monthOK(calendarMonth))buckets.add(calendarMonth)}
    if(enabled())buckets.add(today().slice(0,7));
    for(const b of [...buckets].sort((a,b)=>a==='settings'?-1:b==='settings'?1:a.localeCompare(b)))await syncBucket(b,conn,startScope);
-   if(startScope===scope){status(pendingBuckets().length?'Attendance changes waiting to sync.':'Attendance synced to private Google Sheet.');compact()}
+   if(startScope===scope){status(pendingBuckets().length?'Attendance changes waiting to sync.':'Attendance synced to private Google Sheet.');compact();completed=true}
   }catch(e){if(startScope===scope)status('Attendance not synced: '+cloudErr(e))}
-  finally{busy=false;refresh();if(startScope!==scope)sync();else if(previouslyEnabled!==enabled())render()}
+  finally{busy=false;refresh();if(startScope!==scope)sync();else {if(previouslyEnabled!==enabled())render();if(completed&&(syncRequested||pendingBuckets().length||!previouslyEnabled&&enabled()&&!entry(today().slice(0,7))))queueSync()}}
  }
  function invalidateLaterCredit(b){
   if(!monthOK(b))return;
@@ -109,7 +122,7 @@ const Attendance=(()=>{
  function mutate(b,values){
   if(!scope||!connection()||!LIC.ok||loadBad){toast('Connect and restore the private Google Sheet first.');return false;}
   const r=read(b);if(!r){toast('Load this attendance period online before recording.');sync();return false}
-  const state=copy(r.state),changes=[];
+  const state=r.state,changes=[]; // read() returns a new parsed object; no second deep clone needed.
   for(const [k,v] of Object.entries(values)){
    const old=Object.prototype.hasOwnProperty.call(state,k)?state[k]:null;
    if(!same(old,v)){changes.push({key:k,old,value:v});state[k]=v}
@@ -120,7 +133,7 @@ const Attendance=(()=>{
   catch(e){toast('Device storage unavailable. Attendance was NOT changed.');return false;}
   invalidateLaterCredit(b);
   if(monthOK(b)&&b<today().slice(0,7))history={month:'',at:0,loading:false,average:null,averagePaid:null,count:0,error:false};
-  status('Saved on device; waiting for Google Sheets.');refresh();sync();return true
+  status('Saved on device; waiting for Google Sheets.');refresh();queueSync();return true
  }
  function dateInit(){
   const t=today();
@@ -155,13 +168,14 @@ const Attendance=(()=>{
  function memberStatus(m,b=today().slice(0,7)){
   if(!enabled())return{k:'active',d:Infinity,label:'Attendance only · disabled',cls:'ok'};
   const r=entry(b);if(!r)return{k:'active',d:Infinity,label:'Attendance only · bills not loaded',cls:'ok'};
-  if(overviewIndexState!==r){overviewIndexState=r;overviewIndex=monthIndex(r.state,openingCredit(b))}
-  const stats=overviewIndex.get(String(m.id)),balance=stats?.balance||0;
+  const stats=indexFor(b).get(String(m.id)),balance=stats?.balance||0;
   if(!creditReady(b))return{k:balance>0?'pending':'active',d:balance>0?0:Infinity,label:(balance>0?'Pending estimate · '+money(balance):'Credit sync required'),cls:'warn'};
   return balance>0?{k:'pending',d:0,label:'Pending bill · '+money(balance),cls:'bad'}:{k:'active',d:Infinity,label:stats?.credit?'Active · Credit '+money(stats.credit):'Active · attendance',cls:'ok'};
  }
  const emptyStats=()=>({days:0,sessions:0,items:0,charges:0,paid:0,balance:0,opening:0,credit:0,rows:[],bill:null});
- function monthlyStats(b,id){return monthIndex(current(b),openingCredit(b)).get(String(id))||emptyStats()}
+ // Derived totals are shared across render paths and rebuilt only after a bucket changes.
+ function indexFor(b){const r=entry(b);if(!r)return new Map();let index=indexCache.get(r);if(!index){index=monthIndex(r.state,r.openingCredit||{});indexCache.set(r,index)}return index}
+ function monthlyStats(b,id){return indexFor(b).get(String(id))||emptyStats()}
  function monthSummary(state){
   const byMode={session:{count:0,charges:0,paid:0},monthly:{count:0,charges:0,paid:0},day:{count:0,charges:0,paid:0}};
   let charges=0,paid=0;for(const r of monthIndex(state).values()){charges+=r.charges;paid+=r.paid;if(r.bill&&byMode[r.bill.mode]){byMode[r.bill.mode].count++;byMode[r.bill.mode].charges+=r.charges;byMode[r.bill.mode].paid+=r.paid}}
@@ -326,7 +340,7 @@ const Attendance=(()=>{
   const el=$a('attEnabled');if(!el)return;
   el.checked=enabled();el.disabled=!scope||!entry('settings')||!LIC.ok||loadBad;
   syncIndicator();
-  const hasPending=!!scope&&pendingBuckets().length>0;
+  const hasPending=!!scope&&Object.keys(localStorage).some(k=>k.startsWith(scope)&&!!entry(k.slice(scope.length))?.queue?.length);
   $a('attPending').disabled=!hasPending||busy;$a('attDiscard').disabled=!hasPending||busy;
   $a('attDaily').textContent='Daily / '+label();$a('attFilterLabel').textContent='Attendance '+label();$a('attOptions').hidden=!enabled();$a('sessionPreview').innerHTML=enabled()?active().map(s=>'<span class="chip">'+esc(s.name)+' · '+money(s.price)+(s.time?' · '+esc(s.time):'')+'</span>').join(''):'';$a('attSettingsEditor').hidden=!settingsOpen||!enabled();
   newMemberUI();if(!settingsOpen||!enabled())return;
@@ -377,7 +391,7 @@ const Attendance=(()=>{
  }
  function reminderRows(b,state){
   const result=[],directory=new Map([...members,...(typeof removed!=='undefined'?removed:[])].map(m=>[String(m.id),m]));
-  for(const [id,r] of monthIndex(state,openingCredit(b)))if(r.bill&&r.balance>0){const m=directory.get(id);result.push({name:r.bill.name,phone:m?.phone||'',balance:r.balance,month:b})}
+  for(const [id,r] of indexFor(b))if(r.bill&&r.balance>0){const m=directory.get(id);result.push({name:r.bill.name,phone:m?.phone||'',balance:r.balance,month:b})}
   return result.sort((a,b)=>b.balance-a.balance);
  }
  function drawReminders(){
@@ -447,11 +461,11 @@ const Attendance=(()=>{
   };
   if(view==='daily'){
    if(!ready){restoreSearch();$a('attBody').innerHTML='<p class="note">Load this day online before recording attendance.</p>';return}
-   const list=members.filter(m=>eligible(m)&&found(m)),dailyIndex=monthIndex(state,openingCredit(b));
+   const list=members.filter(m=>eligible(m)&&found(m)),dailyIndex=indexFor(b),verified=creditReady(b);
    restoreSearch();$a('attBody').innerHTML=list.length?list.map(m=>{
     const a=assignment(m.id),r=state[rowKey(m.id,day)]||{sessions:[]},ss=all.filter(s=>(a.sessions.includes(s.id)&&s.active)||r.sessions.some(x=>x.id===s.id)).filter(s=>filter==='all'||s.id===filter);
     if(filter!=='all'&&!ss.length)return '';
-    return '<div class="att-member"><div><b>'+esc(m.name)+'</b><div class="note">'+esc(m.phone)+' · '+esc(modeName(getBill(b,m.id)?.mode||a.mode))+'</div>'+(isDemo(m)?'':'<div class="note">'+(creditReady(b)?esc(creditText(dailyIndex.get(String(m.id))||emptyStats())):esc(creditNotice(b)))+'</div>')+'</div><div class="att-checks">'+(ss.length?ss.map(s=>{
+    return '<div class="att-member"><div><b>'+esc(m.name)+'</b><div class="note">'+esc(m.phone)+' · '+esc(modeName(getBill(b,m.id)?.mode||a.mode))+'</div>'+(isDemo(m)?'':'<div class="note">'+(verified?esc(creditText(dailyIndex.get(String(m.id))||emptyStats())):esc(creditNotice(b)))+'</div>')+'</div><div class="att-checks">'+(ss.length?ss.map(s=>{
      const checked=r.sessions.find(x=>x.id===s.id);return '<label class="att-check"><input type="checkbox" data-att-mark="'+esc(m.id)+'" data-session="'+esc(s.id)+'" '+(checked?'checked':'')+(isDemo(m)||loadBad?' disabled':'')+'> <span>'+esc(checked?.name||s.name)+' <small>'+money(checked?.price??s.price)+(s.time?' · '+esc(s.time):'')+'</small></span></label>';
     }).join(''):'<span class="note">No assigned sessions</span>')+'</div><div class="att-member-foot"><b>'+money(dailyCost(b,m.id,r))+'</b><button class="btn sm" data-att-assign="'+m.id+'">Assign</button><button class="btn sm" data-att-cal="'+m.id+'">Calendar</button></div></div>'
    }).join(''):'<p class="note">No members match.</p>';
@@ -461,7 +475,7 @@ const Attendance=(()=>{
    for(const [k,v] of Object.entries(monthRecords))if(/^b:|^d:|^p:/.test(k)){const id=k.split(':')[1];if(!people.has(id))people.set(id,members.find(m=>String(m.id)===id)||(typeof removed!=='undefined'?removed:[]).find(m=>String(m.id)===id)||{id,name:v.name,phone:''})}
    for(const [id,v] of Object.entries(openingCredit(month)))if(!people.has(id))people.set(id,members.find(m=>String(m.id)===id)||(typeof removed!=='undefined'?removed:[]).find(m=>String(m.id)===id)||{id,name:v.name,phone:''});
    const list=[...people.values()].filter(found);
-   const index=monthIndex(monthRecords,openingCredit(month)),rows=list.map(m=>({m,s:index.get(String(m.id))||emptyStats(),status:billStatus(m,month,currentIds)}));
+   const index=indexFor(month),rows=list.map(m=>({m,s:index.get(String(m.id))||emptyStats(),status:billStatus(m,month,currentIds)}));
    const reportMonth=month,reportPeople=rows.map(x=>x.m);monthlyPdfAvailable=rows.length>0&&creditReady(month);$a('attMonthlyPdf').disabled=reportBusy||!monthlyPdfAvailable;
    $a('attMonthlyPdf').onclick=()=>exportAttendanceList(reportMonth,reportPeople);
    const totalSummary=summarizeVisibleBills(rows),totals=[totalSummary.charges,totalSummary.paid,totalSummary.balance],verified=creditReady(month);
@@ -815,7 +829,7 @@ const Attendance=(()=>{
    if(b.dataset.attCredit)pay(b.dataset.attCredit,true);if(b.dataset.attPay)pay(b.dataset.attPay);if(b.dataset.attInvoice)invoice(b.dataset.attInvoice);if(b.dataset.attWhatsapp)whatsapp(b.dataset.attWhatsapp,e,null);
   });
   window.addEventListener('online',sync);
-  window.addEventListener('storage',e=>{if(scope&&e.key?.startsWith(scope)){delete cache[e.key.slice(scope.length)];refresh()}});
+  window.addEventListener('storage',e=>{if(!scope)return;if(e.key===null){cache={};indexCache=new WeakMap();switchScope();refresh()}else if(e.key.startsWith(scope)){delete cache[e.key.slice(scope.length)];refresh()}});
   setInterval(()=>{if(!document.hidden){const old=lastToday;dateInit();if(lastToday!==old&&enabled()){refresh();sync()}}},15000);
   setInterval(()=>{if(!document.hidden&&connection())sync()},45000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){dateInit();refresh();sync()}});

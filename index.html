@@ -27,7 +27,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Management Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#f2f3f7;--surface:#fff;--ink:#141824;--muted:#5f667a;--line:#dfe2ec;--band:#141824;--bandink:#fff;--brand:#ff5a1f;--brand-ink:#141824;--bad:#c4301c;--badbg:#fde6e1;--warn:#9a5b00;--warnbg:#fdf0d6;--ok:#13744a;--okbg:#dcf3e5}
@@ -678,9 +679,11 @@ const T=()=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()
 const addM=(s,n)=>{const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
 const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
-const fd=s=>parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const shortDateFormat=new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const fd=s=>{const d=parse(s);return Number.isNaN(+d)?"Invalid Date":shortDateFormat.format(d)};
 const hm=()=>new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
-const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
+const rupeeNumberFormat=new Intl.NumberFormat("en-IN");
+const rs=n=>"₹"+rupeeNumberFormat.format(Number(n));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defCfg=()=>({gym:"Management Dashboard",tag:"Daily members and fees",logo:"📋",upi:"",color:COLORS[0],tpl:DEF_TPL,refresh:"30",plans:defPlans(),sess:{s1:"Morning (6-9 AM)",s2:"Afternoon (12-3 PM)",s3:"Evening (5-9 PM)"},fees:{monthly:1000,quarterly:2700,annual:9000}});
 let cfg=defCfg(),members=[],flt="all",q="",tab="overview",tt,delArm=null,delT,mSel="",sf="all",memberType="all",removed=[],locked=false;
@@ -926,7 +929,7 @@ function refreshNow(force){const a=document.activeElement,busy=!!(a&&/^(INPUT|SE
   if(busy||document.querySelector?.("dialog[open]"))return;
   if(dc){const fs=$("fs");if(fs&&fs.value===lastDay)fs.value=T();lastDay=T()}
   render()}
-function startRefresh(){clearInterval(rfT);const n=parseInt(cfg.refresh==null?"30":cfg.refresh);rfT=n>0?setInterval(()=>{refreshNow(false);relic(false)},n*1000):null}
+function startRefresh(){clearInterval(rfT);const n=parseInt(cfg.refresh==null?"30":cfg.refresh);rfT=n>0?setInterval(()=>{if(!document.hidden){refreshNow(false);relic(false)}},n*1000):null}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&parseInt(cfg.refresh==null?"30":cfg.refresh)>0)refreshNow(true)});
 window.addEventListener("storage",e=>{if(LIC.ok&&e.key===recordKey()){load();const a=document.activeElement;if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))fillSettings();render()}});
 let lastSync=0;
@@ -955,8 +958,8 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-18-auto-dismiss-33";
-const APP_NOTES=["Update notices now close by themselves after 5 seconds.","Monthly Bills: Credit now sits beside Pending, and the member search box is below the Active and Pending member boxes.","WhatsApp opens the member's chat from their saved mobile number, including numbers saved with +91 or a leading 0."];
+const APP_VERSION="2026-12-19-attendance-performance-34";
+const APP_NOTES=["Faster opening with cached dashboard files on repeat launches.", "Attendance month data and billing totals are reused in memory to reduce lag.", "Attendance changes save locally first and sync in small groups in the background."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
 const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";
@@ -985,13 +988,34 @@ async function updCheck(){
     showBar("New app update available · "+v,updPending.notes,true);
   }catch(e){}finally{clearTimeout(timer);updChecking=false}
 }
-function updGoNow(){
-  if(!updPending)return;
+let applyingUpdate=false;
+async function updGoNow(){
+  if(!updPending||applyingUpdate)return;
   if(cloudBusy||Attendance.syncBusy()){toast("Please wait for saving and sync to finish, then tap Update now.");return}
   if(document.querySelector?.("dialog[open]")||!$("attSettingsEditor").hidden||["fn","fp","fnote","cloudCode"].some(id=>$(id).value.trim())){
     if(!confirm("Finish and save your work before updating. Refresh now and lose unfinished form entries?"))return;
   }
-  rememberView();location.reload();
+  applyingUpdate=true;$("updGo").disabled=true;
+  try{
+    // A cache-first installed version needs its new worker before reload.
+    if("serviceWorker" in navigator&&navigator.serviceWorker.controller){
+      const reg=await navigator.serviceWorker.getRegistration();
+      if(reg){
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+        try{
+          // Checking the served HTML also handles a worker already activated in the background.
+          const ready=async()=>{const r=await fetch("index.html",{signal:controller.signal});return r.ok&&(await r.text()).includes('const APP_VERSION="'+updPending.version+'";')};
+          if(!await ready()){
+            await Promise.race([reg.update(),new Promise((_,reject)=>controller.signal.addEventListener("abort",()=>reject(Error("Update timed out")),{once:true}))]);
+            while(!await ready()){if(controller.signal.aborted)throw Error("Update timed out");await new Promise(r=>setTimeout(r,300))}
+          }
+        }finally{clearTimeout(timer)}
+      }
+    }
+    if(cloudBusy||Attendance.syncBusy()){toast("Please wait for saving and sync to finish, then tap Update now.");return}
+    rememberView();location.reload();
+  }catch(e){toast("The update is still downloading. Please try Update now again.")}
+  finally{applyingUpdate=false;$("updGo").disabled=false}
 }
 $("updGo").onclick=updGoNow;
 function whatsNew(){

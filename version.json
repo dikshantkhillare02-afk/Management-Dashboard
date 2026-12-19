@@ -1,11 +1,14 @@
 {
-  "version": "2026-12-18-auto-dismiss-33",
+  "version": "2026-12-19-attendance-performance-34",
   "releaseNotes": [
-    "Update notices now close by themselves after 5 seconds.",
-    "Monthly Bills: Credit now sits beside Pending, and the member search box is below the Active and Pending member boxes.",
-    "WhatsApp opens the member's chat from their saved mobile number, including numbers saved with +91 or a leading 0."
+    "Faster opening with cached dashboard files on repeat launches.",
+    "Attendance month data and billing totals are reused in memory to reduce lag.",
+    "Attendance changes save locally first and sync in small groups in the background."
   ],
   "notes": [
+    "Faster opening with cached dashboard files on repeat launches.",
+    "Attendance month data and billing totals are reused in memory to reduce lag.",
+    "Attendance changes save locally first and sync in small groups in the background.",
     "After an update finishes, the 'App updated' and 'Updated just now' notices close automatically after 5 seconds. The 'New update available' prompt stays until you tap Update now or Dismiss so unfinished work is never lost.",
     "Monthly Bills mobile layout: Credit beside Pending (2x2 totals); member search moved below Active and Pending member boxes without losing typing focus.",
     "Fixed WhatsApp send: monthly bill button without a ready link now opens the member chat instead of a false 'bill changed' error; outstanding-balance reminders and membership reminders use the same tolerant mobile-number parsing.",
