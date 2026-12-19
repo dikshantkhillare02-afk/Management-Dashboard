@@ -129,14 +129,22 @@ const Attendance=(()=>{
   if(busy)return;
   switchScope();const conn=connection(),startScope=scope;if(!conn){refresh();return;}
   const previouslyEnabled=enabled();busy=true;
+  status('Checking attendance backup…');
   try{
    const buckets=new Set(['settings',...pendingBuckets()]);
    if(enabled()||tab==='attendance'){if(monthOK(day.slice(0,7)))buckets.add(day.slice(0,7));if(monthOK(month))buckets.add(month);if(calendarMember&&monthOK(calendarMonth))buckets.add(calendarMonth)}
    if(enabled())buckets.add(today().slice(0,7));
    for(const b of [...buckets].sort((a,b)=>a==='settings'?-1:b==='settings'?1:a.localeCompare(b)))await syncBucket(b,conn,startScope);
-   if(startScope===scope){status(pendingBuckets().length?'Attendance changes waiting to sync.':'Attendance synced to private Google Sheet.');compact()}
+   if(startScope===scope){status(pendingBuckets().length?'Attendance changes waiting to sync.':'Attendance synced to Google Drive.');compact()}
   }catch(e){if(startScope===scope)status('Attendance not synced: '+cloudErr(e))}
   finally{busy=false;refresh();if(startScope!==scope)sync();else if(previouslyEnabled!==enabled())render()}
+ }
+ async function retrySync(){
+  if(busy){status('Attendance sync is still running. Wait a moment, then tap Sync now again.');return}
+  if(!connection()){status('Connect Google Drive in Settings to sync attendance.');return}
+  status('Opening Google Drive sign-in…');
+  try{await DriveSync.authorize();await sync()}
+  catch(e){status('Attendance not synced: '+cloudErr(e))}
  }
  function invalidateLaterCredit(b){
   if(!monthOK(b))return;
@@ -831,7 +839,7 @@ const Attendance=(()=>{
   $a('attPaymentForm').onsubmit=savePayment;$a('attPaymentCancel').onclick=()=>{$a('attPayment').close();paymentTarget=null};
   $a('attPayment').addEventListener('close',()=>{paymentTarget=null});
   $a('attReports').onclick=refreshReports;
-  $a('attSaveNow').onclick=sync;$a('attRetry').onclick=sync;$a('attPending').onclick=pendingExport;
+  $a('attSaveNow').onclick=sync;$a('attRetry').onclick=retrySync;$a('attPending').onclick=pendingExport;
   $a('attDiscard').onclick=()=>{if(busy)return toast('Wait for sync to finish.');if(!confirm('Discard ONLY unsynced attendance changes on this device? Export pending changes first. Saved Google Drive history will not be changed.'))return;for(const b of pendingBuckets()){localStorage.removeItem(key(b));delete cache[b]}sync()};
   $a('attMode').onchange=()=>assignmentModeUI(true);$a('attAssignSave').onclick=saveAssignment;
   $a('attCalMonth').onchange=e=>{if(monthOK(e.target.value)&&e.target.value<=today().slice(0,7)){calendarMonth=e.target.value;calendarDay='';drawCalendar();sync()}};

@@ -7,6 +7,7 @@
 const DriveSync = (() => {
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   let tokenClient = null, accessToken = '', tokenExpiresAt = 0, gisReady = null;
+  let tokenPromise = null, rejectToken = null;
   let fileId = '';
 
   function clientId() { return typeof DRIVE_CLIENT_ID !== 'undefined' ? DRIVE_CLIENT_ID : ''; }
@@ -34,35 +35,63 @@ const DriveSync = (() => {
   function client() {
     if (tokenClient) return tokenClient;
     if (!clientId()) throw new Error('Google Drive is not set up yet. Ask the dashboard owner to add a Drive client ID.');
-    tokenClient = google.accounts.oauth2.initTokenClient({ client_id: clientId(), scope: SCOPE, callback: () => {} });
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: clientId(), scope: SCOPE, callback: () => {},
+      error_callback: error => {
+        if (rejectToken) rejectToken(new Error(error?.type === 'popup_failed_to_open'
+          ? 'Google sign-in was blocked. Allow pop-ups and tap Sync now.'
+          : 'Google sign-in was closed. Tap Sync now to try again.'));
+      }
+    });
     return tokenClient;
   }
 
   async function ensureToken(interactive) {
     await waitForGis();
     if (accessToken && Date.now() < tokenExpiresAt - 30000) return accessToken;
+    // Dashboard backup and attendance can request a token at the same time.
+    // They must share one request; replacing its callback strands the first caller.
+    if (tokenPromise) return tokenPromise;
     const c = client();
-    return new Promise((resolve, reject) => {
+    tokenPromise = new Promise((resolve, reject) => {
+      let done = false;
+      const finish = (error, token) => {
+        if (done) return;
+        done = true; clearTimeout(timer); rejectToken = null;
+        if (error) reject(error); else resolve(token);
+      };
+      const timer = setTimeout(() => finish(new Error('Google sign-in did not respond. Tap Sync now to reconnect.')), 20000);
+      rejectToken = error => finish(error);
       c.callback = (resp) => {
-        if (resp && resp.error) return reject(new Error(resp.error === 'access_denied' ? 'Google Drive access was not granted.' : 'Google sign-in failed. Try again.'));
+        if (resp && resp.error) return finish(new Error(resp.error === 'access_denied' ? 'Google Drive access was not granted.' : 'Google sign-in failed. Tap Sync now.'));
+        if (!resp?.access_token) return finish(new Error('Google sign-in did not return access. Tap Sync now.'));
         accessToken = resp.access_token;
         tokenExpiresAt = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
-        resolve(accessToken);
+        finish(null, accessToken);
       };
       try { c.requestAccessToken({ prompt: interactive ? 'consent' : '' }); }
-      catch (e) { reject(e); }
-    });
+      catch (e) { finish(e); }
+    }).finally(() => { tokenPromise = null; });
+    return tokenPromise;
   }
+
+  function authorize() { return ensureToken(true); }
 
   async function api(url, options, interactive) {
     options = options || {};
     const token = await ensureToken(!!interactive);
     const headers = Object.assign({}, options.headers, { Authorization: 'Bearer ' + token });
-    let res = await fetch(url, Object.assign({}, options, { headers }));
+    async function request(h) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      try { return await fetch(url, Object.assign({}, options, { headers: h, signal: controller.signal })); }
+      catch (e) { if (e.name === 'AbortError') throw new Error('Google Drive took too long. Tap Sync now to retry.'); throw e; }
+      finally { clearTimeout(timer); }
+    }
+    let res = await request(headers);
     if (res.status === 401 && !interactive) {
       accessToken = '';
-      const token2 = await ensureToken(true);
-      res = await fetch(url, Object.assign({}, options, { headers: Object.assign({}, options.headers, { Authorization: 'Bearer ' + token2 }) }));
+      throw new Error('Google Drive sign-in expired. Tap Sync now to reconnect.');
     }
     return res;
   }
@@ -159,5 +188,5 @@ const DriveSync = (() => {
     throw new Error('Another device saved changes at the same time. Try again.');
   }
 
-  return { isConnected, connect, disconnect, readBundle, update, filename };
+  return { isConnected, connect, disconnect, authorize, readBundle, update, filename };
 })();
