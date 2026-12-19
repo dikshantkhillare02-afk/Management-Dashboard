@@ -7,12 +7,16 @@
 const DriveSync = (() => {
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   let tokenClient = null, accessToken = '', tokenExpiresAt = 0, gisReady = null;
-  let tokenPromise = null, rejectToken = null;
+  let tokenPromise = null, rejectToken = null, silentDeniedUntil = 0;
   let fileId = '';
 
   function clientId() { return typeof DRIVE_CLIENT_ID !== 'undefined' ? DRIVE_CLIENT_ID : ''; }
   function fileIdKey() { return customerSetting('drive-file-id'); }
   function connectedKey() { return customerSetting('drive-connected'); }
+  function accountKey() { return customerSetting('drive-account-email'); }
+  function accountHint() {
+    try { return localStorage.getItem(accountKey()) || ''; } catch (e) { return ''; }
+  }
   function filename(mobile) { return 'GymDashboard-' + mobile + '.json'; }
 
   function isConnected() {
@@ -36,7 +40,7 @@ const DriveSync = (() => {
     if (tokenClient) return tokenClient;
     if (!clientId()) throw new Error('Google Drive is not set up yet. Ask the dashboard owner to add a Drive client ID.');
     tokenClient = google.accounts.oauth2.initTokenClient({
-      client_id: clientId(), scope: SCOPE, callback: () => {},
+      client_id: clientId(), scope: SCOPE, login_hint: accountHint() || undefined, callback: () => {},
       error_callback: error => {
         if (rejectToken) rejectToken(new Error(error?.type === 'popup_failed_to_open'
           ? 'Google sign-in was blocked. Allow pop-ups and tap Sync now.'
@@ -46,9 +50,29 @@ const DriveSync = (() => {
     return tokenClient;
   }
 
+  async function verifyAccount(token) {
+    // The existing drive.file permission supports about.get. Only the account
+    // email is remembered; Google tokens are never saved to localStorage.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
+        headers: { Authorization: 'Bearer ' + token }, signal: controller.signal
+      });
+      if (!res.ok) throw new Error('Could not verify the Google account. Tap Sync now to retry.');
+      const email = String((await res.json()).user?.emailAddress || '').trim().toLowerCase();
+      const expected = accountHint().trim().toLowerCase();
+      if (expected && email !== expected)
+        throw new Error('This is a different Google account. Select ' + expected + ' to access your existing backup.');
+      if (!expected && email) try { localStorage.setItem(accountKey(), email); } catch (e) {}
+    } finally { clearTimeout(timeout); }
+  }
+
   async function ensureToken(interactive) {
     await waitForGis();
     if (accessToken && Date.now() < tokenExpiresAt - 30000) return accessToken;
+    if (!interactive && Date.now() < silentDeniedUntil)
+      throw new Error('Google Drive is paused. Tap Sync now to reconnect. Your device data is safe.');
     // Dashboard backup and attendance can request a token at the same time.
     // They must share one request; replacing its callback strands the first caller.
     if (tokenPromise) return tokenPromise;
@@ -58,18 +82,26 @@ const DriveSync = (() => {
       const finish = (error, token) => {
         if (done) return;
         done = true; clearTimeout(timer); rejectToken = null;
-        if (error) reject(error); else resolve(token);
+        if (error) {
+          if (!interactive) silentDeniedUntil = Date.now() + 5 * 60 * 1000;
+          reject(error);
+        } else { silentDeniedUntil = 0; resolve(token); }
       };
       const timer = setTimeout(() => finish(new Error('Google sign-in did not respond. Tap Sync now to reconnect.')), 20000);
       rejectToken = error => finish(error);
-      c.callback = (resp) => {
-        if (resp && resp.error) return finish(new Error(resp.error === 'access_denied' ? 'Google Drive access was not granted.' : 'Google sign-in failed. Tap Sync now.'));
+      c.callback = async (resp) => {
+        if (resp && resp.error) return finish(new Error(interactive ? 'Google Drive access was not granted. Tap Sync now to try again.' : 'Google needs your approval. Tap Sync now to reconnect.'));
         if (!resp?.access_token) return finish(new Error('Google sign-in did not return access. Tap Sync now.'));
-        accessToken = resp.access_token;
-        tokenExpiresAt = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
-        finish(null, accessToken);
+        try {
+          await verifyAccount(resp.access_token);
+          accessToken = resp.access_token;
+          tokenExpiresAt = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
+          finish(null, accessToken);
+        } catch (e) { accessToken = ''; tokenExpiresAt = 0; finish(e); }
       };
-      try { c.requestAccessToken({ prompt: interactive ? 'consent' : '' }); }
+      // Never force repeated consent. Automatic checks request no UI; the
+      // manual button can show Google if the account needs interaction.
+      try { c.requestAccessToken({ prompt: interactive ? '' : 'none', login_hint: accountHint() || undefined }); }
       catch (e) { finish(e); }
     }).finally(() => { tokenPromise = null; });
     return tokenPromise;
@@ -129,7 +161,7 @@ const DriveSync = (() => {
 
   function disconnect() {
     accessToken = ''; tokenExpiresAt = 0; fileId = '';
-    try { localStorage.removeItem(connectedKey()); localStorage.removeItem(fileIdKey()); } catch (e) {}
+    try { localStorage.removeItem(connectedKey()); localStorage.removeItem(fileIdKey()); localStorage.removeItem(accountKey()); } catch (e) {}
   }
 
   function ensureFileId() {
