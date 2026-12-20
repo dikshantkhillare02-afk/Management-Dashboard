@@ -650,7 +650,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
     <div id="attOptions" hidden><div class="chips" id="sessionPreview" style="margin:8px 0"></div><button class="btn" id="attEditSettings">Customize attendance sessions</button><p class="note">Disabling hides Attendance without deleting records. Existing membership fees are separate from attendance billing.</p></div>
     <div id="attSettingsEditor" hidden><label for="attTerminology">Attendance label (plural)</label><input id="attTerminology" maxlength="24" placeholder="Sessions"><label for="attZone">Business timezone (IANA)</label><input id="attZone" placeholder="Asia/Kolkata"><div id="attSessionEdit"></div><div class="acts"><button class="btn" id="attAddSession">Add session</button><button class="btn pri" id="attSaveSettings">Save attendance settings</button><button class="btn" id="attCancelSettings">Cancel</button></div><p class="note">Deactivate unused sessions; saved historical names and rates never change.</p></div>
   </div>
-  <div class="card" id="shCard"><h2>Google Drive backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect Google Drive backup.</p><p class="note" id="cloudAccount" role="status"></p><p class="note" style="margin:4px 0 10px">Members, plans, bills and attendance are saved to a private file in your own Google Drive. Sign in with the same Google account on another device to restore — no recovery code needed.</p><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudConnect">Connect Google Drive</button><button class="btn" type="button" id="cloudReconnect" hidden>Reconnect Google account</button><button class="btn" type="button" id="cloudDisconnect" hidden>Disconnect</button></div></div>
+  <div class="card" id="shCard"><h2>Google Drive backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect Google Drive backup.</p><p class="note" style="margin:4px 0 10px">Members, plans, bills and attendance are saved to a private file in your own Google Drive. Sign in with the same Google account on another device to restore — no recovery code needed.</p><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudConnect">Connect Google Drive</button><button class="btn" type="button" id="cloudDisconnect" hidden>Disconnect</button></div></div>
   <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
   <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. Use Online backup above to also keep your members safe online.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
 </section>
@@ -664,7 +664,6 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
 <dialog id="attAssign"><h2 id="attAssignTitle">Member attendance setup</h2><label id="assignSessionLabel">Assigned sessions</label><div id="attAssignSessions"></div><label for="attMode">Billing mode</label><select id="attMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select><div id="attAssignRateWrap" hidden><label id="attAssignRateLabel" for="attRate">Monthly rate (₹)</label><input id="attRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></div><p class="note">Per Day adds only the checked session prices. Fixed Monthly charges the agreed amount. Existing monthly bills keep their original billing mode and rates.</p><p id="attLegacyNote" class="note" hidden>This member has an older fixed daily rate. You can keep it or choose a new billing mode for future bills. Existing bills will not change.</p><div class="acts"><button class="btn pri" id="attAssignSave">Save assignment</button><form method="dialog"><button class="btn">Cancel</button></form></div></dialog>
 <dialog id="attPayment" aria-labelledby="attPaymentTitle"><form id="attPaymentForm"><h2 id="attPaymentTitle">Record payment</h2><p class="note" id="attPaymentSummary"></p><label for="attPaymentAmount">Amount received (₹)</label><input id="attPaymentAmount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="Enter amount"><div class="acts"><button type="submit" class="btn pri" id="attPaymentSave">Save payment</button><button type="button" class="btn" id="attPaymentCancel">Cancel</button></div></form></dialog>
 <script src="backup-config.js"></script>
-<script src="cloudflare-config.js"></script>
 <script src="drive-sync.js"></script>
 <script src="attendance.js"></script>
 <script>
@@ -958,8 +957,8 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 setInterval(()=>{if(!document.hidden)relic(false)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-20-google-drive-39-connection-status";
-const APP_NOTES=["Settings now shows the saved Google account email when known.","The app clearly says when Cloudflare setup is missing, instead of implying the new connection is active.","Customer data, attendance, billing and Keygen formats are unchanged."];
+const APP_VERSION="2026-12-19-google-drive-37-auth-retry";
+const APP_NOTES=["Google Drive remembers the connected account and avoids forcing repeated consent.","If Google cannot renew access without interaction, local data stays safe and Sync now asks you to reconnect.","Members and attendance keep their existing backup and Keygen formats."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
 const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";
@@ -1014,7 +1013,7 @@ function instUI(){const c=$("instCard");if(!c)return;if(isApp()){c.hidden=true;r
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;instUI()});
 window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installed. Open it from your home screen.")});
 document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
-async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();const connectedReturn=DriveSync.acceptBrokerReturn();load();fillSettings();licUI();lpUI();instUI();render();restoreView();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();if(connectedReturn)cloudSync(true);else queueCloud();
+async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)await syncLic();LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();restoreView();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{})}
 let loadBad=false;
 function load(){members=seed();removed=[];cfg=defCfg();loadBad=false;if(!LIC.ok)return;let raw=null;try{raw=localStorage.getItem(recordKey())}catch(e){}
@@ -1200,14 +1199,7 @@ $("fresh").onclick=function(){const b=this,lab="Start fresh (remove all members)
 $("fs").value=T();
 let cloudBusy = false, cloudTimer;
 const recordKey = () => KEY + ":" + LIC.mobile;
-function cloudAccountStatus(){
-  const email=DriveSync.accountEmail();
-  const account=email?"Last Google account on this device: "+email:"Google account email is not recorded on this device.";
-  if(!DriveSync.usingBroker())$("cloudAccount").textContent="Cloudflare connection is not set up. Only the earlier browser sign-in is available. "+account;
-  else if(!DriveSync.hasBrokerSession())$("cloudAccount").textContent="Cloudflare connection needs Google sign-in. "+account;
-  else $("cloudAccount").textContent="Cloudflare connection saved on this device. "+account;
-}
-function cloudStatus(message) { $("cloudStatus").textContent = message; cloudAccountStatus(); }
+function cloudStatus(message) { $("cloudStatus").textContent = message; }
 function queueCloud() {
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(() => cloudSync(false), 800);
@@ -1220,8 +1212,6 @@ function customerSetting(name){return "gymdesk:"+String(LIC.mobile||"unactivated
 function fillDriveUI(){
   const connected = DriveSync.isConnected();
   $("cloudConnect").hidden = connected; $("cloudDisconnect").hidden = !connected;
-  $("cloudReconnect").hidden = !connected || !DriveSync.usingBroker();
-  cloudAccountStatus();
   if (!connected) cloudStatus(LIC.ok ? "Connect Google Drive above to back up and sync this dashboard." : "Activate your dashboard to connect Google Drive backup.");
 }
 function cloudErr(e) {
@@ -1333,7 +1323,6 @@ async function cloudSyncOnce(connect, auto) {
   finally { cloudBusy = false; }
 }
 $("cloudConnect").onclick = () => cloudSync(true);
-$("cloudReconnect").onclick = () => DriveSync.reconnect(LIC.mobile);
 $("cloudDisconnect").onclick = () => {
   if (!confirm("Disconnect Google Drive on this device? Your backup file in Drive is kept, and this device's data stays here. Reconnect any time with the same Google account.")) return;
   DriveSync.disconnect(); fillDriveUI();

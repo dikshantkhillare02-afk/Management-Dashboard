@@ -9,39 +9,14 @@ const DriveSync = (() => {
   let tokenClient = null, accessToken = '', tokenExpiresAt = 0, gisReady = null;
   let tokenPromise = null, rejectToken = null, silentDeniedUntil = 0;
   let fileId = '';
-  // Remove the short-lived session from the address bar before dashboard boot.
-  const pendingBrokerReturn = location.hash.startsWith('#cf_session=') ? new URLSearchParams(location.hash.slice(1)) : null;
-  if (pendingBrokerReturn) history.replaceState(null, '', location.pathname + location.search);
 
   function clientId() { return typeof DRIVE_CLIENT_ID !== 'undefined' ? DRIVE_CLIENT_ID : ''; }
   function fileIdKey() { return customerSetting('drive-file-id'); }
   function connectedKey() { return customerSetting('drive-connected'); }
   function accountKey() { return customerSetting('drive-account-email'); }
-  function usingBroker() { return typeof DRIVE_BROKER_URL === 'string' && /^https:\/\/[^/]+$/.test(DRIVE_BROKER_URL) && !DRIVE_BROKER_URL.includes('YOUR-WORKER'); }
-  function brokerSessionKey() { return customerSetting('drive-broker-session'); }
-  function brokerSession() { try { return localStorage.getItem(brokerSessionKey()) || ''; } catch (e) { return ''; } }
-  function beginBroker(mobile) {
-    if (!/^\d{10}$/.test(String(mobile))) throw new Error('Activate this dashboard before connecting Google Drive.');
-    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
-    sessionStorage.setItem('gymdesk-broker-nonce', nonce);
-    location.assign(DRIVE_BROKER_URL + '/auth/start?' + new URLSearchParams({ mobile, nonce }));
-    return new Promise(() => {}); // navigation completes the connection
-  }
-  function acceptBrokerReturn() {
-    if (!usingBroker() || !pendingBrokerReturn) return false;
-    const values = pendingBrokerReturn;
-    const nonce = sessionStorage.getItem('gymdesk-broker-nonce');
-    sessionStorage.removeItem('gymdesk-broker-nonce');
-    if (!nonce || values.get('cf_nonce') !== nonce || values.get('cf_mobile') !== LIC.mobile || !LIC.ok || !/^[0-9a-f]{64}$/.test(values.get('cf_session') || '')) return false;
-    localStorage.setItem(brokerSessionKey(), values.get('cf_session'));
-    return true;
-  }
-  function reconnect(mobile) { if (!usingBroker()) throw new Error('Cloudflare is not configured.'); beginBroker(mobile); }
   function accountHint() {
     try { return localStorage.getItem(accountKey()) || ''; } catch (e) { return ''; }
   }
-  function accountEmail() { return accountHint(); }
-  function hasBrokerSession() { return !!brokerSession(); }
   function filename(mobile) { return 'GymDashboard-' + mobile + '.json'; }
 
   function isConnected() {
@@ -94,35 +69,6 @@ const DriveSync = (() => {
   }
 
   async function ensureToken(interactive) {
-    if (usingBroker()) {
-      if (accessToken && Date.now() < tokenExpiresAt - 30000) return accessToken;
-      if (tokenPromise) return tokenPromise;
-      const session = brokerSession();
-      if (!session) {
-        if (interactive) return beginBroker(LIC.mobile);
-        throw new Error('Google connection needs renewal. Open Settings and tap Reconnect Google account. Local changes are safe.');
-      }
-      tokenPromise = (async () => {
-        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
-        try {
-          const res = await fetch(DRIVE_BROKER_URL + '/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session, mobile: LIC.mobile }), signal: controller.signal, cache: 'no-store' });
-          if (res.status === 401) {
-            localStorage.removeItem(brokerSessionKey());
-            throw new Error('Google connection expired. Open Settings and tap Reconnect Google account. Local changes are safe.');
-          }
-          if (!res.ok) throw new Error('Cloudflare connection is unavailable. Your local changes are safe; try Sync now later.');
-          const response = await res.json();
-          if (!response.access_token || !response.email) throw new Error('Cloudflare did not return a valid Google connection.');
-          const email = String(response.email).trim().toLowerCase(), expected = accountHint().trim().toLowerCase();
-          if (expected && email !== expected) throw new Error('This is a different Google account. Reconnect with ' + expected + '.');
-          if (!expected) localStorage.setItem(accountKey(), email);
-          accessToken = response.access_token;
-          tokenExpiresAt = Date.now() + Math.max(0, Number(response.expires_in) || 3600) * 1000;
-          return accessToken;
-        } finally { clearTimeout(timer); }
-      })().finally(() => { tokenPromise = null; });
-      return tokenPromise;
-    }
     await waitForGis();
     if (accessToken && Date.now() < tokenExpiresAt - 30000) return accessToken;
     if (!interactive && Date.now() < silentDeniedUntil)
@@ -214,11 +160,6 @@ const DriveSync = (() => {
   }
 
   function disconnect() {
-    if (usingBroker()) {
-      const session = brokerSession();
-      if (session) fetch(DRIVE_BROKER_URL + '/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session, mobile: LIC.mobile }), cache: 'no-store' }).catch(() => {});
-      try { localStorage.removeItem(brokerSessionKey()); } catch (e) {}
-    }
     accessToken = ''; tokenExpiresAt = 0; fileId = '';
     try { localStorage.removeItem(connectedKey()); localStorage.removeItem(fileIdKey()); localStorage.removeItem(accountKey()); } catch (e) {}
   }
@@ -279,5 +220,5 @@ const DriveSync = (() => {
     throw new Error('Another device saved changes at the same time. Try again.');
   }
 
-  return { isConnected, connect, disconnect, authorize, readBundle, update, filename, usingBroker, hasBrokerSession, accountEmail, acceptBrokerReturn, reconnect };
+  return { isConnected, connect, disconnect, authorize, readBundle, update, filename };
 })();
