@@ -532,8 +532,8 @@ const Attendance=(()=>{
   const m=members.find(x=>String(x.id)===id);if(!m||!eligible(m)||isDemo(m)||!dateOK(day)||day>today())return;
   const b=day.slice(0,7),key=rowKey(id,day),r=copy(get(b,key)||{name:m.name,sessions:[]});
   const session=active().find(s=>s.id===sid);
-  if(checked){if(!session||!assignment(id).sessions.includes(sid)||r.sessions.some(s=>s.id===sid))return;r.sessions.push({id:sid,name:session.name,price:session.price})}
-  else {if(!r.sessions.some(s=>s.id===sid))return;if(!confirm('Remove this checked session from '+m.name+' on '+day+'?')){draw();return}r.sessions=r.sessions.filter(s=>s.id!==sid)}
+  if(checked){if(!session||!assignment(id).sessions.includes(sid)||r.sessions.some(s=>s.id===sid))return;r.sessions.push({id:sid,name:session.name,price:session.price});if(Array.isArray(r.portalRemoved))r.portalRemoved=r.portalRemoved.filter(x=>x!==sid);if(r.portalRemovedGen)delete r.portalRemovedGen[sid]}
+  else {if(!r.sessions.some(s=>s.id===sid))return;if(!confirm('Remove this checked session from '+m.name+' on '+day+'?')){draw();return}r.sessions=r.sessions.filter(s=>s.id!==sid);if(day===today()){r.portalRemoved=[...new Set([...(r.portalRemoved||[]),sid])];r.portalRemovedGen={...(r.portalRemovedGen||{}),[sid]:r.portalGenerations?.[sid]||0};}}
   const values={};if(!getBill(b,id)&&r.sessions.length)values[billKey(id)]=snapshot(m);values[key]=r;
   if(!mutate(b,values))draw();
  }
@@ -861,5 +861,5 @@ const Attendance=(()=>{
   setInterval(()=>{if(!document.hidden&&connection())sync()},45000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){dateInit();refresh();sync()}});
  }
- return {viewState,restoreView,syncBusy:()=>busy||reportBusy,bind,hook,refresh,sync,memberButton,exportAll,restoreAll,enabled,ensure:sync,prepareNewMember,recordNewCredit,resetNewMember,memberSessionsText,memberStatus};
+ return {portalProfile,portalImport,portalReports,portalZone:()=>cfgA().timezone,portalReady:()=>enabled()&&!busy&&!pendingBuckets().length,portalSettingsMatch:remote=>same(current("settings"),remote||{}),portalConfigReady:()=>!!scope&&!!entry("settings")&&!busy&&!pendingBuckets().length,viewState,restoreView,syncBusy:()=>busy||reportBusy,bind,hook,refresh,sync,memberButton,exportAll,restoreAll,enabled,ensure:sync,prepareNewMember,recordNewCredit,resetNewMember,memberSessionsText,memberStatus};
 })();

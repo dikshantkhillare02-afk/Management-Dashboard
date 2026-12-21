@@ -650,6 +650,11 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
     <div id="attOptions" hidden><div class="chips" id="sessionPreview" style="margin:8px 0"></div><button class="btn" id="attEditSettings">Customize attendance sessions</button><p class="note">Disabling hides Attendance without deleting records. Existing membership fees are separate from attendance billing.</p></div>
     <div id="attSettingsEditor" hidden><label for="attTerminology">Attendance label (plural)</label><input id="attTerminology" maxlength="24" placeholder="Sessions"><label for="attZone">Business timezone (IANA)</label><input id="attZone" placeholder="Asia/Kolkata"><div id="attSessionEdit"></div><div class="acts"><button class="btn" id="attAddSession">Add session</button><button class="btn pri" id="attSaveSettings">Save attendance settings</button><button class="btn" id="attCancelSettings">Cancel</button></div><p class="note">Deactivate unused sessions; saved historical names and rates never change.</p></div>
   </div>
+  <div class="card" id="portalSettings"><h2>Attendance Portal</h2>
+    <p class="note" id="portalStatus" role="status">Sign in to link your members to the portal.</p>
+    <form id="portalLogin"><label for="portalOwnerMobile">Owner mobile</label><input id="portalOwnerMobile" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required><label for="portalOwnerPassword">Owner password</label><input id="portalOwnerPassword" type="password" autocomplete="current-password" required><div class="acts"><button class="btn pri" type="submit">Connect portal</button></div></form>
+    <div id="portalControls" hidden><div class="acts"><label class="att-check"><input type="checkbox" id="portalEnabled"> Enable Attendance Portal</label><button class="btn" id="portalSync" type="button">Sync portal now</button><button class="btn" id="portalLogout" type="button">Disconnect portal on this device</button></div><p class="note" id="portalReview" role="status"></p><p id="portalCounts" class="note"></p><label for="portalSearchAdd">Find a member</label><input id="portalSearchAdd" type="search" placeholder="Search name or mobile"><label for="portalMember">Choose attendance member</label><select id="portalMember"></select><div class="acts"><button class="btn pri" id="portalAdd" type="button">Give member access</button></div><h3>Portal members</h3><label for="portalSearchList">Search portal members</label><input id="portalSearchList" type="search"><div id="portalMembers"></div></div>
+  </div>
   <div class="card" id="shCard"><h2>Google Drive backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect Google Drive backup.</p><p class="note" style="margin:4px 0 10px">Members, plans, bills and attendance are saved to a private file in your own Google Drive. Sign in with the same Google account on another device to restore — no recovery code needed.</p><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudConnect">Connect Google Drive</button><button class="btn" type="button" id="cloudDisconnect" hidden>Disconnect</button></div></div>
   <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
   <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. Use Online backup above to also keep your members safe online.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
@@ -666,6 +671,8 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
 <script src="backup-config.js"></script>
 <script src="drive-sync.js"></script>
 <script src="attendance.js"></script>
+<script src="portal-config.js"></script>
+<script src="owner-portal.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const PM=Object.create(null),PN=Object.create(null),PU=Object.create(null);
@@ -1023,7 +1030,7 @@ function load(){members=seed();removed=[];cfg=defCfg();loadBad=false;if(!LIC.ok)
   setTimeout(()=>toast("Your saved data could not be read, so changes are paused to protect it. Restore from a backup file in Settings."),600)}
 function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;
   if(loadBad){toast("Your saved data could not be read, so this change was not saved. Restore from a backup file in Settings.");return}
-  try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud();return true}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.");toast("Device storage is full, so this change was NOT saved. Save a backup file now.");return false}}
+  try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud();OwnerPortal.changed();return true}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.");toast("Device storage is full, so this change was NOT saved. Save a backup file now.");return false}}
 function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
 function st(m){if(!hasMembership(m))return Attendance.memberStatus(m);const d=diff(m.paidUntil,T());
   if(d<0)return{k:"pending",d,label:"Pending · "+(-d)+"d overdue",cls:"bad"};
@@ -1320,7 +1327,7 @@ async function cloudSyncOnce(connect, auto) {
     cloudStatus("All local changes backed up.");
     if (localStorage.getItem(key) !== raw) queueCloud();
   } catch (error) { cloudStatus("Cloud backup pending. " + cloudErr(error)); }
-  finally { cloudBusy = false; }
+  finally { cloudBusy = false; OwnerPortal.driveReady(); }
 }
 $("cloudConnect").onclick = () => cloudSync(true);
 $("cloudDisconnect").onclick = () => {
@@ -1345,7 +1352,7 @@ const start=$("editStart").value;if(!ISO_D.test(start)||type!=="attendance"&&(!I
 Object.assign(m,{name,phone,start,note:$("editNote").value.trim()});if(type!=="attendance")Object.assign(m,{plan:$("editPlan").value,session:$("editSession").value,paidUntil:$("editUntil").value});if(type==="legacy")delete m.billingType;else m.billingType=type;save();render();$("memberEditor").close();toast("Member updated.")};
 
 Attendance.bind();
-init().catch(e=>{console.error(e);toast("Startup problem: "+e.message)});
+init().then(()=>OwnerPortal.bind()).catch(e=>{console.error(e);toast("Startup problem: "+e.message)});
 </script>
 </body>
 </html>
