@@ -537,6 +537,71 @@ const Attendance=(()=>{
   const values={};if(!getBill(b,id)&&r.sessions.length)values[billKey(id)]=snapshot(m);values[key]=r;
   if(!mutate(b,values))draw();
  }
+ // Portal bridge: uses the existing mutation queue, snapshots and conflict checks.
+ function portalProfile(m){
+  if(!enabled()||!m||!eligible(m)||isDemo(m))return null;
+  const a=assignment(m.id),sessions=active().filter(x=>a.sessions.includes(x.id));
+  return {id:String(m.id),name:m.name,phone:memberWhatsAppNumber(m.phone).slice(2),
+   sessions:sessions.map(x=>({id:x.id,name:x.name,price:x.price})),
+   policy:sha256(JSON.stringify([cfgA().timezone,a.mode,a.rate,sessions.map(x=>[x.id,x.name,x.price])]))};
+ }
+ // Read-only snapshots computed from the same verified Drive buckets as owner bills.
+ function portalReports(bundle,ids){
+  if(!bundle?.attendance?.buckets||!enabled())throw Error('Attendance data unavailable.');
+  const buckets=bundle.attendance.buckets,now=today().slice(0,7),months=[now];
+  for(const b of Object.keys(buckets).filter(b=>monthOK(b)&&b<=now).sort().reverse())if(!months.includes(b)&&months.length<12)months.push(b);
+  const allowed=new Set(ids.map(String)),reports=new Map();
+  for(const m of members){const id=String(m.id),p=portalProfile(m);if(allowed.has(id)&&p)reports.set(id,{id,phone:p.phone,since:dateOK(m.start)?m.start:'',bills:[],history:[],removedToday:[],removedGenerations:{},correctionDate:today()});}
+  for(const b of months){
+   const record=buckets[b],stats=monthIndex(record?.state||{},record?.openingCredit||{});
+   if(b===now)for(const [id,r] of reports){const row=record?.state?.[rowKey(id,today())];r.removedToday=(row?.portalRemoved||[]).filter(x=>!row.sessions.some(s=>s.id===x));r.removedGenerations=Object.fromEntries(r.removedToday.map(x=>[x,row.portalRemovedGen?.[x]||0]));}
+   for(const [id,r] of reports){
+    const v=stats.get(id)||emptyStats();
+    r.bills.push({month:b,mode:v.bill?.mode||'none',charges:v.charges,paid:v.paid,opening:v.opening,balance:v.balance,credit:v.credit,days:v.days,sessions:v.sessions});
+    for(const [key,row] of v.rows)for(const x of row.sessions)r.history.push({date:key.split(':')[2],session:String(x.id),name:String(x.name),price:x.price});
+   }
+  }
+  return [...reports.values()].map(r=>({...r,history:r.history.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,120)}));
+ }
+ async function portalImport(items){
+  if(busy||reportBusy||loadBad||!enabled())throw Error('Attendance is busy or disabled. Retry when Drive is ready.');
+  const conn=connection(),start=scope,acked=[],blocked=[];if(!conn)throw Error('Connect Drive first.');
+  busy=true;
+  try{
+   await syncBucket('settings',conn,start);
+   if(start!==scope||!enabled())throw Error('Attendance scope changed.');
+   const groups=new Map();
+   for(const e of items){if(!dateOK(e.date)||e.date>today()){blocked.push(e.key);continue;}const b=e.date.slice(0,7);if(!groups.has(b))groups.set(b,[]);groups.get(b).push(e)}
+   for(const [b,events] of groups){
+    if(start!==scope||!connection()||!LIC.ok)throw Error('Customer changed.');
+    await syncBucket(b,conn,start);
+    if(start!==scope)throw Error('Customer changed.');
+    const changes={},verify=[];
+    for(const e of events){
+     const m=members.find(x=>String(x.id)===e.id),p=portalProfile(m),k=rowKey(e.id,e.date);
+     const prior=changes[k]||get(b,k);
+     const removed=prior?.portalRemoved?.includes(e.session),gen=Number(e.generation)||0;
+     if(prior?.sessions.some(x=>x.id===e.session)){if(gen>(prior.portalGenerations?.[e.session]||0)){const row=copy(prior);row.portalGenerations={...(row.portalGenerations||{}),[e.session]:gen};changes[k]=row;}verify.push(e);continue;}
+     if(removed&&(!e.reopened||gen<=(prior.portalRemovedGen?.[e.session]||0))){verify.push(e);continue;}
+     const session=active().find(x=>x.id===e.session);
+     if(!p||!session||!p.sessions.some(x=>x.id===session.id)||p.policy!==e.policy){blocked.push(e.key);continue;}
+     const row=copy(prior||{name:m.name,sessions:[]});
+     row.sessions.push({id:session.id,name:session.name,price:session.price});row.portalGenerations={...(row.portalGenerations||{}),[e.session]:gen};if(removed){row.portalRemoved=row.portalRemoved.filter(x=>x!==e.session);if(row.portalRemovedGen)delete row.portalRemovedGen[e.session];}changes[k]=row;
+     if(!getBill(b,e.id)&&!changes[billKey(e.id)])changes[billKey(e.id)]=snapshot(m);
+     verify.push(e);
+    }
+    if(Object.keys(changes).length&&!mutate(b,changes))throw Error('Local attendance save failed. Event remains pending.');
+    await syncBucket(b,conn,start);
+    if(start!==scope)throw Error('Customer changed.');
+    if(read(b)?.queue.length)throw Error('Drive confirmation missing. Retry safely.');
+    const remote=await call('read',{bucket:b},conn);
+    if(start!==scope)throw Error('Customer changed.');
+    for(const e of verify){if(remote.state?.[rowKey(e.id,e.date)]?.sessions.some(x=>x.id===e.session)||remote.state?.[rowKey(e.id,e.date)]?.portalRemoved?.includes(e.session))acked.push(e.key);else throw Error('Drive confirmation missing. Retry safely.')}
+    if(!read(b)?.queue.length)write(b,{state:remote.state,queue:[],creditVersion:remote.creditVersion,openingCredit:remote.openingCredit||{}});
+   }
+   return {acked,blocked};
+  }finally{busy=false;refresh();}
+ }
  function openAssign(id){
   const m=members.find(x=>String(x.id)===id);if(!m||!eligible(m))return;
   assignMember=id;const a=assignment(id);$a('attAssignTitle').textContent='Attendance setup · '+m.name;
