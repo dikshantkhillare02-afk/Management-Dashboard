@@ -1,6 +1,6 @@
 {
  "v": 3,
- "updated": "2026-12-22T12:35:18.427Z",
+ "updated": "2026-12-22T12:36:35.785Z",
  "customers": {
   "522d898ba66583ab93ced6192e3c41166312f2571cfaa73b06c43fca13327ff2": {
    "o": 1,
@@ -24,7 +24,7 @@
   {
    "id": "l3",
    "name": "3 Months",
-   "price": 999,
+   "price": 1299,
    "months": 12,
    "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose",
    "extra_portal_step": 50,
@@ -34,7 +34,7 @@
   {
    "id": "l12",
    "name": "1 Year",
-   "price": 3799,
+   "price": 4999,
    "months": 12,
    "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose",
    "extra_portal_step": 50,
