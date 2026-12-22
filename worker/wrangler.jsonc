@@ -1,0 +1,8 @@
+{
+  "name": "management-live",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-19",
+  "assets": {"directory":"./public", "binding":"ASSETS", "run_worker_first":["/api/*"]},
+  "d1_databases": [{"binding":"DB", "database_name":"management-live", "database_id":"24459d15-bda1-4bd4-89e8-bed21dea7326", "migrations_dir":"migrations"}],
+  "triggers": {"crons":["*/5 * * * *"]}
+}
