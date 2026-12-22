@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://management-live.dikshantkhillare02.workers.dev; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090b13">
+<script>
+/* Appearance is a device preference; it never modifies membership data. */
+(()=>{
+ const key="gymdesk-theme-mode",allowed=["light","dark","system"],root=document.documentElement;
+ const media=typeof matchMedia==="function"?matchMedia("(prefers-color-scheme: dark)"):null;
+ let mode="dark";try{const saved=localStorage.getItem(key);if(allowed.includes(saved))mode=saved}catch(e){}
+ const apply=()=>{const resolved=mode==="system"?(media?.matches?"dark":"light"):mode;
+  root.dataset.theme=resolved;root.style.colorScheme=resolved;
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=resolved==="light"?"#f2f4f9":"#090b13";
+  const picker=document.getElementById("themeMode");if(picker)picker.value=mode;
+ };
+ apply();
+ document.addEventListener("DOMContentLoaded",()=>{const picker=document.getElementById("themeMode");if(!picker)return;apply();picker.addEventListener("change",()=>{if(!allowed.includes(picker.value))return;mode=picker.value;try{localStorage.setItem(key,mode)}catch(e){}apply()})});
+ if(media?.addEventListener)media.addEventListener("change",()=>{if(mode==="system")apply()});else if(media?.addListener)media.addListener(()=>{if(mode==="system")apply()});
+ window.addEventListener("storage",e=>{if(e.key===key){mode=allowed.includes(e.newValue)?e.newValue:"dark";apply()}});
+})();
+</script>
+<script>
+// UI gate for the existing dashboard. Cloudflare enforces the actual API roles.
+document.documentElement.style.visibility='hidden';
+(async()=>{
+ const token=localStorage.getItem('management-owner-session');
+ if(!token){location.replace('./');return}
+ try{
+  const r=await fetch('https://management-live.dikshantkhillare02.workers.dev/api/me',{headers:{authorization:'Bearer '+token},credentials:'omit'});
+  if(r.status===401||r.status===403){localStorage.removeItem('management-owner-session');location.replace('./');return}
+  if(!r.ok)throw Error('Owner status unavailable');
+  const account=await r.json();
+  if(account.role!=='owner')throw Error('Owner account required');
+  const prior=localStorage.getItem('gymdesk-mobile');
+  if(prior!==account.business.mobile){localStorage.setItem('gymdesk-mobile',account.business.mobile);location.reload();return}
+  document.documentElement.style.visibility='visible';
+ }catch(e){document.documentElement.style.visibility='visible';document.addEventListener('DOMContentLoaded',()=>{
+  document.body.replaceChildren(Object.assign(document.createElement('p'),{textContent:'Could not verify the owner login. Check your internet connection and reload.'}));
+ });}
+})();
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Management Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f2f3f7;--surface:#fff;--ink:#141824;--muted:#5f667a;--line:#dfe2ec;--band:#141824;--bandink:#fff;--brand:#ff5a1f;--brand-ink:#141824;--bad:#c4301c;--badbg:#fde6e1;--warn:#9a5b00;--warnbg:#fdf0d6;--ok:#13744a;--okbg:#dcf3e5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1019;--surface:#171b29;--ink:#eceef6;--muted:#9aa1b8;--line:#272d42;--band:#090b12;--bad:#ff8a78;--badbg:#3a1c17;--warn:#f0b24d;--warnbg:#3a2c10;--ok:#6fdca0;--okbg:#14352a}}
+:root[data-theme="dark"]{--bg:#0d1019;--surface:#171b29;--ink:#eceef6;--muted:#9aa1b8;--line:#272d42;--band:#090b12;--bad:#ff8a78;--badbg:#3a1c17;--warn:#f0b24d;--warnbg:#3a2c10;--ok:#6fdca0;--okbg:#14352a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.band{background:var(--band);color:var(--bandink);padding:26px 0 70px}
+.band .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.brandrow{display:flex;align-items:center;gap:14px}
+.logo{width:54px;height:54px;border-radius:14px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-size:28px}
+.band h1{font:800 clamp(28px,5vw,44px)/1 Archivo,sans-serif;margin:0;letter-spacing:-.02em}
+.band .tag{opacity:.7;margin-top:4px;font-size:15px}
+.band .date{opacity:.7;font-size:14px;text-align:right}
+main{margin-top:-46px;padding-bottom:60px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px;overflow-x:auto}
+.tabs button{flex:1;font:600 15px Archivo,sans-serif;border:0;background:transparent;color:var(--muted);padding:10px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink)}
+.brief{border-left:6px solid var(--brand);background:var(--surface);border-radius:0 12px 12px 0;padding:14px 18px;margin-bottom:16px;font-size:18px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:var(--surface);border-radius:12px;padding:14px 16px;border-bottom:4px solid var(--line)}
+.tile.bad{border-bottom-color:var(--bad)}.tile.good{border-bottom-color:var(--brand)}
+.tile .n{font:800 34px/1.1 Archivo,sans-serif}
+.tile .l{color:var(--muted);font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid2 .card{margin-bottom:0}
+h2{font:800 20px Archivo,sans-serif;margin:0 0 12px}
+h3{font:600 15px Archivo,sans-serif;margin:16px 0 8px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.mrow{display:grid;grid-template-columns:74px 1fr;gap:10px;margin-bottom:10px;font-size:14px}
+.mrow .lab{color:var(--muted)}
+.bar{height:8px;background:var(--brand);border-radius:4px;margin:6px 0 5px;min-width:3px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:var(--bg);border-radius:999px;padding:1px 9px;font-size:13px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+textarea{min-height:100px;resize:vertical}
+input[type=color]{padding:2px;height:38px;width:56px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.btn{font:600 14px Archivo,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;text-decoration:none;display:inline-block;width:auto}
+.btn.pri{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn,.tabs button,.seg button,.sw button{transition:transform .15s ease,box-shadow .15s ease,filter .15s ease,background-color .15s ease,color .15s ease}
+.btn:hover,.seg button:hover,.sw button:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.2)}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn:active,.seg button:active,.tabs button:active,.sw button:active{transform:translateY(1px) scale(.96);box-shadow:none}
+.tabs button:not([aria-selected="true"]):hover{background:var(--bg);color:var(--ink)}
+.btn.danger{color:var(--bad)}
+.btn.danger:hover,.btn.danger.arm{background:var(--bad);border-color:var(--bad);color:#fff}
+@media(prefers-reduced-motion:reduce){.btn,.tabs button,.seg button,.sw button{transition:none}.btn:hover,.seg button:hover,.sw button:hover,.btn:active,.seg button:active,.tabs button:active,.sw button:active{transform:none}}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tools input{flex:1;min-width:170px}
+.seg{display:flex;gap:6px}
+.seg button{font:600 14px Archivo,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.warn{background:var(--warnbg);color:var(--warn)}
+.form{display:grid;grid-template-columns:repeat(6,1fr) auto;gap:10px;align-items:end}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.form{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.f2{grid-template-columns:1fr}}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw button[aria-pressed="true"]{border-color:var(--ink)}
+.preview{background:var(--bg);border-radius:10px;padding:12px 14px;white-space:pre-wrap;font-size:15px;border:1px dashed var(--line)}
+.note{color:var(--muted);font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+html:root:not(#x){--bg:#090b13;--surface:#121829;--ink:#f2f4fa;--muted:#98a2bd;--line:rgba(255,255,255,.09);--band:#090b13;--gold:#e8c982;--bad:#ff8f7e;--badbg:rgba(255,120,100,.15);--warn:#f3b955;--warnbg:rgba(243,185,85,.15);--ok:#5fe0a0;--okbg:rgba(95,224,160,.14)}
+body{background:radial-gradient(1100px 560px at 85% -8%,color-mix(in srgb,var(--brand) 16%,transparent),transparent) fixed,var(--bg)}
+.band h1,h2,.tile .n,.brief{font-family:Sora,Archivo,sans-serif}
+.band{background:radial-gradient(820px 330px at 8% 0%,color-mix(in srgb,var(--brand) 40%,transparent),transparent),linear-gradient(180deg,#0e1222,#090b13);padding:36px 0 88px;border-bottom:1px solid var(--line)}
+.band h1{background:linear-gradient(90deg,#fff 40%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.logo{width:62px;height:62px;border-radius:18px;font-size:30px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 55%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 12px 34px color-mix(in srgb,var(--brand) 55%,transparent)}
+.card,.tile,.brief,.tabs{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),var(--surface);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.38);border-radius:18px}
+.tabs{border-radius:999px;padding:5px}
+.tabs button{border-radius:999px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 70%,#fff));box-shadow:0 6px 18px color-mix(in srgb,var(--brand) 45%,transparent)}
+.brief{border-left:4px solid var(--brand);font-size:17px;font-weight:600}
+.tile{position:relative;overflow:hidden;transition:transform .2s ease}
+.tile:hover{transform:translateY(-3px)}
+.tile::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--brand),transparent)}
+.tile.bad::before{background:linear-gradient(90deg,var(--bad),transparent)}
+.tile .ic{position:absolute;right:14px;top:12px;font-size:22px}
+.tile .n{font-size:34px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:18px;letter-spacing:-.01em}
+th{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+tr:hover td{background:rgba(255,255,255,.03)}
+input,select,textarea{background:#0c1020;border-color:var(--line)}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+.btn{background:rgba(255,255,255,.06);color:var(--ink)}
+.btn.pri{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 70%,#fff));color:var(--brand-ink);border-color:transparent}
+.btn.pri:hover{box-shadow:0 8px 22px color-mix(in srgb,var(--brand) 50%,transparent)}
+.preview{background:#0c1020}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:6px 0 40px}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+main section:not([hidden]){animation:rise .45s ease both}
+.tile{animation:rise .5s ease both}.tile:nth-child(2){animation-delay:.06s}.tile:nth-child(3){animation-delay:.12s}.tile:nth-child(4){animation-delay:.18s}
+@media(prefers-reduced-motion:reduce){main section,.tile{animation:none}.tile:hover{transform:none}}
+.lic{background:var(--warnbg);color:var(--warn);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:15px}
+.srow{display:flex;gap:8px;margin-bottom:8px;align-items:center}.srow input{flex:1}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.sh{margin:6px 0 12px}.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:16px}
+.sbox{margin-bottom:0;display:flex;flex-direction:column;gap:10px}.sbox h3{margin:0;color:var(--ink);font-size:17px}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:8px}.scount{font:800 28px Sora,Archivo,sans-serif}
+.sstats{display:flex;gap:6px;flex-wrap:wrap}.chip.cb{border:1px solid var(--bad);color:var(--bad)}.sbox .btn{align-self:flex-start;margin-top:auto}
+.prow{display:grid;grid-template-columns:2fr .8fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}.phead{color:var(--muted);font-size:13px;margin-bottom:4px}
+@media(max-width:560px){.prow{grid-template-columns:1fr 1fr}.phead{display:none}}
+.noteinp{width:150px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.lps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+.lp{display:block;text-decoration:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:transform .15s ease,border-color .15s ease}
+.lp:hover{transform:translateY(-2px);border-color:var(--brand)}
+.lp .pr{font:800 22px Sora,Archivo,sans-serif;margin:2px 0}.lp .go{color:var(--brand);font-size:13px;font-weight:600;margin-top:4px}
+@media(prefers-reduced-motion:reduce){.lp{transition:none}.lp:hover{transform:none}}
+.lp.mine{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--bg))}.lp b{display:block}.lp.cur{border-color:var(--brand);cursor:default;position:relative}.lp.cur:hover{transform:none}.lps.one{grid-template-columns:minmax(0,340px)}.lp .go.warn{color:var(--warn)}.lp .tag{display:inline-block;margin-bottom:6px}button.lp{font:inherit;text-align:left;cursor:pointer;width:100%}
+.pp{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 40px}.pp .in{max-width:720px;margin:0 auto}
+#updBar{position:sticky;top:0;z-index:70;background:var(--brand);color:var(--brand-ink);padding:10px 14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;font-size:14px;line-height:1.4}#updBar[hidden],#updBar [hidden]{display:none!important}#updBar ul{margin:4px 0 0 18px;padding:0}#updTx{flex:1 1 220px}#updBar button{border:0;border-radius:8px;padding:8px 12px;font:600 14px inherit;cursor:pointer;background:rgba(0,0,0,.2);color:inherit}
+
+/* ===== Phone layout: no sideways swiping ===== */
+html,body{max-width:100%;overflow-x:hidden}
+@media(max-width:640px){
+  .wrap{padding:0 12px}
+  .band{padding:24px 0 70px}
+  .tabs{overflow:visible;gap:2px;padding:4px}
+  .tabs button{padding:9px 2px;font-size:13px;min-width:0}
+  .card{padding:14px}
+  .scroll{overflow-x:visible}
+  #tbl,#tbl tbody,#tbl tr,#tbl td,#rOver,#rOver tbody,#rOver tr,#rOver td,#rSoon,#rSoon tbody,#rSoon tr,#rSoon td,#bin,#bin tbody,#bin tr,#bin td{display:block;width:100%}
+  #tbl tr:has(th),#rOver tr:has(th),#rSoon tr:has(th),#bin tr:has(th){display:none}
+  #tbl tr,#rOver tr,#rSoon tr,#bin tr{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+  #tbl td,#rOver td,#rSoon td,#bin td{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:7px 0;text-align:right;min-width:0}
+  #tbl td:last-child,#rOver td:last-child,#rSoon td:last-child,#bin td:last-child{border-bottom:0}
+  #tbl td:not(:only-child)::before,#rOver td:not(:only-child)::before,#rSoon td:not(:only-child)::before,#bin td:not(:only-child)::before{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;text-align:left;flex:0 0 auto}
+  #tbl td:nth-child(1)::before{content:"Name"}#tbl td:nth-child(2)::before{content:"Phone"}#tbl td:nth-child(3)::before{content:"Session"}#tbl td:nth-child(4)::before{content:"Plan"}#tbl td:nth-child(5)::before{content:"Joined"}#tbl td:nth-child(6)::before{content:"Paid until"}#tbl td:nth-child(7)::before{content:"Status"}#tbl td:nth-child(8)::before{content:"Note"}#tbl td:nth-child(9)::before{content:""}
+  #rOver td:nth-child(1)::before,#rSoon td:nth-child(1)::before{content:"Member"}#rOver td:nth-child(2)::before,#rSoon td:nth-child(2)::before{content:"Amount"}#rOver td:nth-child(3)::before,#rSoon td:nth-child(3)::before{content:"Status"}#rOver td:nth-child(4)::before,#rSoon td:nth-child(4)::before{content:"Last reminded"}#rOver td:nth-child(5)::before,#rSoon td:nth-child(5)::before{content:""}
+  #bin td:nth-child(1)::before{content:"Name"}#bin td:nth-child(2)::before{content:"Phone"}#bin td:nth-child(3)::before{content:"Removed"}#bin td:nth-child(4)::before{content:""}
+  #tbl .noteinp{width:100%;max-width:200px}
+  #tbl td:nth-child(9),#rOver td:nth-child(5),#rSoon td:nth-child(5),#bin td:nth-child(4){justify-content:flex-end}
+  .acts{justify-content:flex-end}
+  .form{grid-template-columns:1fr 1fr}
+  .tools{flex-direction:column;align-items:stretch}
+}
+
+/* Mobile usability improvements; original desktop appearance retained. */
+.brandrow>div:last-child{min-width:0}.brandrow{max-width:100%}h1,h2,.brief,.note{overflow-wrap:anywhere}
+button,.btn,input,select{min-height:44px}.sw button{min-width:44px;min-height:44px}
+.grid2>*,.tiles>*,.f2>*,.form>*{min-width:0}.toast{max-width:calc(100vw - 24px);width:max-content;z-index:100;text-align:center}
+@media(max-width:640px){
+ .band h1{font-size:clamp(24px,7vw,36px)}.logo{flex-shrink:0;width:48px;height:48px}.brandrow{gap:10px}
+ .tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;border-radius:14px;background:var(--surface)}
+ .tabs button{font-size:12px;min-height:48px}.tile{padding:16px 12px}.tile .n{font-size:clamp(22px,6vw,32px)}
+ .tile .ic{position:static;float:right}.seg{flex-wrap:wrap}.seg button{flex:1}.acts .btn{min-height:44px}
+ td{overflow-wrap:anywhere}input,select,textarea{font-size:16px}.sgrid{grid-template-columns:minmax(0,1fr)}
+ #tbl td,#rOver td,#rSoon td,#bin td{flex-wrap:wrap}.card{min-width:0}.srow{flex-wrap:wrap}
+ .band .date{text-align:left}.pp{padding-left:12px;padding-right:12px}
+}
+@media(max-width:380px){.form{grid-template-columns:1fr}.brief{font-size:15px}.wrap{padding:0 10px}}
+
+/* Consistent mobile rendering across Safari and Android browsers. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:dark}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a2bd' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+#months{min-width:0}#months select{display:block;width:100%;max-width:100%}
+@media(max-width:640px){
+ #plans,#planAttBreakdown,#months table{table-layout:fixed;width:100%}
+ #plans th,#plans td,#planAttBreakdown th,#planAttBreakdown td,#months th,#months td{padding:9px 5px;overflow-wrap:anywhere;font-size:13px}
+ #plans th,#planAttBreakdown th,#months th{font-size:10px;letter-spacing:.03em}
+ #plans th:first-child,#planAttBreakdown th:first-child,#months th:first-child{width:30%}
+ #months td .pill{white-space:normal;padding:2px 7px}
+ #months td .note{font-size:12px;overflow-wrap:anywhere}
+}
+
+/* Month members: status length must not determine phone column widths. */
+@media(max-width:640px){
+ #months table,#months tbody{display:block;width:100%}
+ #months tr:has(th){display:none}
+ #months tr:has(td){display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+ #months td{display:block;width:auto;padding:8px 0;border:0;text-align:left;font-size:15px;overflow-wrap:break-word;word-break:normal}
+ #months td:first-child{padding-top:0;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:17px}
+ #months td:first-child .note{display:inline-block;font-size:14px;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+ #months td:nth-child(2)::before{content:'Plan';display:block;color:var(--muted);font-size:12px}
+ #months td:nth-child(3)::before{content:'Joined';display:block;color:var(--muted);font-size:12px}
+ #months td:last-child{padding-bottom:0}
+ #months td .pill{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:break-word;font-size:14px;padding:4px 10px}
+}
+
+#memberEditor{width:min(560px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:20px}#memberEditor::backdrop{background:#000a}#memberEditor .acts{margin-top:18px}#memberEditor label{margin-top:10px}#tbl .acts{display:grid;grid-template-columns:repeat(2,minmax(84px,1fr));gap:8px}#tbl .acts .btn{text-align:center;display:flex;justify-content:center;align-items:center;min-height:44px;margin:0}@media(max-width:640px){#tbl td:last-child{display:block}#tbl .acts{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#monthMembers{margin-top:12px}
+#monthMembers>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;background:#0c1020;border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-height:48px;font-weight:600}
+#monthMembers>summary::-webkit-details-marker{display:none}
+#monthMembers>summary:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+#monthMembers[open]>summary .month-chevron{transform:rotate(180deg)}
+#monthMembers:not([open])>.scroll{display:none}
+#monthMembers>.scroll{margin-top:10px}
+
+/* Attendance only: inherits the dashboard theme. */
+#p-attendance .att-toolbar{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#p-attendance .att-toolbar>div{flex:1;min-width:125px}
+#p-attendance .att-member-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px}
+#p-attendance .att-member-filters>div{min-width:0}
+#p-attendance .att-member-filters input,#p-attendance .att-member-filters select{width:100%;min-width:0}
+#p-attendance .att-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#p-attendance .att-summary .tile{padding:10px}
+#p-attendance .att-summary .n{font-size:clamp(17px,4vw,30px);overflow-wrap:anywhere}
+#p-attendance .att-summary .l{font-size:12px}
+#p-attendance .att-member{display:grid;grid-template-columns:minmax(110px,1fr) minmax(180px,2fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+#p-attendance .att-checks,.att-check{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.att-check input[type=checkbox]{width:19px;height:19px;accent-color:var(--ok);flex:none;margin:0}
+.att-check small{display:block;color:var(--muted);font-size:11px}
+#p-attendance .att-member-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* Monthly bills: desktop table, mobile cards using the same record elements. */
+#p-attendance .att-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#p-attendance .att-total{min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+#p-attendance .att-total .note{font-size:12px;margin:0 0 3px}
+#p-attendance .att-total strong{font:800 clamp(17px,3vw,24px)/1.25 Sora,Archivo,sans-serif;display:block;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#p-attendance .att-money-due{color:var(--bad)}
+#p-attendance .att-money-clear{color:var(--ok)}
+#p-attendance .att-bills-scroll{overflow-x:auto}
+#p-attendance .att-bills{width:100%;border-collapse:collapse}
+#p-attendance .att-bills th,#p-attendance .att-bills td{min-width:0;overflow-wrap:anywhere}
+#p-attendance .att-bills td:not(.att-bill-name):not(.att-bill-actions){font-variant-numeric:tabular-nums}
+#p-attendance .att-bill-name b{display:block}
+#p-attendance .att-bill-balance{font-weight:800}
+#p-attendance .att-bill-actions .acts{flex-wrap:wrap;gap:6px}
+#p-attendance .att-bill-actions button{white-space:normal;min-height:44px}
+#p-attendance .att-cell-label{display:none}
+#p-attendance .att-sync-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin:6px 0 10px}
+#p-attendance .att-sync-strip p{margin:0;display:flex;align-items:baseline;gap:7px;min-width:0;font-size:12px;overflow-wrap:anywhere}
+#p-attendance .att-sync-strip p::before{content:"";display:inline-block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+#p-attendance .att-sync-strip p[data-state="synced"]::before{background:var(--ok)}
+#p-attendance .att-sync-strip p[data-state="pending"]::before{background:var(--warn)}
+#p-attendance .att-sync-strip p[data-state="error"]::before{background:var(--bad)}
+#p-attendance .att-sync-strip button{flex:none;padding:5px 9px;min-height:44px}
+#attAdvanced{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+#attAdvanced summary{cursor:pointer;padding:8px 0;font-weight:600}
+#attAdvanced .acts{justify-content:flex-start}
+#attAdvanced button:disabled{opacity:.45;cursor:not-allowed}
+#p-attendance .att-empty{padding:12px 4px;margin:0}
+@media(max-width:900px){
+ #p-attendance .att-bills-scroll{overflow:visible;min-width:0}
+ #p-attendance .att-bills,#p-attendance .att-bills tbody{display:block;width:100%;min-width:0}
+ #p-attendance .att-bills thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #p-attendance .att-bills tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:13px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+ #p-attendance .att-bills td{display:block;width:auto;min-width:0;border:0;padding:4px 0;text-align:left;font-size:15px;overflow-wrap:anywhere}
+ #p-attendance .att-bills tr:hover td{background:transparent}
+ #p-attendance .att-bills .att-cell-label{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-bottom:2px}
+ #p-attendance .att-bills .att-bill-name{grid-column:1/-1;padding:0 0 8px;border-bottom:1px solid var(--line)}
+ #p-attendance .att-bill-name b{font-size:17px;line-height:1.35}
+ #p-attendance .att-bills .att-bill-balance{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;font-size:19px}
+ #p-attendance .att-bill-balance .att-cell-label{font-size:13px}
+ #p-attendance .att-bills .att-bill-actions{grid-column:1/-1;padding:2px 0 0}
+ #p-attendance .att-bill-actions .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #p-attendance .att-bill-actions .acts button{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;text-align:center}
+ #p-attendance .att-bill-actions .acts button:only-child,#p-attendance .att-bill-actions .acts button:nth-child(3){grid-column:1/-1}
+}
+@media(max-width:650px){
+ #p-attendance>.card{padding:12px;min-width:0}
+ #p-attendance .att-toolbar>div{min-width:0;flex:1 1 120px}
+ #p-attendance input,#p-attendance select{width:100%;max-width:100%;min-width:0;font-size:16px}
+ #p-attendance #attDaily,#p-attendance #attMonthly{flex:1 1 0;min-width:0;padding:8px 6px;white-space:normal}
+ #p-attendance .att-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #p-attendance .att-checks .att-check{min-height:44px;align-items:center;flex-wrap:nowrap;margin:0;padding:5px 6px;border:1px solid var(--line);border-radius:8px}
+ #p-attendance .att-checks .att-check input{width:19px;height:19px;min-height:19px}
+ #p-attendance .att-checks .att-check span{min-width:0;overflow-wrap:anywhere}
+ #p-attendance .att-member-foot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #p-attendance .att-member-foot>b{grid-column:1/-1}
+ #p-attendance .att-member-foot button{width:100%;min-height:44px}
+}
+@media(max-width:430px){
+ #p-attendance .att-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #p-attendance .att-total{padding:10px}
+ #p-attendance .att-total strong{font-size:19px}
+ #p-attendance .att-bills tbody tr{padding:11px}
+ #p-attendance .att-summary .tile{padding:8px 5px}
+ #p-attendance .att-summary .n{font-size:clamp(15px,4.5vw,22px)}
+ #p-attendance .att-summary .l{font-size:11px}
+ #tabs:has(#attTab:not([hidden])){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+ #tabs:has(#attTab:not([hidden])) button:not([hidden]){grid-column:span 2;font-size:12px;white-space:normal;min-height:42px}
+ #tabs:has(#attTab:not([hidden])) button:nth-last-child(-n+2):not([hidden]){grid-column:span 3}
+}
+#attSessionEdit .att-session-edit{display:grid;grid-template-columns:2fr 1fr 1.5fr auto;gap:8px;align-items:end;margin:8px 0}
+#attCalendar,#attAssign{max-width:min(580px,94vw);width:100%;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface);color:var(--ink)}
+#attCalendar::backdrop,#attAssign::backdrop{background:#0008}
+#attCalGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin:10px 0}
+.att-cal-day{display:grid;justify-items:center;align-content:center;min-height:44px;min-width:0;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;padding:3px;cursor:pointer}
+.att-cal-day[aria-current=date]{border:2px solid var(--brand)}
+.att-ticks{color:var(--ok);font-weight:800;font-size:12px;white-space:nowrap}
+@media(max-width:650px){#p-attendance .att-member{grid-template-columns:1fr;gap:5px}#attSessionEdit .att-session-edit{grid-template-columns:1fr 1fr}}
+
+/* Consistent alignment and compact business-neutral attendance forms. */
+.form>div,.f2>div,.att-toolbar>div{min-width:0}
+.form>div label,.f2>div label,.att-toolbar label{line-height:1.35;text-align:left}
+.form input,.form select,.f2 input,.f2 select{display:block;max-width:100%}
+#p-members #addOrdinaryAction:empty{display:none}
+#p-members #addOrdinaryAction .btn{width:100%;height:44px}
+#p-members .att-new-member{margin:12px 0 8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+#p-members .att-new-member h3{margin:0 0 10px;color:var(--ink)}
+#p-members .att-new-sessions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:6px 0 12px}
+#p-members .att-new-sessions .att-check{min-height:44px;margin:0;flex-wrap:nowrap;padding:6px 9px;border:1px solid var(--line);border-radius:8px}
+#p-members .att-new-sessions .att-check input{min-height:19px;width:19px;height:19px}
+#p-members .att-new-sessions .att-check span{min-width:0;overflow-wrap:anywhere}
+#attAddAction{margin-top:10px;justify-content:flex-start}
+#attPayment{width:min(420px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:18px}
+#attPayment::backdrop{background:#000a}
+#attPayment .acts{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#attPayment .acts button{min-height:44px;text-align:center}
+#attPaymentAmount{font-size:20px}
+#p-attendance .att-bill-actions .acts{align-items:stretch}
+#p-attendance .att-bill-actions .acts button{min-width:0;overflow-wrap:anywhere}
+#p-attendance .att-bill-balance{font-variant-numeric:tabular-nums}
+#attCalendar,#attAssign{max-height:90dvh;overflow:auto}
+#p-attendance .att-toolbar>div{flex:1 1 150px}
+@media(max-width:900px){
+ #p-attendance .att-bill-actions .acts button:nth-child(3){grid-column:auto}
+ #p-attendance .att-bill-actions .acts button:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(max-width:650px){
+ #p-attendance .att-toolbar>div{flex:1 1 125px}
+ #p-attendance .att-toolbar>div:first-child{min-width:0}
+ #attAddAction button{width:100%}
+ #p-members .att-new-sessions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #p-attendance .att-bill-name .note{overflow-wrap:anywhere}
+ .tabs button{line-height:1.25}
+}
+@media(max-width:350px){#p-members .att-new-sessions{grid-template-columns:1fr}}
+/* Scoped Overview billing switch; existing layout and theme stay unchanged. */
+#plansCard .plan-switch,#plansCard .plan-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+#plansCard .plan-choice{font:inherit;text-align:left;padding:12px 10px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:12px;min-width:0;min-height:68px;cursor:pointer}
+#plansCard .plan-choice[aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+#plansCard .plan-choice b,#plansCard .plan-choice span{display:block;overflow-wrap:anywhere}
+#plansCard .plan-choice b{font-size:14px}#plansCard .plan-choice span{font-size:12px;color:var(--muted);margin-top:4px}
+#plansCard .plan-choice:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+#plansCard .plan-metric{border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0;padding:10px}
+#plansCard .plan-metric span{font-size:12px;color:var(--muted);display:block}
+#plansCard .plan-metric strong{font-size:clamp(17px,3vw,23px);display:block;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin-top:4px}
+#plansCard .plan-month-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
+#plansCard #planAttNote,#plansCard #planAttAverageNote{margin:7px 0}
+/* Final all-rounder: focused shortcuts, billing-specific fields and compact mobile actions. */
+.overview-quick{display:flex;gap:8px;margin:0 0 12px}.overview-quick .btn{flex:1;min-width:0;text-align:center}
+.overview-att-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.overview-att-metrics>div{padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.overview-att-metrics span{display:block;color:var(--muted);font-size:12px}.overview-att-metrics strong{display:block;font-size:clamp(17px,4vw,23px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#newBillingWrap{margin-bottom:12px}#newBillingWrap select{font-weight:600}
+.members-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.reminder-switch{margin:0 0 12px}#remAttList>div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#remAttList>div>div{min-width:0;overflow-wrap:anywhere}#remAttList .btn{flex:none}
+#attCalStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#attCalStats span{background:var(--bg);border:1px solid var(--line);padding:10px;border-radius:10px;color:var(--muted)}#attCalStats strong{display:block;color:var(--ink);font-size:21px}
+#attCalStats span:last-child{grid-column:1/-1}
+@media(max-width:640px){#tbl td.att-no-membership{display:none}#tbl td:nth-child(1){font-size:17px}#tbl td:nth-child(3)::before{content:"Batch"}#tbl td:nth-child(4)::before{content:"Billing"}#tbl .acts{gap:6px}#addMemberCard .form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){#addMemberCard .form{grid-template-columns:1fr}}
+
+/* Plans and Fees: original cards, clearer attendance mode comparison. */
+#plansCard #planAttNote{white-space:normal}
+#plansCard .plan-metric-grid .plan-metric{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+/* Align values and captions across all three daily summary cards. */
+#p-attendance #attSummary{align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#p-attendance #attSummary .tile{display:grid;grid-template-rows:minmax(28px,1fr) minmax(32px,auto);gap:5px;align-content:center;align-items:center;justify-items:center;text-align:center;min-width:0;min-height:82px;padding:10px 5px}
+#p-attendance #attSummary .n{margin:0;line-height:1.15;text-align:center;max-width:100%;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:clamp(16px,4.3vw,29px)}
+#p-attendance #attSummary .l{margin:0;text-align:center;line-height:1.25;font-size:clamp(11px,2.8vw,13px);overflow-wrap:anywhere;max-width:100%}
+#p-attendance .att-member-foot>b{font-variant-numeric:tabular-nums}
+
+
+/* Two existing-style status cards in Members. All remains a separate reset. */
+#p-members #flt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px;flex:1 1 100%}
+#p-members #memberAllFilter{grid-column:1/-1;justify-self:start;min-height:36px;padding:6px 12px}
+#p-members #flt .member-status-box{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:68px;gap:5px;text-align:left;background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:9px 12px}
+#p-members #flt .member-status-box strong{font-size:24px;font-variant-numeric:tabular-nums}
+#p-members #flt .member-status-box[data-v=active] strong{color:var(--ok)}
+#p-members #flt .member-status-box[data-v=pending] strong{color:var(--bad)}
+#p-members #flt .member-status-box[aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+#p-members #memberTypeFilter{width:auto;min-width:0}
+#p-members .member-type-label{font-size:12px}
+@media(max-width:640px){#p-members #memberTypeFilter{width:100%}#p-members #tbl td:first-child{display:flex;flex-wrap:wrap;align-items:center}#p-members #tbl td:first-child br{display:none}}
+
+
+/* Member billing type and matching-month summary cards, using the old theme. */
+#p-members .member-type-boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 1 100%}
+#p-members .member-type-boxes>.btn:first-child{grid-column:1/-1;justify-self:start}
+#p-members .member-type-box{display:flex;flex-direction:column;gap:4px;align-items:flex-start;justify-content:center;min-height:62px;padding:9px 12px;border-radius:12px;background:var(--surface)}
+#p-members .member-type-box strong{font-size:23px;font-variant-numeric:tabular-nums}
+#p-members .member-type-boxes button[aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+#p-members .member-att-pdf{display:grid;grid-template-columns:1fr 1.4fr;gap:5px 8px;align-items:end;width:100%}
+#p-members .member-att-pdf label{grid-column:1/-1;margin:0}#p-members .member-att-pdf input{min-width:0}
+#p-members .member-att-pdf .btn{white-space:normal;text-align:center}
+#p-attendance .att-status-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+#p-attendance .att-status-totals button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:64px;text-align:left;border-radius:12px;background:var(--bg);padding:9px 12px}
+#p-attendance .att-status-totals button[aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+#p-attendance .att-status-totals strong{font-size:23px;font-variant-numeric:tabular-nums}
+#p-attendance .att-status-totals [data-att-status=active] strong{color:var(--ok)}
+#p-attendance .att-status-totals [data-att-status=pending] strong{color:var(--bad)}
+#p-attendance #attMonthlyPdfWrap{margin:8px 0;justify-content:flex-start}
+#attMonthEndReminder{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;margin:10px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+#attMonthEndReminder .note{display:block;margin:4px 0 0}
+#attMonthEndReminder button{min-height:44px;white-space:normal}
+@media(max-width:600px){#attMonthEndReminder button{width:100%}#p-attendance .att-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#p-attendance #attMonthlyPdf{min-height:44px;white-space:normal;text-align:center}
+@media(max-width:600px){#p-attendance #attMonthlyPdf{width:100%}}
+@media(max-width:380px){#p-members .member-att-pdf{grid-template-columns:1fr}}
+
+
+/* Keep the membership-plan table style; use exclusive session groups and three income rows. */
+#plansCard .plan-history{font-size:13px;margin:10px 0;color:var(--muted)}#plansCard .plan-history summary{cursor:pointer}
+
+
+/* Attendance plans use the original membership table and inline total rows. */
+#planAttBreakdown{min-width:0}
+#planAttBreakdown th,#planAttBreakdown td{white-space:normal;overflow-wrap:anywhere;vertical-align:middle;text-align:left}
+#planAttBreakdown tbody tr:last-child td{border-bottom:1px solid var(--line)}
+#planAttBreakdown tfoot td:first-child{font-weight:700}
+#planAttBreakdown .plan-group-att,#planAttBreakdown .plan-group-fee-note{display:block;color:var(--muted);font-weight:400;font-size:12px}
+#planAttBreakdown .plan-group-amount{display:block;font-variant-numeric:tabular-nums}
+#planAttBreakdown #planAttPaid,#planAttBreakdown #planAttCredit{color:var(--ok)}
+#planAttBreakdown #planAttBalance{color:var(--bad)}
+#planAttBreakdown .plan-assigned-names{font-size:12px;line-height:1.4;max-height:130px;overflow:auto;padding:5px 0}
+#planAttBreakdown .plan-assigned-names span{display:block}
+#planAttBreakdown summary{cursor:pointer;list-style:none}
+#planAttBreakdown summary::-webkit-details-marker{display:none}
+#planAttBreakdown summary:hover,#planAttBreakdown summary:focus-visible{text-decoration:underline}
+#plansCard .plan-compact-actions{margin:7px 0 0;align-items:center}
+#plansCard .plan-compact-actions .note{margin:0;font-size:12px}
+#plansCard .plan-compact-actions .btn{font-size:12px;padding:5px 8px;min-height:34px}
+#plansCard .plan-history{font-size:12px;margin:7px 0 0}
+@media(max-width:640px){#planAttBreakdown th:first-child{width:23%}#planAttBreakdown th:nth-child(2){width:17%}#planAttBreakdown th:nth-child(3){width:17%}#planAttBreakdown th:nth-child(4){width:21%}#planAttBreakdown th:nth-child(5){width:22%}#planAttBreakdown .plan-group-att,#planAttBreakdown .plan-group-fee-note{font-size:11px}#planAttBreakdown th,#planAttBreakdown td{padding-left:3px;padding-right:3px}}
+
+#plansCard .plan-calculation-switch{margin:0 0 8px}
+#plansCard .plan-calculation-switch .plan-choice{text-align:center;min-height:38px;padding:7px 8px}
+/* Responsive five-column attendance plan table. */
+#planAttBreakdown td:nth-child(3),#planAttBreakdown td:nth-child(4),#planAttBreakdown th:nth-child(3),#planAttBreakdown th:nth-child(4){text-align:center}
+#planAttBreakdown td:nth-child(5),#planAttBreakdown th:nth-child(5),#planAttBreakdown tfoot td:last-child{text-align:right}
+#planAttBreakdown td:nth-child(n+2){font-variant-numeric:tabular-nums}
+#planAttBreakdown summary{min-height:32px;display:flex;align-items:center;justify-content:center}
+@media(max-width:640px){
+ #planAttBreakdown th{font-size:10px;letter-spacing:0;text-transform:none;line-height:1.25}
+ #planAttBreakdown td{font-size:clamp(11px,3.4vw,13px);line-height:1.35}
+ #planAttBreakdown tfoot td{font-size:13px;padding-top:11px;padding-bottom:11px}
+ #planAttBreakdown .note,#planAttBreakdown .plan-group-fee-note{font-size:10px;line-height:1.3}
+ #planAttBreakdown .plan-assigned-names{font-size:11px}
+}
+@media(max-width:360px){#planAttBreakdown th{font-size:9px}#planAttBreakdown td{font-size:11px}#planAttBreakdown th,#planAttBreakdown td{padding-left:2px;padding-right:2px}}
+/* Light appearance keeps the original layout and business accent. */
+html:root[data-theme="light"]:not(#x){--bg:#f2f4f9;--surface:#fff;--ink:#172033;--muted:#4f5d73;--line:#d4dce8;--band:#e8edf7;--bandink:#172033;--gold:#725817;--bad:#b42318;--badbg:#fce7e5;--warn:#854d0e;--warnbg:#fff1d6;--ok:#116a42;--okbg:#dcf4e5}
+html[data-theme="light"] .band{background:radial-gradient(820px 330px at 8% 0%,color-mix(in srgb,var(--brand) 19%,transparent),transparent),linear-gradient(180deg,#fff,#e8edf7)}
+html[data-theme="light"] .band h1{background:none;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+html[data-theme="light"] .card,html[data-theme="light"] .tile,html[data-theme="light"] .brief,html[data-theme="light"] .tabs{background:var(--surface);box-shadow:0 6px 18px rgba(28,47,84,.08)}
+html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea,html[data-theme="light"] .preview,html[data-theme="light"] #monthMembers>summary{background:#f8fafc;color:var(--ink)}
+html[data-theme="light"] .btn:not(.pri){background:#f4f6fa}
+html[data-theme="light"] .btn.danger:hover,html[data-theme="light"] .btn.danger.arm{background:var(--bad);color:#fff}
+html[data-theme="light"] tr:hover td{background:#eaf0f8}
+html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transparent}
+.att-bill-actions a[data-att-whatsapp]{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){.att-bill-actions a[data-att-whatsapp]{width:100%}}
+</style>
+</head>
+<body>
+<div id="updBar" role="status" hidden><div id="updTx"></div><button id="updGo" type="button" hidden>Update now</button><button id="updX" type="button">Dismiss</button></div>
+<div class="band"><div class="wrap">
+  <div class="brandrow"><div class="logo" id="logo"></div><div><h1 id="gname"></h1><div class="tag" id="gtag"></div></div></div>
+  <div class="date"><span id="today"></span> <button id="ownerSignOut" class="btn sm" type="button">Log out</button></div>
+</div></div>
+
+<main class="wrap"><div class="lic" id="lic" hidden></div>
+<div class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-t="overview" aria-selected="true">Overview</button>
+  <button role="tab" data-t="members" aria-selected="false">Members</button>
+  <button role="tab" data-t="reminders" aria-selected="false">Reminders</button>
+  <button role="tab" data-t="attendance" id="attTab" aria-selected="false" hidden>Attendance</button>
+  <button role="tab" data-t="settings" aria-selected="false">Settings</button>
+</div>
+
+<div id="attMonthEndReminder" hidden><div role="status"><b>Month-end reminder</b><span class="note">Download this month's bill after recording the final attendance and payments.</span></div><button id="attMonthEndOpen" class="btn sm" type="button">Open monthly bills</button></div>
+
+<section id="p-overview">
+  <div class="brief" id="brief"></div>
+  <p class="note" id="overviewAttState" aria-live="polite">Attendance: Off</p>
+  <div class="overview-quick"><button type="button" class="btn pri" id="quickAdd">+ Add member</button><button type="button" class="btn" id="quickAttendance" hidden>Mark attendance</button></div>
+  <div id="overviewAttendance" class="overview-att-metrics" hidden><div><span>Members</span><strong id="ovAttMembers">—</strong></div><div><span id="ovAttLabel">Sessions today</span><strong id="ovAttSessions">—</strong></div><div><span>Daily charges</span><strong id="ovAttCharges">—</strong></div></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="grid2">
+    <div class="card" id="plansCard"><h2>Plans and fees</h2>
+      <div id="planSwitch" class="plan-switch" hidden role="group" aria-label="Billing type">
+        <button class="plan-choice" id="planMembership" type="button" aria-pressed="true"><b>Membership plans</b><span>Fixed membership fees</span></button>
+        <button class="plan-choice" id="planAttendance" type="button" aria-pressed="false"><b>Attendance plans</b><span>Per Day and Fixed Monthly</span></button>
+      </div>
+      <div id="planMembershipView"><div class="scroll"><table id="plans"></table></div></div>
+      <div id="planAttendanceView" hidden>
+        <div class="plan-switch plan-calculation-switch" role="group" aria-label="Attendance calculation">
+          <button class="plan-choice" id="planPerDay" type="button" aria-pressed="true"><b>Per Day</b></button>
+          <button class="plan-choice" id="planFixedMonthly" type="button" aria-pressed="false"><b>Fixed Monthly</b></button>
+        </div>
+        <div class="scroll">
+          <table id="planAttBreakdown" aria-label="Session plans and current month charges">
+            <thead><tr><th>Session</th><th>Fee</th><th>Members</th><th title="Checked sessions this month">Attendance</th><th>Amount</th></tr></thead>
+            <tbody id="planAttRows"></tbody>
+            <tfoot>
+              <tr class="plan-income-row"><td colspan="4"><b>Total amount</b></td><td><b id="planAttCharges">—</b></td></tr>
+              <tr class="plan-income-row"><td colspan="4"><b>Received amount</b></td><td><b id="planAttPaid">—</b></td></tr>
+              <tr class="plan-income-row"><td colspan="4"><b>Pending amount</b></td><td><b id="planAttBalance">—</b></td></tr>
+              <tr class="plan-income-row" id="planAttOpeningRow" hidden><td colspan="4"><b>Opening Credit</b></td><td><b id="planAttOpening">—</b></td></tr>
+              <tr class="plan-income-row" id="planAttCreditRow" hidden><td colspan="4"><b>Credit remaining</b></td><td><b id="planAttCredit">—</b></td></tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="plan-month-heading plan-compact-actions"><span class="note" id="planAttMonth"></span><button class="btn sm" type="button" id="planOpenBills">View monthly bills</button></div>
+        <p class="note" id="planAttNote" role="status" hidden></p>
+        <details class="plan-history"><summary>More</summary>
+          <p class="note" id="planAssignedNote"></p><p class="note" id="planTodayCharges"></p>
+          <div class="plan-metric"><span>Average monthly income (all attendance)</span><strong id="planAttAverage">—</strong></div><p class="note" id="planAttAverageNote" role="status"></p>
+          <button class="btn sm" id="planAttRefresh" type="button">Refresh</button>
+        </details>
+      </div>
+    </div>
+    <div class="card"><h2>Members by joining month</h2><div id="months"></div></div>
+  </div>
+<h2 class="sh" id="batchHeading">Membership batches</h2><div class="sgrid" id="sgrid"></div>
+</section>
+
+<section id="p-members" hidden>
+  <div class="card" id="addMemberCard">
+    <h2>Add a member</h2>
+    <div id="newBillingWrap" hidden><label>Billing type</label><div class="seg" role="group" aria-label="Billing type"><button type="button" id="newTypeMembership" aria-pressed="true">Membership</button><button type="button" id="newTypeAttendance" aria-pressed="false">Attendance only</button></div><select id="newBillingType" hidden aria-hidden="true" tabindex="-1"><option value="membership">Membership</option><option value="attendance">Attendance only</option></select></div>
+    <div class="form">
+      <div><label for="fn">Name</label><input id="fn" placeholder="Full name"></div>
+      <div><label for="fp">Phone</label><input id="fp" inputmode="numeric" maxlength="10" placeholder="10 digits"></div>
+      <div id="newBatchField"><label for="fsn">Membership batch</label><select id="fsn"></select></div>
+      <div id="newPlanField"><label for="fl">Membership plan</label><select id="fl"></select></div>
+      <div><label for="fs">Start date</label><input id="fs" type="date"></div>
+      <div id="newFeeField"><label for="fd">First membership fee</label><select id="fd"><option value="paid">Paid</option><option value="unpaid">Not paid yet</option></select></div>
+      <div id="addOrdinaryAction"><button class="btn pri" id="add" type="button">Add member</button></div>
+    </div>
+    <div id="attNewMember" hidden class="att-new-member">
+      <h3>Attendance setup</h3><label id="attNewLabel">Assigned sessions</label><div id="attNewSessions" class="att-new-sessions"></div>
+      <div class="f2"><div><label for="attNewMode">Attendance billing mode</label><select id="attNewMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select></div><div id="attNewRateWrap" hidden><label for="attNewRate">Monthly rate (₹)</label><input id="attNewRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0"></div></div>
+      <div><label for="attNewCredit">Credit (₹) · optional</label><input id="attNewCredit" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" placeholder="0"><p class="note">Advance received. Unused Credit carries into the next month.</p></div><p class="note">Per Day adds the prices of only the sessions checked that day. Fixed Monthly uses the agreed monthly amount.</p><div id="attAddAction" class="acts"></div>
+    </div>
+    <div class="field" style="margin-top:4px"><label for="fnote">Note (optional)</label><input id="fnote" placeholder="e.g. Rented: Atomic Habits, locker 12, anything you want to remember"></div>
+    <div id="err" style="color:var(--bad);font-size:14px;margin-top:8px;min-height:20px"></div>
+    <p class="note" id="addLock" hidden>This app isn't activated yet, so new members can't be added or saved. Go to Settings &gt; Activation once it's activated to start adding members.</p>
+  </div>
+  <div class="card">
+    <div class="members-head"><h2>All members <span class="note" id="allMemberCount"></span></h2><button class="btn pri sm" id="memberQuickAdd" type="button">+ Add member</button></div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search by name or phone" aria-label="Search members">
+      <select id="sf" aria-label="Filter by membership batch" style="width:auto"></select>
+      <button class="btn" id="pdfBtn" type="button">⬇ Download PDF</button>
+      <div id="memberTypeBoxes" class="member-type-boxes" role="group" aria-label="Member billing type" hidden><button type="button" class="btn sm" data-member-type="all" aria-pressed="true">All billing types</button><button type="button" class="btn member-type-box" data-member-type="membership" aria-pressed="false"><span>Membership</span><strong id="memberMembershipCount">0</strong></button><button type="button" class="btn member-type-box" data-member-type="attendance" aria-pressed="false"><span>Attendance</span><strong id="memberAttendanceCount">0</strong></button></div>
+      <select id="memberTypeFilter" aria-label="Filter by billing type" hidden><option value="all">All billing types</option><option value="membership">Membership</option><option value="attendance">Attendance</option></select>
+      <div class="seg" id="flt"><button id="memberAllFilter" type="button" data-v="all" aria-pressed="true">All members</button><button class="member-status-box" type="button" data-v="active" aria-pressed="false"><span>Active</span><strong id="memberActiveCount">0</strong></button><button class="member-status-box" type="button" data-v="pending" aria-pressed="false"><span>Pending</span><strong id="memberPendingCount">0</strong></button></div>
+      <div id="memberAttPdfWrap" class="member-att-pdf" hidden><label for="memberAttPdfMonth">Attendance report month</label><input type="month" id="memberAttPdfMonth"><button class="btn" type="button" id="memberAttPdf">Download attendance list PDF</button></div>
+    </div>
+    <div class="scroll"><table id="tbl"></table></div>
+  </div>
+<div class="card" id="binCard" hidden><h2>Recently removed</h2><p class="note">Removed members stay here for 7 days. Bring them back with one tap.</p><div class="scroll"><table id="bin"></table></div><div class="acts" style="margin-top:10px"><button class="btn pri" id="binAll" type="button">Bring back all</button></div></div>
+</section>
+
+<section id="p-reminders" hidden>
+  <div class="seg reminder-switch" id="reminderSwitch" hidden><button type="button" id="remMembership" aria-pressed="true">Membership reminders</button><button type="button" id="remAttendance" aria-pressed="false">Attendance bills</button></div>
+  <div id="remMembershipView"><div class="card">
+    <h2>Reminder message</h2>
+    <label for="tpl">Write your message. Placeholders fill in automatically: {name} {amount} {plan} {when} {pay} {business}</label>
+    <label for="remLang">Reminder language</label><select id="remLang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select><textarea id="tpl"></textarea>
+    <h3>Preview</h3>
+    <div class="preview" id="prev"></div>
+  </div>
+  <div class="card"><h2>Fees overdue</h2><div class="scroll"><table id="rOver"></table></div></div>
+  <div class="card"><h2>Expiring in the next 7 days</h2><div class="scroll"><table id="rSoon"></table></div>
+    <p class="note">Tap WhatsApp to open the message ready to send. The date is saved so you can see who you already reminded.</p></div></div>
+  <div class="card" id="remAttendanceView" hidden><h2>Attendance balance reminders</h2><p class="note" id="remAttMonth"></p><p class="note" id="remAttTotal"></p><div id="remAttList"></div><button class="btn sm" id="remAttRefresh" type="button">Refresh</button></div>
+</section>
+
+<section id="p-attendance" hidden>
+ <div class="card">
+  <div class="seg" style="margin-bottom:8px"><button type="button" id="attDaily" aria-pressed="true">Daily / Sessions</button><button type="button" id="attMonthly" aria-pressed="false">Monthly bills</button></div>
+  <div class="att-toolbar"><div id="attDateWrap"><label for="attDate">Date</label><input id="attDate" type="date"></div><div id="attMonthWrap" hidden><label for="attMonth">Month</label><input id="attMonth" type="month"></div></div>
+  <div class="att-summary" id="attSummary">
+   <div class="tile good"><div class="n" id="attMemberCount">0</div><div class="l">Members</div></div>
+   <div class="tile good"><div class="n" id="attMealCount">0</div><div class="l">Sessions</div></div>
+   <div class="tile good"><div class="n" id="attDailyCharge">₹0</div><div class="l">Daily charges</div></div>
+  </div>
+  <div class="att-toolbar att-member-filters"><div><label for="attSearch">Member search</label><input id="attSearch" type="search" placeholder="Name or phone"></div><div><label for="attBillingFilter">Billing mode</label><select id="attBillingFilter"><option value="all">All billing modes</option><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select></div><div id="attFilterWrap"><label for="attFilter" id="attFilterLabel">Attendance sessions</label><select id="attFilter"></select></div><div><label for="attFeeFilter">Membership status</label><select id="attFeeFilter"><option value="all">All members</option><option value="active">Active</option><option value="pending">Pending fees</option><option value="inactive" id="attInactiveOption" hidden disabled>Inactive members</option></select></div></div>
+  <div class="att-sync-strip"><p class="note" id="attStatus" role="status" data-state="idle"></p><button type="button" class="btn sm" id="attRetry">Sync now</button></div><p id="attDailyHint" class="note" style="margin:4px 0">Fixed monthly charges appear on the monthly bill, not in daily charges.</p>
+  <div id="attMonthlyPdfWrap" class="acts" hidden><button id="attMonthlyPdf" type="button" class="btn" disabled>Download attendance list PDF</button></div><div id="attBody" style="margin-top:8px"></div>
+  <div class="acts" id="attSaveWrap" style="margin-top:10px"><button class="btn pri" id="attSaveNow" type="button">Save attendance / sync</button></div>
+ </div>
+</section>
+<section id="p-settings" hidden>
+  <div class="card" id="instCard" hidden><h2>Install as an app</h2><p class="note" id="instTx"></p><div class="acts"><button class="btn pri" id="instBtn" type="button" hidden>Install app</button></div></div>
+  <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="lps one" id="actPlan" hidden></div><div id="actForm"><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" id="actChg" type="button" hidden>Use another mobile number</button></div><h3 id="lpH">Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p></div>
+  <div class="card">
+    <h2>Your business</h2>
+    <div class="f2">
+      <div><label for="sName">Business name</label><input id="sName" maxlength="40"></div>
+      <div><label for="sTag">Tagline</label><input id="sTag" maxlength="60"></div>
+      <div><label for="sLogo">Logo (an emoji or 1 to 2 letters)</label><input id="sLogo" maxlength="2"></div>
+      <div><label for="sUpi">UPI ID for payments (optional)</label><input id="sUpi" placeholder="yourbusiness@upi"></div>
+    </div>
+    <h3>Brand color</h3>
+    <div class="sw" id="sw"></div>
+    <h3>Theme mode</h3>
+    <div class="f2"><div><label for="themeMode">Appearance on this device</label><select id="themeMode"><option value="light">Light</option><option value="dark" selected>Dark</option><option value="system">System default</option></select></div></div>
+  </div>
+  <div class="card"><h2>Membership plans and fees</h2><p class="note">Add any membership option, for example "Student 3 months" or "Couple annual". Choose Days or Months, set how long it lasts and its fee in ₹. Use a day plan for one-day visitors, for example a customer who rents an item or attends for a day.</p><div id="planList"></div><div class="acts"><button class="btn pri" id="addPlan" type="button">Add plan</button></div></div>
+  <div class="card"><h2>Auto-refresh</h2><p class="note">Keeps the dashboard up to date while the app stays open: member statuses change at midnight, the screen refreshes when you come back to the app, and changes made in another window appear here too.</p><div class="f2"><div><label for="rfs">Refresh every</label><select id="rfs"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div></div></div>
+  <div class="card"><h2>Membership batches</h2><p class="note">Add as many batches as you need (up to 12), for example "Morning (6-9 AM)". You pick one for each member when you add them.</p><div id="sessList"></div><div class="acts"><button class="btn pri" id="addSess" type="button">Add batch</button></div></div>
+  <div class="card" id="attSettings"><h2>Attendance</h2>
+    <label class="att-check"><input type="checkbox" id="attEnabled" disabled> Enable Attendance</label>
+    <p class="note" id="attSettingsStatus" role="status">Connect Google Drive to enable Attendance.</p>
+    <details id="attAdvanced"><summary>Advanced attendance sync</summary><p class="note">Changes sync automatically. If a save fails, export pending changes before discarding them. Discarding removes only unsynced local changes, not records in Google Drive.</p><div class="acts"><button type="button" class="btn sm" id="attPending">Export pending changes</button><button type="button" class="btn sm danger" id="attDiscard">Discard unsynced changes</button><button type="button" class="btn sm" id="attReports">Sync now</button></div></details>
+    <div id="attOptions" hidden><div class="chips" id="sessionPreview" style="margin:8px 0"></div><button class="btn" id="attEditSettings">Customize attendance sessions</button><p class="note">Disabling hides Attendance without deleting records. Existing membership fees are separate from attendance billing.</p></div>
+    <div id="attSettingsEditor" hidden><label for="attTerminology">Attendance label (plural)</label><input id="attTerminology" maxlength="24" placeholder="Sessions"><label for="attZone">Business timezone (IANA)</label><input id="attZone" placeholder="Asia/Kolkata"><div id="attSessionEdit"></div><div class="acts"><button class="btn" id="attAddSession">Add session</button><button class="btn pri" id="attSaveSettings">Save attendance settings</button><button class="btn" id="attCancelSettings">Cancel</button></div><p class="note">Deactivate unused sessions; saved historical names and rates never change.</p></div>
+  </div>
+  <div class="card" id="portalSettings"><h2>Attendance Portal</h2>
+    <p class="note" id="portalStatus" role="status">Sign in to link your members to the portal.</p>
+    <form id="portalLogin"><label for="portalOwnerMobile">Owner mobile</label><input id="portalOwnerMobile" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required><label for="portalOwnerPassword">Owner password</label><input id="portalOwnerPassword" type="password" autocomplete="current-password" required><div class="acts"><button class="btn pri" type="submit">Connect portal</button></div></form>
+    <div id="portalControls" hidden><div class="acts"><label class="att-check"><input type="checkbox" id="portalEnabled"> Enable Attendance Portal</label><button class="btn" id="portalSync" type="button">Sync portal now</button><button class="btn" id="portalLogout" type="button">Disconnect portal on this device</button></div><p class="note" id="portalReview" role="status"></p><p id="portalCounts" class="note"></p><label for="portalSearchAdd">Find a member</label><input id="portalSearchAdd" type="search" placeholder="Search name or mobile"><label for="portalMember">Choose attendance member</label><select id="portalMember"></select><div class="acts"><button class="btn pri" id="portalAdd" type="button">Give member access</button></div><h3>Portal members</h3><label for="portalSearchList">Search portal members</label><input id="portalSearchList" type="search"><div id="portalMembers"></div></div>
+  </div>
+  <div class="card" id="shCard"><h2>Google Drive backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect Google Drive backup.</p><p class="note" style="margin:4px 0 10px">Members, plans, bills and attendance are saved to a private file in your own Google Drive. Sign in with the same Google account on another device to restore — no recovery code needed.</p><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudConnect">Connect Google Drive</button><button class="btn" type="button" id="cloudDisconnect" hidden>Disconnect</button></div></div>
+  <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
+  <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. Use Online backup above to also keep your members safe online.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
+</section>
+</main>
+<div class="foot">Works on phone and desktop · Your data is saved on this device</div>
+<div class="pp" id="pp" hidden></div>
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="memberEditor" aria-labelledby="editTitle"><form id="editForm"><h2 id="editTitle">Edit member</h2><label for="editName">Name</label><input id="editName" required maxlength="80"><label for="editPhone">Phone number</label><input id="editPhone" required inputmode="tel" pattern="[0-9]{10}" maxlength="10"><div id="editBillingWrap" hidden><label for="editBillingType">Billing type</label><select id="editBillingType"><option value="membership">Membership</option><option value="attendance">Attendance only</option><option value="legacy">Membership + attendance (separate charges)</option></select></div><div id="editMembershipFields"><label for="editPlan">Membership plan</label><select id="editPlan"></select><label for="editSession">Membership batch</label><select id="editSession"></select></div><div class="f2"><div><label for="editStart">Joined</label><input type="date" id="editStart" required></div><div id="editExpiryField"><label for="editUntil">Paid until</label><input type="date" id="editUntil" required></div></div><p class="note" id="editMembershipNote">Changing the plan keeps the paid-until date. Adjust it above if you agreed a new date.</p><label for="editNote">Note</label><textarea id="editNote" maxlength="1000"></textarea><div class="acts"><button class="btn pri" type="submit">Save changes</button><button class="btn" id="editCancel" type="button">Cancel</button></div></form></dialog>
+<dialog id="attCalendar"><h2 id="attCalTitle">Attendance calendar</h2><label for="attCalMonth">Month</label><input type="month" id="attCalMonth"><p id="attCalStats"></p><div id="attCalGrid"></div><div id="attCalDetail"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
+<dialog id="attAssign"><h2 id="attAssignTitle">Member attendance setup</h2><label id="assignSessionLabel">Assigned sessions</label><div id="attAssignSessions"></div><label for="attMode">Billing mode</label><select id="attMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select><div id="attAssignRateWrap" hidden><label id="attAssignRateLabel" for="attRate">Monthly rate (₹)</label><input id="attRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></div><p class="note">Per Day adds only the checked session prices. Fixed Monthly charges the agreed amount. Existing monthly bills keep their original billing mode and rates.</p><p id="attLegacyNote" class="note" hidden>This member has an older fixed daily rate. You can keep it or choose a new billing mode for future bills. Existing bills will not change.</p><div class="acts"><button class="btn pri" id="attAssignSave">Save assignment</button><form method="dialog"><button class="btn">Cancel</button></form></div></dialog>
+<dialog id="attPayment" aria-labelledby="attPaymentTitle"><form id="attPaymentForm"><h2 id="attPaymentTitle">Record payment</h2><p class="note" id="attPaymentSummary"></p><label for="attPaymentAmount">Amount received (₹)</label><input id="attPaymentAmount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="Enter amount"><div class="acts"><button type="submit" class="btn pri" id="attPaymentSave">Save payment</button><button type="button" class="btn" id="attPaymentCancel">Cancel</button></div></form></dialog>
+<script src="backup-config.js"></script>
+<script src="drive-sync.js"></script>
+<script src="attendance.js"></script>
+<script src="portal-config.js"></script>
+<script src="owner-portal.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const PM=Object.create(null),PN=Object.create(null),PU=Object.create(null);
+const defPlans=()=>[{id:"monthly",name:"Monthly",months:1,unit:"m",fee:1000},{id:"quarterly",name:"Quarterly",months:3,unit:"m",fee:2700},{id:"annual",name:"Annual",months:12,unit:"m",fee:9000}];
+const SK=["s1","s2","s3"];
+const INBOX_RE=/^https:\/\/script\.google\.com\/(?:a\/macros\/[A-Za-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/;
+const KEY="gymdesk-v2",COLORS=["#ff5a1f","#0fa58d","#2f6bff","#d81b72","#7c4dff","#e3a008"];
+const DEF_TPL="Hello {name}, this is a reminder from {business}. Your {plan} membership fee of {amount} {when}. Please pay at {pay}. Thank you!";
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const T=()=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()))};
+const addM=(s,n)=>{const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const fd=s=>parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const hm=()=>new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const defCfg=()=>({gym:"Management Dashboard",tag:"Daily members and fees",logo:"📋",upi:"",color:COLORS[0],tpl:DEF_TPL,refresh:"30",plans:defPlans(),sess:{s1:"Morning (6-9 AM)",s2:"Afternoon (12-3 PM)",s3:"Evening (5-9 PM)"},fees:{monthly:1000,quarterly:2700,annual:9000}});
+let cfg=defCfg(),members=[],flt="all",q="",tab="overview",tt,delArm=null,delT,mSel="",sf="all",memberType="all",removed=[],locked=false;
+function trash(l){const t=new Date().toISOString();removed=[...l.map(m=>Object.assign({},m,{removedAt:t})),...removed].filter(x=>Date.now()-new Date(x.removedAt)<7*864e5).slice(0,300)}
+const SKs=()=>Object.keys(cfg.sess||{});
+/* Data from backup files or the cloud is never trusted: it is rebuilt field by field so it cannot inject HTML or break the app. */
+const ISO_D={test:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&iso(parse(v))===v},HEX_C=/^#[0-9a-fA-F]{6}$/,sid=v=>String(v==null?"":v).replace(/[^A-Za-z0-9_-]/g,"").slice(0,24);
+const strv=(v,n)=>(typeof v==="string"||typeof v==="number")?String(v).slice(0,n):"";
+function cleanPlans(a){const seen=Object.create(null),out=[];(Array.isArray(a)?a:[]).forEach(p=>{if(!p||typeof p!=="object")return;const id=sid(p.id);if(!id||seen[id])return;seen[id]=1;const unit=p.unit==="d"?"d":"m",f=Number(p.fee);out.push({id,name:strv(p.name,60)||id,months:Math.max(1,Math.min(unit==="d"?365:60,parseInt(p.months)||1)),unit,fee:Number.isFinite(f)?Math.max(0,f):0})});return out.slice(0,12)}
+const mergeCfg=rc=>{rc=(rc&&typeof rc==="object"&&!Array.isArray(rc))?rc:{};const c=defCfg(),s=(k,n)=>typeof rc[k]==="string"?rc[k].slice(0,n):c[k];
+  c.gym=s("gym",80);if(c.gym==="IronDesk Fitness")c.gym="Management Dashboard";c.tag=s("tag",120);c.logo=s("logo",8);if(rc.gym==="IronDesk Fitness"&&c.logo==="🏋️")c.logo="📋";c.upi=s("upi",80);c.tpl=s("tpl",2000);
+  if(typeof rc.color==="string"&&HEX_C.test(rc.color))c.color=rc.color;
+  if(["0","30","60","300"].includes(String(rc.refresh)))c.refresh=String(rc.refresh);
+  if(Array.isArray(rc.plans)){const p=cleanPlans(rc.plans);if(p.length)c.plans=p}
+  else if(rc.fees&&typeof rc.fees==="object")c.plans=defPlans().map(p=>Object.assign(p,{fee:Number.isFinite(Number(rc.fees[p.id]))&&rc.fees[p.id]!=null?Number(rc.fees[p.id]):p.fee}));
+  if(rc.sess&&typeof rc.sess==="object"&&!Array.isArray(rc.sess)){const o={};Object.keys(rc.sess).filter(k=>/^s\d{1,3}$/.test(k)).slice(0,12).forEach(k=>{o[k]=strv(rc.sess[k],60)});if(Object.keys(o).length)c.sess=o}
+  if(["en","hi","mr"].includes(rc.remLang))c.remLang=rc.remLang;
+  if(rc.reminderTemplates&&typeof rc.reminderTemplates==="object"){const o={};["en","hi","mr"].forEach(k=>{if(typeof rc.reminderTemplates[k]==="string")o[k]=rc.reminderTemplates[k].slice(0,2000)});c.reminderTemplates=o}
+  return c};
+function cleanList(list,c,isBin){const used=new Set(),out=[];let next=Date.now();const first=(c.plans[0]&&c.plans[0].id)||"monthly";
+  (Array.isArray(list)?list:[]).forEach((m,i)=>{if(!m||typeof m!=="object")return;
+    let id=(m.id!==""&&m.id!=null&&Number.isFinite(+m.id))?+m.id:NaN;if(!Number.isFinite(id)||used.has(id)){do{id=++next}while(used.has(id))}used.add(id);
+    const paid=ISO_D.test(String(m.paidUntil))?String(m.paidUntil):"",start=ISO_D.test(String(m.start))?String(m.start):(paid||T()),x={id,name:strv(m.name,200).trim()||"Member",phone:String(m.phone==null?"":m.phone).replace(/\D/g,"").slice(-10),plan:sid(m.plan)||first,start,paidUntil:paid||addD(T(),-1),last:ISO_D.test(String(m.last))?String(m.last):"",session:/^s\d{1,3}$/.test(String(m.session))?String(m.session):""};
+    if(m.note)x.note=strv(m.note,5000);
+    if(m.billingType==="attendance"||m.billingType==="membership"){x.billingType=m.billingType;if(m.billingType==="attendance"){x.plan=sid(m.plan)||"";x.paidUntil=paid||"";}}
+    if(isBin)x.removedAt=(typeof m.removedAt==="string"&&!isNaN(new Date(m.removedAt)))?m.removedAt:new Date().toISOString();
+    out.push(x)});return out}
+const hasMembership=m=>m.billingType!=="attendance";
+const billingName=m=>m.billingType==="attendance"?"Attendance only":m.billingType==="membership"?"Membership":"Membership";
+function syncPlans(){if(!Array.isArray(cfg.plans)||!cfg.plans.length)cfg.plans=defPlans();
+  for(const k in PM)delete PM[k];for(const k in PN)delete PN[k];for(const k in PU)delete PU[k];cfg.fees=Object.create(null);
+  cfg.plans.forEach(p=>{PU[p.id]=p.unit==="d"?"d":"m";PM[p.id]=Math.max(1,parseInt(p.months)||1);PN[p.id]=p.name||p.id;cfg.fees[p.id]=Math.max(0,Number(p.fee)||0)});
+  [...members,...removed].forEach(m=>{if(m&&m.plan&&!(m.plan in PM)){PM[m.plan]=1;PU[m.plan]="m";PN[m.plan]=m.plan;cfg.fees[m.plan]=0}})}
+const addP=(s,id)=>PU[id]==="d"?addD(s,PM[id]):addM(s,PM[id]);
+const dur=id=>PM[id]+(PU[id]==="d"?" day":" month")+(PM[id]>1?"s":"");
+const pmo=id=>PU[id]==="d"?PM[id]/30:PM[id];
+let planSig="",rpArm=null,rpT;
+function fillPlans(){const sig=JSON.stringify(cfg.plans);if(sig===planSig)return;planSig=sig;const a=$("fl"),v=a.value;a.innerHTML=cfg.plans.map(p=>`<option value="${esc(p.id)}">${esc(PN[p.id])} · ${dur(p.id)}</option>`).join("");if(v&&cfg.plans.some(p=>p.id===v))a.value=v}
+function updatePlanField(pl,field,raw){
+ const v=String(raw).trim(),n=Number(v);
+ if(field==="pn"){if(!v)return false;pl.name=v.slice(0,60)}
+ else if(field==="pu"){if(v!=="m"&&v!=="d")return false;pl.unit=v;pl.months=Math.min(v==="d"?365:60,pl.months)}
+ else if(field==="pm"){if(!v||!Number.isInteger(n)||n<1||n>(pl.unit==="d"?365:60))return false;pl.months=n}
+ else if(field==="pf"){if(!v||!Number.isFinite(n)||n<0||n>100000000)return false;pl.fee=Math.round(n*100)/100}
+ else return false;
+ return true;
+}
+function planList(){const dz=locked?" disabled":"";$("planList").innerHTML='<div class="prow phead"><span>Name</span><span>Length</span><span>Days / months</span><span>Fee (₹)</span><span></span></div>'+cfg.plans.map(p=>{const d=p.unit==="d";return `<div class="prow"><input id="pn-${p.id}" maxlength="30" value="${esc(p.name)}" aria-label="Plan name"${dz}><input id="pm-${p.id}" type="number" min="1" max="${d?365:60}" value="${esc(p.months)}" aria-label="Length"${dz}><select id="pu-${p.id}" aria-label="Days or months"${dz}><option value="m"${d?"":" selected"}>Months</option><option value="d"${d?" selected":""}>Days</option></select><input id="pf-${p.id}" type="number" min="0" max="100000000" step="0.01" value="${esc(p.fee)}" aria-label="Fee"${dz}><button class="btn sm danger${rpArm===p.id?" arm":""}" data-rp="${p.id}" type="button"${(cfg.plans.length<2||locked)?" disabled":""}>${rpArm===p.id?"Tap again":"Remove"}</button></div>`}).join("")}
+const sn=id=>id?(cfg.sess&&cfg.sess[id]?cfg.sess[id]:"Session "+id.slice(1)):"Not set";
+
+function seed(){
+  // Each row: name, phone, plan, days from today that the fee is due (negative = already overdue), cycles already paid for.
+  // The join date is derived backwards from that, so start + cycles*planMonths always lands exactly on the due date.
+  const t=T(),SM={monthly:1,quarterly:3,annual:12},
+  L=[["Rahul Patil","9823011122","monthly",-6,5],["Sneha Kulkarni","9890455521","quarterly",22,2],["Amit Jadhav","9766120034","annual",140,1],["Pooja Shinde","8806512290","monthly",4,3],["Vikram Rathod","9422178830","monthly",-14,8],["Neha Deshmukh","7507801234","quarterly",-3,1],["Sagar More","9604123377","annual",310,1],["Kiran Pawar","9922334455","monthly",12,1],["Rohit Gaikwad","8605559090","quarterly",40,2],["Anjali Joshi","9370112266","monthly",26,1],["Mahesh Chavan","9158770021","monthly",-21,9],["Priya Salunke","9545008899","annual",330,1],["Deepak Wagh","9763341100","quarterly",6,1],["Swati Bhosale","8421907766","monthly",18,1]];
+  return L.map((m,i)=>{const paidUntil=addD(t,m[3]),start=addM(paidUntil,-(m[4]*SM[m[2]]));
+    return{id:i+1,name:m[0],phone:m[1],plan:m[2],start,paidUntil,last:"",session:SK[i%3]}});
+}
+const SEEDKEYS=new Set(seed().map(m=>m.id+"|"+m.name+"|"+m.phone)),isDemo=m=>!!m&&SEEDKEYS.has(m.id+"|"+m.name+"|"+m.phone);
+/*LIC-START*/
+const SELLER=""; /* Put your contact here, e.g. "WhatsApp +91 98XXXXXXXX". Shown to customers in demo mode. */
+let LIC={ok:false};
+/* SHA-256 in plain JS, so it also works on http pages (crypto.subtle needs https). licenses.json stores only hashed mobile numbers. */
+function sha256(str){const b=unescape(encodeURIComponent(str)),n=b.length,w=[],ror=(v,a)=>(v>>>a)|(v<<(32-a));
+  for(let i=0;i<n;i++)w[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);
+  w[n>>2]|=0x80<<(24-(n%4)*8);
+  const L=(((n+8)>>6)+1)*16;for(let i=0;i<L;i++)w[i]|=0;w[L-1]=n*8;
+  const K=[],H=[];for(let c=2,p=0;p<64;c++){let pr=true;for(let d=2;d*d<=c;d++)if(c%d===0){pr=false;break}
+    if(pr){if(p<8)H[p]=Math.floor((Math.pow(c,.5)%1)*4294967296)|0;K[p++]=Math.floor((Math.pow(c,1/3)%1)*4294967296)|0}}
+  let h=H.slice();const W=new Array(64);
+  for(let o=0;o<L;o+=16){
+    for(let i=0;i<64;i++){if(i<16)W[i]=w[o+i];else{const a=W[i-15],c=W[i-2];W[i]=(W[i-16]+(ror(a,7)^ror(a,18)^(a>>>3))+W[i-7]+(ror(c,17)^ror(c,19)^(c>>>10)))|0}}
+    let [a,b2,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){const t1=(hh+(ror(e,6)^ror(e,11)^ror(e,25))+((e&f)^(~e&g))+K[i]+W[i])|0,t2=((ror(a,2)^ror(a,13)^ror(a,22))+((a&b2)^(a&c)^(b2&c)))|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b2;b2=a;a=(t1+t2)|0}
+    h=[(h[0]+a)|0,(h[1]+b2)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+hh)|0]}
+  return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("")}
+const licKey=mob=>sha256("gymdesk:"+mob);
+function syncGet(){try{return JSON.parse(localStorage.getItem("gymdesk-sync")||"{}")}catch(e){return{}}}
+function licFor(mob){const c=(syncGet().customers||{})[licKey(mob)];return c?{on:!!c.o,exp:c.x||"",name:c.n||"",plan:c.p||""}:null}
+function devId(){let d="";try{d=localStorage.getItem("gymdesk-device")||"";if(!d){const a=new Uint8Array(12);crypto.getRandomValues(a);d=Array.from(a,x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("")+Date.now().toString(36);localStorage.setItem("gymdesk-device",d)}}catch(e){}return d||"nodevice00"}
+/* One mobile number = up to 2 devices. The inbox script remembers which devices claimed each number and refuses a 3rd without changing anything. */
+async function claimDev(mob){const ib=syncGet().inbox;if(!ib||!INBOX_RE.test(ib))return"skip";
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+    const r=await fetch(ib+(ib.includes("?")?"&":"?")+"action=claim&m="+mob+"&d="+encodeURIComponent(devId())+"&_="+Date.now(),{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:c.signal});
+    clearTimeout(t);const j=await r.json();
+    if(j.ok)return"ok";if(j.error==="used")return"used";if(j.error==="key")return"skip";return"err"}catch(e){return"err"}}
+function licFrom(d,mobile){const ex=d.exp||"";
+  if(!d.on)return{ok:false,why:"This license is switched off. Please contact the seller."};
+  if(ex&&ex<T())return{ok:false,why:"This license expired on "+fd(ex)+". Contact the seller to renew."};
+  return{ok:true,name:d.name||"",plan:d.plan||"",mobile,exp:ex}}
+async function checkLic(){
+ const token=localStorage.getItem('management-owner-session');
+ if(!token)return{ok:false,why:'Owner login required.'};
+ try{
+  const r=await fetch('https://management-live.dikshantkhillare02.workers.dev/api/me',{headers:{authorization:'Bearer '+token},credentials:'omit'});
+  if(!r.ok)return{ok:false,why:'Owner plan is inactive or login has expired.'};
+  const x=await r.json();if(x.role!=='owner')return{ok:false,why:'Owner login required.'};
+  return{ok:true,name:x.business.name||'',plan:x.business.plan||'',mobile:x.business.mobile,exp:x.business.expires_at||''};
+ }catch(e){return LIC.ok?LIC:{ok:false,why:'Cannot verify owner plan. Check your internet connection.'}}
+}
+/*LIC-END*/
+const LP_DEF=[{id:"l1",name:"1 Month",price:499,months:1},{id:"l3",name:"3 Months",price:1299,months:3},{id:"l12",name:"1 Year",price:4499,months:12},{id:"life",name:"Lifetime",price:9999,months:0}];
+function lpGet(){try{const x=JSON.parse(localStorage.getItem("gymdesk-sync")||"{}");if(Array.isArray(x.plans)&&x.plans.length)return x.plans}catch(e){}return LP_DEF}
+const lpDur=n=>!n?"Lifetime":n%12===0?(n/12)+(n===12?" year":" years"):n+(n===1?" month":" months");
+function lpUI(){const L=lpGet();$("lps").innerHTML=L.map(p=>{const mine=LIC.ok&&LIC.plan&&p.name===LIC.plan;return `<button class="lp${mine?" mine":""}" type="button" data-lp="${esc(p.id)}">${mine?'<span class="pill ok tag">Your plan</span>':""}<b>${esc(p.name)}</b><div class="pr">${rs(p.price)}</div><span class="note">${lpDur(+p.months)}</span><div class="go">${mine?"Renew this plan":"View details"}</div></button>`}).join("");$("lpn").hidden=!L.length}
+let ppCur=null;
+function ppOpen(id){const L=lpGet(),p=L.find(x=>String(x.id)===String(id))||L[0];if(!p)return;ppCur=p;
+  const pts=String(p.details||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  $("pp").innerHTML=`<div class="in"><button class="btn" id="ppBack" type="button">Back to the app</button>
+  <div class="card" style="margin-top:12px"><h2 style="font-size:26px">${esc(p.name)}</h2><div style="font:800 38px Sora,Archivo,sans-serif;color:var(--brand)">${rs(p.price)}</div><p class="note">${lpDur(+p.months)}</p>${pts.length?`<ul style="list-style:none;padding:0;margin:0">${pts.map(x=>`<li style="padding:8px 0;border-top:1px solid var(--line)">${esc(x)}</li>`).join("")}</ul>`:""}</div>
+  <div class="card"><h2>Request this plan</h2><p class="note">Enter your details and press Next. Your request opens in WhatsApp for the seller. Your plan is activated on your mobile number after the seller confirms your payment.</p>
+  <div class="f2" style="margin:12px 0"><div><label for="ppn">Your name or business name</label><input id="ppn"></div><div><label for="ppm">Mobile number</label><input id="ppm" inputmode="numeric" maxlength="10" placeholder="10 digits"></div><div><label for="ppe">Email (optional)</label><input id="ppe" type="email" placeholder="owner@example.com"></div></div>
+  <div id="ppErr" style="color:var(--bad);font-size:14px;min-height:20px"></div><div class="acts"><button class="btn pri" id="ppSend" type="button">Next</button><button class="btn" id="ppWa" type="button" hidden>Also send on WhatsApp</button></div><p class="note" id="ppDone"></p><textarea id="ppPv" readonly hidden aria-label="Request message"></textarea></div></div>`;
+  try{if(cfg.gym&&cfg.gym!=="Management Dashboard")$("ppn").value=cfg.gym;$("ppm").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
+  $("pp").hidden=false;$("pp").scrollTop=0;document.body.style.overflow="hidden"}
+function ppAfter(){return"The seller will confirm your payment and activate your mobile number. Then open Settings > Activation, enter your mobile number and tap Activate."}
+let ppMsg="";
+function ppSellerNo(){let sl="";try{sl=String(syncGet().seller||"").replace(/\D/g,"")}catch(x){}return sl.length===10?"91"+sl:(sl.length>10?sl:"")}
+function ppWhats(t){const sl=ppSellerNo();
+  if(!sl){$("ppPv").value=t;$("ppPv").hidden=false;$("ppDone").textContent="The seller's number is not set yet. Copy this message and send it to the seller. "+ppAfter();return}
+  window.open("https://wa.me/"+sl+"?text="+encodeURIComponent(t),"_blank","noopener");$("ppDone").textContent="WhatsApp is open with your request. Press Send there so the seller receives it. "+ppAfter()}
+function ppClose(){$("pp").hidden=true;document.body.style.overflow=""}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("pp").hidden)ppClose()});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-lp]");if(b){ppOpen(b.dataset.lp);return}
+  if(e.target.id==="ppBack"){ppClose();return}
+  if(e.target.id==="ppWa"){ppWhats(ppMsg)}
+  if(e.target.id==="ppSend"){
+    const n=$("ppn").value.trim(),m=$("ppm").value.replace(/\D/g,""),em=$("ppe").value.trim().toLowerCase(),er=$("ppErr");
+    if(!n){er.textContent="Enter your name or business name.";return}
+    if(m.length!==10){er.textContent="Enter a 10-digit mobile number.";return}
+    if(em&&!/^\S+@\S+\.\S+$/.test(em)){er.textContent="Enter a valid email, or leave it empty.";return}
+    er.textContent="";const p=ppCur;
+    const pay={rid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),n,m,e:em,p:p.id,pn:p.name,pr:Number(p.price)||0,t:Date.now(),dv:devId()};
+    const code=btoa(unescape(encodeURIComponent(JSON.stringify(pay))));
+    const t="Hello, I would like to request a plan.\nPlan: "+p.name+" ("+rs(p.price)+", "+lpDur(+p.months)+")\nName: "+n+"\nMobile: "+m+(em?"\nEmail: "+em:"")+"\n\nRequest code: "+code;
+    ppMsg=t;let inbox="";try{inbox=syncGet().inbox||""}catch(x){}if(!INBOX_RE.test(inbox))inbox="";
+    if(!inbox){ppWhats(t);return}
+    const bt=$("ppSend");bt.disabled=true;$("ppDone").textContent="Sending your request…";
+    fetch(inbox,{method:"POST",mode:"no-cors",credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(pay)})
+      .then(()=>{$("ppDone").textContent="Your request was sent to the seller. "+ppAfter();if(ppSellerNo())$("ppWa").hidden=false})
+      .catch(()=>{$("ppDone").textContent="Could not reach the seller online. Send your request on WhatsApp instead.";if(ppSellerNo())$("ppWa").hidden=false;else{$("ppPv").value=t;$("ppPv").hidden=false}})
+      .finally(()=>{bt.disabled=false})}
+});
+let actEdit=false;
+function licUI(){const st=$("actSt"),b=$("lic"),box=$("actPlan");try{if(!$("amob").value)$("amob").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
+  if(LIC.ok){
+    const L=lpGet(),pl=L.find(x=>x.name===LIC.plan),left=LIC.exp?diff(LIC.exp,T()):null;
+    const when=LIC.exp?"Active until "+fd(LIC.exp)+(left===0?" · expires today":" · "+left+" day"+(left===1?"":"s")+" left"):"Lifetime · no expiry";
+    box.innerHTML='<div class="lp cur"><span class="pill ok tag">Active plan</span><b>'+esc(LIC.plan||"Your plan")+'</b>'+(pl?'<div class="pr">'+rs(pl.price)+'</div><span class="note">'+lpDur(+pl.months)+'</span>':'')+'<div class="go'+(left!==null&&left<=7?' warn':'')+'">'+esc(when)+'</div></div>';
+    box.hidden=false;st.textContent="Active"+(LIC.name?" for "+LIC.name:"")+". Your current plan and expiry date are shown below.";lpUI();
+    $("actForm").hidden=!actEdit;$("actChg").hidden=actEdit;$("lpH").textContent="Renew or change plan";b.hidden=true}
+  else{lpUI();box.hidden=true;$("actForm").hidden=false;$("actChg").hidden=true;$("lpH").textContent="Plans and prices";
+    st.textContent="Demo mode: you can try everything, but nothing is saved. Enter your registered mobile number to unlock saving."+(SELLER?" To register: "+SELLER+".":"")+(LIC.why?" "+LIC.why:"");
+    b.hidden=false;b.innerHTML="<span><b>Demo mode</b> · changes are not saved.</span><button class=\"btn sm pri\" id=\"goAct\" type=\"button\">Activate</button>"}}
+document.addEventListener("click",e=>{if(e.target.id==="actChg"){actEdit=true;licUI();$("amob").focus()}});
+document.addEventListener("click",e=>{if(e.target.id==="goAct")showTab("settings")});
+$("act").onclick=async()=>{const mob=$("amob").value.replace(/\D/g,"");if(mob.length!==10){toast("Enter your 10-digit registered mobile number.");return}
+  const ok=await syncLic();if(!ok&&!syncGet().at){toast("Could not check right now. Check your internet and try again.");return}
+  const d=licFor(mob);
+  if(!d){toast("This mobile number is not registered. Contact the seller.");return}
+  const r=licFrom(d,mob);if(!r.ok){toast(r.why);return}
+  const cl=await claimDev(mob);
+  if(cl==="used"){toast("This mobile number is already active on the maximum number of devices allowed (2). Ask the seller to release a device.");return}
+  if(cl==="err"){toast("Could not verify this device right now. Check your internet and try again.");return}
+  try{localStorage.setItem("gymdesk-mobile",mob);localStorage.setItem("gymdesk-claim-at",String(Date.now()))}catch(e){toast("Could not store this on the device.");return}
+  LIC=r;actEdit=false;load();fillSettings();queueCloud();licUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
+async function abDownload(){const real=m=>m&&!isDemo(m),customer=LIC.mobile;
+  let attendance=null;try{attendance=await Attendance.exportAll()}catch(e){if(!confirm("Full attendance backup unavailable: "+e.message+" Make a dashboard-only backup instead?"))return}
+  if(!LIC.ok||LIC.mobile!==customer)return toast("Customer changed. Backup cancelled.");
+  const data=JSON.stringify({app:"gymdesk",v:4,saved:new Date().toISOString(),members:members.filter(real),cfg,removed:removed.filter(real),...(attendance?{attendance}: {})},null,1);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="dashboard-backup-"+T()+".json";document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);try{localStorage.setItem("gymdesk-lastbk",T())}catch(e){}toast("Backup file saved. Look in your Downloads.")}
+$("abSave").onclick=abDownload;
+/* ---- Members PDF download (no external library; works offline) ---- */
+function pdfMemberList(){return memberPool().filter(m=>flt==="all"||st(m).k===flt).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"}))}
+function memberPool(type=memberType){const qq=q.toLowerCase();return members.filter(m=>(type==="all"||(type==="membership"?hasMembership(m):m.billingType!=="membership"))&&(sf==="all"||(m.session||"none")===sf)&&(!qq||m.name.toLowerCase().includes(qq)||m.phone.includes(qq)))}
+function pdfAssemble(jpegs,w,h){
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const add=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);len+=b.length};
+ const n=jpegs.length,pw=w/2,ph=h/2,total=3+n*3;
+ add("%PDF-1.4\n");
+ offs[1]=len;add("1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n");
+ offs[2]=len;add("2 0 obj\n<</Type/Pages/Kids["+jpegs.map((_,i)=>(3+i*3)+" 0 R").join(" ")+"]/Count "+n+">>\nendobj\n");
+ jpegs.forEach((jpg,i)=>{const p=3+i*3,c=p+1,im=p+2,s="q "+pw+" 0 0 "+ph+" 0 0 cm /Im0 Do Q";
+  offs[p]=len;add(p+" 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 "+pw+" "+ph+"]/Resources<</XObject<</Im0 "+im+" 0 R>>>>/Contents "+c+" 0 R>>\nendobj\n");
+  offs[c]=len;add(c+" 0 obj\n<</Length "+s.length+">>\nstream\n"+s+"\nendstream\nendobj\n");
+  offs[im]=len;add(im+" 0 obj\n<</Type/XObject/Subtype/Image/Width "+w+"/Height "+h+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+jpg.length+">>\nstream\n");add(jpg);add("\nendstream\nendobj\n")});
+ const xr=len;let x="xref\n0 "+total+"\n0000000000 65535 f \n";
+ for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
+ add(x+"trailer\n<</Size "+total+"/Root 1 0 R>>\nstartxref\n"+xr+"\n%%EOF");
+ return new Blob(parts,{type:"application/pdf"})}
+function pdfDownload(){
+ const list=pdfMemberList();if(!list.length){toast("No members to export.");return}
+ try{
+ const W=1684,H=1190,M=60,FONT='"Segoe UI",Roboto,Arial,"Noto Sans Devanagari",sans-serif';
+ const col=/^#[0-9a-f]{6}$/i.test(cfg.color||"")?cfg.color:"#0f766e";
+ const cols=[["#",54,"c"],["Name",250],["Phone",180],["Batch",222],["Plan",200],["Fee (₹)",150],["Join date",178],["Expiry date",178],["Status",152]];
+ const HEAD=62,ROW=58,TOP1=330,TOP2=110,BOTTOM=H-110,today=T();
+ const fit=(c,t,w)=>{t=String(t);if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"};
+ const parts=[];if(flt!=="all")parts.push(flt==="active"?"Active members":"Pending fees");if(sf!=="all")parts.push(sn(sf==="none"?"":sf));if(memberType!=="all")parts.push(memberType==="membership"?"Membership":"Attendance");if(q)parts.push('Search: "'+q+'"');
+ const pages=[];let i=0;
+ while(i<list.length||!pages.length){
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
+  c.fillStyle="#fff";c.fillRect(0,0,W,H);c.textBaseline="middle";
+  let y=TOP2;
+  if(!pages.length){
+   c.fillStyle=col;c.fillRect(0,0,W,16);
+   c.fillStyle="#111827";c.textAlign="left";c.font="700 46px "+FONT;c.fillText(fit(c,cfg.gym||"Members",W-2*M-300),M,88);
+   c.fillStyle="#64748b";c.font="700 24px "+FONT;c.fillText("MEMBER DIRECTORY",M,136);
+   c.textAlign="right";c.font="500 19px "+FONT;c.fillText("Generated",W-M,76);c.fillStyle="#111827";c.font="700 26px "+FONT;c.fillText(fd(today),W-M,105);
+   const active=list.filter(m=>st(m).k!=="pending").length,pending=list.length-active,gap=14,cw=(W-2*M-gap*2)/3,cards=[["TOTAL MEMBERS",list.length,"#111827"],["ACTIVE",active,"#13744a"],["PENDING",pending,pending?"#b32624":"#13744a"]];
+   cards.forEach((card,n)=>{const xx=M+n*(cw+gap);c.fillStyle="#f3f4f6";c.fillRect(xx,176,cw,80);c.fillStyle="#64748b";c.textAlign="left";c.font="700 17px "+FONT;c.fillText(card[0],xx+16,199);c.fillStyle=card[2];c.font="800 27px "+FONT;c.fillText(String(card[1]),xx+16,232)});
+   c.fillStyle="#6b7280";c.textAlign="left";c.font="400 20px "+FONT;c.fillText(fit(c,parts.length?parts.join("  ·  "):"All members",W-2*M),M,286);
+   y=TOP1}
+  c.fillStyle=col;c.fillRect(M,y,W-2*M,HEAD);c.fillStyle="#fff";c.font="700 22px "+FONT;
+  let x=M;cols.forEach(k=>{const pad=18;if(k[2]==="c"){c.textAlign="center";c.fillText(k[0],x+k[1]/2,y+HEAD/2)}else{c.textAlign="left";c.fillText(k[0],x+pad,y+HEAD/2)}x+=k[1]});
+  y+=HEAD;
+  while(i<list.length&&y+ROW<=BOTTOM){
+   const m=list[i],over=diff(m.paidUntil,today)<0;
+   if(i%2===1){c.fillStyle="#f3f4f6";c.fillRect(M,y,W-2*M,ROW)}
+   c.fillStyle="#e5e7eb";c.fillRect(M,y+ROW-1,W-2*M,1);
+   const ph=String(m.phone||"").replace(/\D/g,"").slice(-10),phone=ph.length===10?ph.slice(0,5)+" "+ph.slice(5):ph;
+   const isMember=hasMembership(m),cells=[String(i+1),m.name,phone,isMember?sn(m.session):"—",isMember?(PN[m.plan]||m.plan):"Attendance only",isMember?rs(cfg.fees[m.plan]||0):"—",fd(m.start),isMember?fd(m.paidUntil):"—",st(m).k==="pending"?"Pending":"Active"];
+   x=M;cells.forEach((t,j)=>{const k=cols[j],pad=18;c.font=(j===1?"600 ":"400 ")+"23px "+FONT;c.fillStyle=(j===7||j===8)&&over?"#b91c1c":(j===0?"#6b7280":"#111827");
+    if(k[2]==="c"){c.textAlign="center";c.fillText(t,x+k[1]/2,y+ROW/2)}else{c.textAlign="left";c.fillText(fit(c,t,k[1]-2*pad),x+pad,y+ROW/2)}x+=k[1]});
+   y+=ROW;i++}
+  c.fillStyle="#9ca3af";c.fillRect(M,y,W-2*M,2);
+  pages.push(cv)}
+ const jpegs=pages.map((cv,p)=>{const c=cv.getContext("2d");c.fillStyle="#6b7280";c.font="400 20px "+FONT;c.textBaseline="middle";
+  c.textAlign="left";c.fillText(fit(c,(cfg.gym||"")+" · Member directory",W/2-M),M,H-60);c.textAlign="right";c.fillText("Page "+(p+1)+" of "+pages.length,W-M,H-60);
+  const b=atob(cv.toDataURL("image/jpeg",0.92).split(",")[1]),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return u});
+ const a=document.createElement("a");a.href=URL.createObjectURL(pdfAssemble(jpegs,W,H));a.download=(String(cfg.gym||"Members").replace(/[\\/:*?"<>|\x00-\x1f]/g,"-").replace(/[. ]+$/,"").slice(0,80)||"Members")+" - Members - "+today+".pdf";document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+ toast("PDF saved. Look in your Downloads.");
+ }catch(e){toast("Could not create the PDF on this device.")}}
+$("pdfBtn").onclick=pdfDownload;
+
+let lastDay=T(),rfT=null;
+function refreshNow(force){const a=document.activeElement,busy=!!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)),dc=T()!==lastDay;
+  if(busy||document.querySelector?.("dialog[open]"))return;
+  if(dc){const fs=$("fs");if(fs&&fs.value===lastDay)fs.value=T();lastDay=T()}
+  render()}
+function startRefresh(){clearInterval(rfT);const n=parseInt(cfg.refresh==null?"30":cfg.refresh);rfT=n>0?setInterval(()=>{refreshNow(false);relic(false)},n*1000):null}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&parseInt(cfg.refresh==null?"30":cfg.refresh)>0)refreshNow(true)});
+window.addEventListener("storage",e=>{if(LIC.ok&&e.key===recordKey()){load();const a=document.activeElement;if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))fillSettings();render()}});
+let lastSync=0;
+async function syncLic(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);
+    const r=await fetch("licenses.json?t="+Date.now(),{cache:"no-store",signal:c.signal});
+    clearTimeout(t);if(!r.ok)return false;const j=await r.json();
+    localStorage.setItem("gymdesk-sync",JSON.stringify({at:Date.now(),customers:(j.customers&&typeof j.customers==="object")?j.customers:{},plans:Array.isArray(j.plans)?j.plans:null,seller:String(j.seller||""),inbox:INBOX_RE.test(String(j.inbox||""))?String(j.inbox):""}));return true}catch(e){return false}}
+const plansSig=()=>{const x=syncGet();return JSON.stringify([x.plans||null,x.seller||"",x.inbox||""])};
+let barTimer=0;
+function showBar(head,notes,go,autoMs){clearTimeout(barTimer);const t=$("updTx");t.textContent="";const h=document.createElement("b");h.textContent=head;t.appendChild(h);
+  if(notes&&notes.length){const ul=document.createElement("ul");notes.forEach(n=>{const li=document.createElement("li");li.textContent=n;ul.appendChild(li)});t.appendChild(ul)}
+  $("updGo").hidden=!go;$("updBar").hidden=false;
+  if(autoMs&&!go)barTimer=setTimeout(()=>{$("updBar").hidden=true},autoMs)}
+$("updX").onclick=()=>{clearTimeout(barTimer);$("updBar").hidden=true};
+function licNotes(o,n){const L=[];
+  if(!o.ok&&n.ok)L.push("Your license is now active"+(n.plan?": "+n.plan:"")+(n.exp?" until "+fd(n.exp):" (no expiry date)")+".");
+  else if(o.ok&&!n.ok)L.push(n.why||"Your license was switched off. Please contact the seller.");
+  else if(o.ok&&n.ok){if(o.plan!==n.plan)L.push("Your plan changed to "+(n.plan||"a new plan")+".");if(o.exp!==n.exp)L.push("Your expiry date is now "+(n.exp?fd(n.exp):"lifetime (no expiry)")+".")}
+  return L}
+async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync=Date.now();
+  const had=!!syncGet().at,before=plansSig();await syncLic();const plansChanged=had&&before!==plansSig();
+  lpUI();licUI();const n=await checkLic();const notes=[];
+  if(!n.ok){localStorage.removeItem("management-owner-session");location.replace("./");return}
+  if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){notes.push(...licNotes(LIC,n));LIC=n;load();fillSettings();licUI();render()}
+  if(plansChanged)notes.push("Plans, prices or the seller's contact were updated.");
+  if(notes.length){if(!updPending)showBar("Updated just now:",notes,false,5000);toast(notes[0])}}
+setInterval(()=>{if(!document.hidden)relic(false)},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
+/* ===== The app updates itself when you publish a new version ===== */
+const APP_VERSION="2026-12-22-github-portal-entry";
+const APP_NOTES=["Google Drive remembers the connected account and avoids forcing repeated consent.","If Google cannot renew access without interaction, local data stays safe and Sync now asks you to reconnect.","Members and attendance keep their existing backup and Keygen formats."];
+const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
+let updPending=null,updChecking=false;
+const viewCustomer=()=>LIC.ok?String(LIC.mobile):"demo";
+function rememberView(){try{sessionStorage.setItem(VIEW,JSON.stringify({customer:viewCustomer(),tab,flt,q,sf,memberType,mSel,attendance:Attendance.viewState()}))}catch(e){}}
+function restoreView(){try{
+  const v=JSON.parse(sessionStorage.getItem(VIEW)||"null");if(!v||v.customer!==viewCustomer())return;
+  flt=["all","active","pending"].includes(v.flt)?v.flt:"all";q=typeof v.q==="string"?v.q.slice(0,200):"";
+  sf=["all","none",...SKs()].includes(v.sf)?v.sf:"all";memberType=Attendance.enabled()&&["membership","attendance"].includes(v.memberType)?v.memberType:"all";
+  mSel=/^\d{4}-\d{2}$/.test(v.mSel)?v.mSel:"";$("q").value=q;$("sf").value=sf;$("memberTypeFilter").value=memberType;
+  Attendance.restoreView(v.attendance);
+  showTab(["overview","members","reminders","attendance","settings"].includes(v.tab)&&(v.tab!=="attendance"||Attendance.enabled())?v.tab:"overview");
+ }catch(e){}}
+window.addEventListener("pagehide",rememberView);
+async function updCheck(){
+  if(updChecking||location.protocol.indexOf("http")!==0)return;updChecking=true;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  try{
+    const opts={cache:"no-store",signal:controller.signal};
+    const r=await fetch("version.json?_="+Date.now(),opts);if(!r.ok)return;
+    const j=await r.json(),v=j.version;
+    if(typeof v!=="string"||!/^[-a-zA-Z0-9.]{1,100}$/.test(v)||v===APP_VERSION||updPending?.version===v)return;
+    // A version file may reach the server before the HTML. Wait for both.
+    const html=await fetch("dashboard.html?_="+Date.now(),opts);if(!html.ok||!(await html.text()).includes('const APP_VERSION="'+v+'";'))return;
+    const notes=Array.isArray(j.releaseNotes)?j.releaseNotes:Array.isArray(j.notes)?j.notes:[];
+    updPending={version:v,notes:notes.slice(0,5).map(n=>String(n).slice(0,300))};
+    showBar("New app update available · "+v,updPending.notes,true);
+  }catch(e){}finally{clearTimeout(timer);updChecking=false}
+}
+function updGoNow(){
+  if(!updPending)return;
+  if(cloudBusy||Attendance.syncBusy()){toast("Please wait for saving and sync to finish, then tap Update now.");return}
+  if(document.querySelector?.("dialog[open]")||!$("attSettingsEditor").hidden||["fn","fp","fnote"].some(id=>$(id).value.trim())){
+    if(!confirm("Finish and save your work before updating. Refresh now and lose unfinished form entries?"))return;
+  }
+  rememberView();location.reload();
+}
+$("updGo").onclick=updGoNow;
+function whatsNew(){
+  try{if(localStorage.getItem(SEEN)===APP_VERSION)return;localStorage.setItem(SEEN,APP_VERSION);localStorage.removeItem(WN)}catch(e){}
+  showBar("App updated · "+APP_VERSION,APP_NOTES,false,5000);
+}
+setInterval(()=>{if(!document.hidden)updCheck()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)updCheck()});
+/* Install as an app (own icon, no browser bar) */
+let instEv=null;
+const isApp=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+function instUI(){const c=$("instCard");if(!c)return;if(isApp()){c.hidden=true;return}
+  c.hidden=false;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),b=$("instBtn"),tx=$("instTx");
+  if(instEv){b.hidden=false;tx.textContent="Install this on your phone so it opens like a normal app, with its own icon and no browser bar."}
+  else if(ios){b.hidden=true;tx.textContent="On iPhone, open this page in Safari (not Chrome), tap the Share button, then Add to Home Screen."}
+  else{b.hidden=true;tx.textContent="To use this as an app, open the browser menu (three dots) and tap Install app. If you only see Add to Home screen, reload this page once and check again. Then open it from the new icon on your home screen."}}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;instUI()});
+window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installed. Open it from your home screen.")});
+document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
+async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)syncLic().catch(()=>{});LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();restoreView();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
+  if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{})}
+let loadBad=false;
+function load(){members=seed();removed=[];cfg=defCfg();loadBad=false;if(!LIC.ok)return;let raw=null;try{raw=localStorage.getItem(recordKey())}catch(e){}
+  if(raw==null)return;
+  try{const r=JSON.parse(raw);if(r&&Array.isArray(r.members)){const c=mergeCfg(r.cfg),mm=cleanList(r.members,c),rr=cleanList(r.removed,c,true);cfg=c;members=mm;removed=rr;return}}catch(e){}
+  loadBad=true;try{if(localStorage.getItem(recordKey()+":unreadable")==null)localStorage.setItem(recordKey()+":unreadable",raw)}catch(e){}
+  setTimeout(()=>toast("Your saved data could not be read, so changes are paused to protect it. Restore from a backup file in Settings."),600)}
+function save(){if(!LIC.ok||localStorage.getItem("gymdesk-mobile")!==LIC.mobile)return;
+  if(loadBad){toast("Your saved data could not be read, so this change was not saved. Restore from a backup file in Settings.");return}
+  try{localStorage.setItem(recordKey(),JSON.stringify({members,cfg,removed}));cloudStatus("Saved on this device. Checking cloud backup...");queueCloud();if(typeof OwnerPortal!=="undefined")OwnerPortal.changed();return true}catch(e){cloudStatus("Device storage is full or unavailable. Export a backup file now.");toast("Device storage is full, so this change was NOT saved. Save a backup file now.");return false}}
+function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
+function st(m){if(!hasMembership(m))return Attendance.memberStatus(m);const d=diff(m.paidUntil,T());
+  if(d<0)return{k:"pending",d,label:"Pending · "+(-d)+"d overdue",cls:"bad"};
+  if(d<=7)return{k:"active",d,label:"Active · ends in "+d+"d",cls:"warn"};
+  return{k:"active",d,label:"Active",cls:"ok"}}
+function msg(m){const d=diff(m.paidUntil,T()),pay=(cfg.remLang==="hi"?"रिसेप्शन पर":cfg.remLang==="mr"?"रिसेप्शनवर":"the front desk")+(cfg.upi?" or UPI ("+cfg.upi+")":"");
+  const lang=cfg.remLang||"en";
+  const when=lang==="hi"?(d<0?"की अंतिम तिथि थी ":"की अंतिम तिथि है ")+fd(m.paidUntil):lang==="mr"?(d<0?"ची अंतिम तारीख होती ":"ची अंतिम तारीख आहे ")+fd(m.paidUntil):(d<0?"was due on ":"is due on ")+fd(m.paidUntil);
+  return cfg.tpl.replace(/\{name\}/g,m.name.split(" ")[0]).replace(/\{(?:gym|business)\}/g,cfg.gym).replace(/\{amount\}/g,rs(cfg.fees[m.plan])).replace(/\{plan\}/g,PN[m.plan].toLowerCase()).replace(/\{when\}/g,when).replace(/\{pay\}/g,pay)}
+const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.length===11&&d[0]==="0")d=d.slice(1);if(d.length===12&&d.startsWith("91"))d=d.slice(2);return d};
+const waL=m=>"https://wa.me/91"+waNum(m.phone)+"?text="+encodeURIComponent(msg(m));
+
+function applyTheme(){
+  const c=cfg.color,r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+  const lum=(0.299*r+0.587*g+0.114*b)/255;
+  const root=document.documentElement;root.style.setProperty("--brand",c);root.style.setProperty("--brand-ink",lum>0.6?"#141824":"#ffffff");
+  $("gname").textContent=cfg.gym||"Your business";$("gtag").textContent=cfg.tag;$("logo").textContent=cfg.logo||"📋";
+  document.title=(cfg.gym||"Management Dashboard")+" · dashboard";
+}
+function rowsReminder(list){
+  if(!list.length)return `<tr><td class="note">Nobody here today.</td></tr>`;
+  return `<tr><th>Member</th><th>Amount</th><th>Status</th><th>Last reminded</th><th></th></tr>`+list.map(m=>{const s=st(m);
+    return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${rs(cfg.fees[m.plan])}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td>${m.last?fd(m.last):"Not yet"}</td><td><div class="acts"><a class="btn sm pri" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">WhatsApp</a></div></td></tr>`}).join("")}
+const inEd=id=>{const a=document.activeElement,e=$(id);return !!(a&&e&&e.contains(a))};
+function render(){
+  syncPlans();applyTheme();fillPlans();fillSess();
+  locked=!LIC.ok;Attendance.hook();
+  ["fn","fp","fsn","fl","fs","fd","fnote","add","addPlan","addSess","fresh","reset","rf","sName","sTag","sLogo","sUpi","tpl","remLang","rfs"].forEach(id=>{const el=$(id);if(el)el.disabled=locked});
+  $("addLock").hidden=!locked;
+  if(!inEd("planList"))planList();if(!inEd("sessList"))sessList();drawSw();
+  const t=T(),membershipMembers=members.filter(hasMembership),pend=membershipMembers.filter(m=>st(m).k==="pending"),soonL=membershipMembers.filter(m=>{const d=diff(m.paidUntil,t);return d>=0&&d<=7}),allPending=members.filter(m=>st(m).k==="pending").length;
+  $("allMemberCount").textContent="("+members.length+")";
+  const due=pend.reduce((a,m)=>a+cfg.fees[m.plan],0);
+  $("today").textContent=parse(t).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · Updated "+hm();
+  $("brief").textContent=pend.length?`${pend.length} member${pend.length>1?"s":""} have ${rs(due)} due. ${soonL.length} more expire within 7 days.`:`No pending membership fees today. ${soonL.length} expire within 7 days.`;
+  $("tiles").innerHTML=[["Total members",members.length,"good"],["Active",members.length-allPending,"good"],["Pending fees",allPending,"bad"],[membershipMembers.length!==members.length?"Membership due":"Amount due",rs(due),"bad"]].map((x,i)=>`<div class="tile ${x[2]}"><div class="ic">${["👥","✅","⏳","💰"][i]}</div><div class="n">${x[1]}</div><div class="l">${x[0]}</div></div>`).join("");
+  const mrr=membershipMembers.reduce((a,m)=>a+cfg.fees[m.plan]/pmo(m.plan),0);
+  let rows="<tr><th>Plan</th><th>Fee</th><th>Members</th><th>Per cycle</th></tr>";
+  for(const p of [...new Set([...cfg.plans.map(p=>p.id),...membershipMembers.map(m=>m.plan)])]){const c=membershipMembers.filter(m=>m.plan===p).length;rows+=`<tr><td>${esc(PN[p])}<br><span class="note">${dur(p)}</span></td><td>${rs(cfg.fees[p])}</td><td>${c}</td><td>${rs(c*cfg.fees[p])}</td></tr>`}
+  rows+=`<tr><td colspan="3"><b>Estimated monthly income</b></td><td><b>${rs(Math.round(mrr))}</b></td></tr>`;
+  $("plans").innerHTML=rows;
+  $("sgrid").innerHTML=[...SKs(),"none"].map(k=>{const L=membershipMembers.filter(m=>(m.session||"none")===k);if(k==="none"&&!L.length)return"";
+    const pn=L.filter(m=>st(m).k==="pending"),dueS=pn.reduce((a,m)=>a+cfg.fees[m.plan],0);
+    return `<div class="card sbox"><div class="shead"><h3>${esc(sn(k==="none"?"":k))}</h3><span class="scount">${L.length}</span></div><div class="sstats"><span class="pill ok">${L.length-pn.length} active</span><span class="pill ${pn.length?"bad":"ok"}">${pn.length} pending${pn.length?" · "+rs(dueS):""}</span></div><div class="chips">${L.length?L.map(m=>`<span class="chip${st(m).k==="pending"?" cb":""}">${esc(m.name.split(" ")[0])}</span>`).join(""):'<span class="note">No members yet</span>'}</div><button class="btn sm" data-sv="${k}" type="button">View members</button></div>`}).join("");
+  renderMonths();
+  $("memberTypeBoxes").hidden=!Attendance.enabled();$("memberAttPdfWrap").hidden=!Attendance.enabled();if(!Attendance.enabled()){memberType="all";$("memberTypeFilter").value="all"}
+  const matchingTypes=memberPool("all");$("memberMembershipCount").textContent=matchingTypes.filter(hasMembership).length;$("memberAttendanceCount").textContent=matchingTypes.filter(m=>m.billingType!=="membership").length;
+  document.querySelectorAll("#memberTypeBoxes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.memberType===memberType));
+  const pool=memberPool(),nPending=pool.filter(m=>st(m).k==="pending").length;
+  $("memberActiveCount").textContent=pool.length-nPending;$("memberPendingCount").textContent=nPending;$("memberAllFilter").textContent="All ("+pool.length+")";
+  document.querySelectorAll("#flt button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===flt));
+  const list=pool.filter(m=>flt==="all"||st(m).k===flt).sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil));
+  $("tbl").innerHTML=list.length?`<tr><th>Name</th><th>Phone</th><th>Batch</th><th>Billing</th><th>Joined</th><th>Paid until</th><th>Status</th><th>Note</th><th></th></tr>`+list.map(m=>{const s=st(m),dz=locked?" disabled":"",isMember=hasMembership(m);
+    return `<tr><td><b>${esc(m.name)}</b><br><span class="note member-type-label">${m.billingType==="attendance"?"Attendance only":Attendance.enabled()&&m.billingType!=="membership"?"Membership + attendance":"Membership"}</span></td><td><a href="tel:+91${m.phone}" style="color:inherit">${m.phone}</a></td><td class="${isMember?"":"att-no-membership"}">${isMember?esc(sn(m.session)):"—"}</td><td>${isMember?esc(PN[m.plan])+"<br><span class='note'>"+rs(cfg.fees[m.plan])+"</span>":"Attendance only"+Attendance.memberSessionsText(m)}</td><td>${fd(m.start)}</td><td class="${isMember?"":"att-no-membership"}">${isMember?fd(m.paidUntil):"—"}</td><td><span class="pill ${s.cls}">${s.label}</span></td><td><input class="noteinp" data-note="${m.id}" value="${esc(m.note||'')}" placeholder="e.g. book lent" aria-label="Note for ${esc(m.name)}"${dz}></td><td><div class="acts"><button class="btn sm" type="button" data-edit="${m.id}"${dz}>Edit</button>${Attendance.memberButton(m)}${isMember&&s.cls!=="ok"?`<button class="btn sm pri" data-pay="${m.id}" type="button"${dz}>Mark paid</button>`:""}${isMember&&(s.k==="pending"||s.cls==="warn")?`<a class="btn sm" data-rem="${m.id}" href="${waL(m)}" target="_blank" rel="noopener">Remind</a>`:""}<button class="btn sm danger${delArm==m.id?" arm":""}" data-del="${m.id}" type="button"${dz}>${delArm==m.id?"Tap again to remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td class="note">No members match.</td></tr>`;
+  $("rOver").innerHTML=rowsReminder(pend.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
+  $("rSoon").innerHTML=rowsReminder(soonL.sort((a,b)=>a.paidUntil.localeCompare(b.paidUntil)));
+  removed=removed.filter(x=>Date.now()-new Date(x.removedAt)<7*864e5);
+  $("binCard").hidden=!removed.length;
+  if(removed.length)$("bin").innerHTML="<tr><th>Name</th><th>Phone</th><th>Removed</th><th></th></tr>"+removed.map((m,i)=>`<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.phone)}</td><td>${new Date(m.removedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short"})}</td><td><button class="btn sm pri" data-bb="${i}" type="button"${locked?" disabled":""}>Bring back</button></td></tr>`).join("");
+  $("binAll").disabled=locked;
+  const sample=pend[0]||soonL[0]||membershipMembers[0];$("prev").textContent=sample?msg(sample):"Add a member to preview your message.";
+}
+function renderMonths(){
+  const ym=s=>s.slice(0,7),cur=ym(T()),counts={};
+  members.forEach(m=>{const k=ym(m.start);counts[k]=(counts[k]||0)+1});
+  const ks=[cur,...Object.keys(counts)].sort(),[y0,m0]=ks[0].split("-").map(Number),[y1,m1]=ks[ks.length-1].split("-").map(Number);
+  let y=y0,mo=m0;const list=[];
+  while(y<y1||(y===y1&&mo<=m1)){list.push(y+"-"+String(mo).padStart(2,"0"));mo++;if(mo>12){mo=1;y++}}
+  list.reverse();
+  if(!mSel||!list.includes(mSel))mSel=cur;
+  const lab=k=>{const[a,b]=k.split("-").map(Number);return new Date(a,b-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"})};
+  const sel=members.filter(m=>ym(m.start)===mSel).sort((a,b)=>a.start.localeCompare(b.start));
+  const prior=$("monthMembers"),expanded=prior&&prior.dataset.month===mSel&&prior.open;
+  $("months").innerHTML=`<label for="mSel">Choose a month</label><select id="mSel">${list.map(k=>`<option value="${k}"${k===mSel?" selected":""}>${lab(k)} (${counts[k]||0})</option>`).join("")}</select>`
+   +`<p class="note" style="margin:10px 0 6px"><b>${sel.length}</b> member${sel.length===1?"":"s"} joined in ${lab(mSel)}</p>`
+   +(sel.length?`<details id="monthMembers" data-month="${mSel}"${expanded?" open":""}><summary><span>View members · ${sel.length}</span><span class="month-chevron" aria-hidden="true">⌄</span></summary><div class="scroll"><table><tr><th>Name</th><th>Plan</th><th>Joined</th><th>Status</th></tr>${sel.map(m=>{const s=st(m);return `<tr><td><b>${esc(m.name)}</b><br><span class="note">${m.phone}</span></td><td>${hasMembership(m)?esc(PN[m.plan]):"Attendance only"}</td><td>${fd(m.start)}</td><td><span class="pill ${s.cls}">${s.label}</span><br><button class="btn sm" type="button" data-month-view="${m.id}">View member</button></td></tr>`}).join("")}</table></div></details>`:`<p class="note">Nobody joined this month.</p>`);
+}
+let rsArm=null,rsT;
+function sessList(){const ks=SKs(),dz=locked?" disabled":"";$("sessList").innerHTML=ks.map(k=>`<div class="srow"><input id="sn-${k}" maxlength="30" value="${esc(cfg.sess[k]||"")}" aria-label="Session name"${dz}><button class="btn sm danger${rsArm===k?" arm":""}" data-rs="${k}" type="button"${(ks.length<2||locked)?" disabled":""}>${rsArm===k?"Tap again to remove":"Remove"}</button></div>`).join("")}
+$("addPlan").onclick=()=>{if(locked||loadBad)return;if(cfg.plans.length>=12){toast("You can have up to 12 plans.");return}
+  const n=Math.max(0,...cfg.plans.map(p=>parseInt(String(p.id).replace(/\D/g,""))||0))+1;
+  cfg.plans=[...cfg.plans,{id:"p"+n,name:"New plan",months:1,unit:"m",fee:0}];save();syncPlans();planList();render();const el=$("pn-p"+n);if(el){el.focus();el.select()}};
+$("addSess").onclick=()=>{const ks=SKs();if(ks.length>=12){toast("You can have up to 12 sessions.");return}
+  const n=Math.max(0,...ks.map(k=>parseInt(k.slice(1))||0))+1;cfg.sess=Object.assign({},cfg.sess);cfg.sess["s"+n]="New session";save();sessList();render();
+  const el=$("sn-s"+n);if(el){el.focus();el.select()}};
+let sessSig="";
+function fillSess(){const sig=JSON.stringify(cfg.sess);if(sig===sessSig)return;sessSig=sig;
+  const o=SKs().map(k=>`<option value="${k}">${esc(sn(k))}</option>`).join("");
+  const a=$("fsn"),v=a.value;a.innerHTML=o;if(v)a.value=v;
+  const f=$("sf"),w=f.value||"all";f.innerHTML='<option value="all">All batches</option>'+o+'<option value="none">Not set</option>';f.value=w}
+function focusNewMember(){showTab("members");$("addMemberCard").scrollIntoView({block:"start"});$("fn").focus()}
+$("quickAdd").onclick=focusNewMember;$("memberQuickAdd").onclick=focusNewMember;
+function showTab(t){if(t==="attendance"&&!Attendance.enabled())return;tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings","attendance"].forEach(n=>$("p-"+n).hidden=n!==t);if(t==="attendance"){Attendance.refresh();Attendance.sync()}else if(t==="overview"||t==="reminders"||t==="members"){render();if(t!=="overview"&&Attendance.enabled())Attendance.sync()}}
+function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;$("remLang").value=cfg.remLang||"en";planList();drawSw();fillDriveUI()}
+function drawSw(){const dz=locked?" disabled":"";$("sw").innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${cfg.color===c}"${dz}></button>`).join("")+`<input type="color" id="cc" value="${cfg.color}" aria-label="Custom color"${dz}>`}
+document.addEventListener("click",e=>{
+  const tb=e.target.closest("#tabs button");if(tb)showTab(tb.dataset.t);
+  const p=e.target.closest("[data-pay]");
+  if(p){const m=members.find(x=>x.id==p.dataset.pay),t=T();if(!m||!hasMembership(m)||locked||loadBad)return;m.paidUntil=addP(m.paidUntil>=t?m.paidUntil:t,m.plan);save();render();toast(m.name+" paid "+rs(cfg.fees[m.plan])+". Active until "+fd(m.paidUntil)+".")}
+  const r=e.target.closest("[data-rem]");
+  if(r){const m=members.find(x=>x.id==r.dataset.rem);if(!m||!hasMembership(m)||locked||loadBad)return;m.last=T();save();setTimeout(render,300);toast("Reminder opened for "+m.name+".")}
+  const bt=e.target.closest("[data-member-type]");if(bt){memberType=bt.dataset.memberType;$("memberTypeFilter").value=memberType;render();return}
+  const f=e.target.closest("#flt button");
+  if(f){document.querySelectorAll("#flt button").forEach(b=>b.setAttribute("aria-pressed",b===f));flt=f.dataset.v;render()}
+  const bb=e.target.closest("[data-bb]");
+  if(bb){const m=removed.splice(+bb.dataset.bb,1)[0];if(m){delete m.removedAt;members.push(m);save();render();toast(m.name+" is back.")}}
+  if(e.target.id==="binAll"){const n=removed.length;removed.forEach(m=>{delete m.removedAt;members.push(m)});removed=[];save();render();toast(n+" member"+(n>1?"s":"")+" brought back.")}
+  const mv=e.target.closest("[data-month-view]");if(mv){q=members.find(m=>String(m.id)===mv.dataset.monthView)?.name||"";flt="all";sf="all";memberType="all";$("memberTypeFilter").value="all";showTab("members");render();$("q").value=q;$("q").focus();return}
+  const sv=e.target.closest("[data-sv]");
+  if(sv){memberType="all";$("memberTypeFilter").value="all";sf=sv.dataset.sv;$("sf").value=sf;showTab("members");render()}
+  const rpb=e.target.closest("[data-rp]");
+  if(rpb&&!rpb.disabled&&!locked&&!loadBad){const k=rpb.dataset.rp;clearTimeout(rpT);
+    if(rpArm===k){const cnt=[...members,...removed].filter(m=>m.plan===k).length;rpArm=null;
+      if(cnt){planList();toast(cnt+" member"+(cnt>1?"s use":" uses")+" this plan, so it can’t be removed. Rename it instead.")}
+      else{cfg.plans=cfg.plans.filter(p=>p.id!==k);save();syncPlans();planList();render();toast("Plan removed.")}}
+    else{rpArm=k;rpT=setTimeout(()=>{rpArm=null;planList()},3000);planList()}}
+  const rsb=e.target.closest("[data-rs]");
+  if(rsb&&!rsb.disabled){const k=rsb.dataset.rs;clearTimeout(rsT);
+    if(rsArm===k){const cnt=members.filter(m=>m.session===k).length;members.forEach(m=>{if(m.session===k)m.session=""});const o=Object.assign({},cfg.sess);delete o[k];cfg.sess=o;rsArm=null;if(sf===k)sf="all";save();sessList();render();$("sf").value=sf;toast("Session removed."+(cnt?" "+cnt+" member"+(cnt>1?"s are":" is")+" now Not set.":""))}
+    else{rsArm=k;rsT=setTimeout(()=>{rsArm=null;sessList()},3000);sessList()}}
+  const d=e.target.closest("[data-del]");
+  if(d){const id=d.dataset.del;clearTimeout(delT);
+    if(delArm==id){const m=members.find(x=>x.id==id);if(!m){delArm=null;render();return}trash([m]);members=members.filter(x=>x.id!=id);delArm=null;save();render();toast(m.name+" removed. You can bring them back under Recently removed.")}
+    else{delArm=id;delT=setTimeout(()=>{delArm=null;render()},3000);render()}}
+  const c=e.target.closest("#sw [data-c]");
+  if(c){cfg.color=c.dataset.c;save();render();drawSw()}
+});
+document.addEventListener("focusout",e=>{
+ const match=String(e.target.id||"").match(/^(pn|pm|pf|pu)-(.+)$/);if(!match)return;
+ const p=cfg.plans.find(x=>x.id===match[2]);if(!p)return;
+ const field={pn:"name",pm:"months",pf:"fee",pu:"unit"}[match[1]];
+ if(e.target.value!==String(p[field]))e.target.value=p[field];
+});
+document.addEventListener("input",e=>{
+  const id=e.target.id;
+  if(id==="rfs"){cfg.refresh=e.target.value;save();startRefresh();toast(cfg.refresh==="0"?"Auto-refresh is off.":"Auto-refresh is on.");return}
+  if(id==="sf"){sf=e.target.value;render();return}
+  if(id==="memberTypeFilter"){memberType=["all","membership","attendance"].includes(e.target.value)?e.target.value:"all";render();return}
+  if(e.target.classList&&e.target.classList.contains("noteinp")){const m=members.find(x=>x.id==e.target.dataset.note);if(m){m.note=e.target.value;save()}return}
+  if(id.startsWith("sn-")){cfg.sess=Object.assign({},cfg.sess);cfg.sess[id.slice(3)]=e.target.value;save();render();return}
+  if(id==="mSel"){mSel=e.target.value;renderMonths();return}
+  if(id==="q"){q=e.target.value.trim();render();return}
+  if(id==="cc"){cfg.color=e.target.value;save();applyTheme();return}
+  const map={sName:"gym",sTag:"tag",sLogo:"logo",sUpi:"upi",tpl:"tpl"};
+  if(map[id]){cfg[map[id]]=e.target.value;save();if(id==="tpl"||id==="sUpi"||id==="sName")render();else applyTheme()}
+  const pmx=id.match(/^(pn|pm|pf|pu)-(.+)$/);
+  if(pmx){if(locked||loadBad)return;const pl=cfg.plans.find(x=>x.id===pmx[2]);if(pl){if(!updatePlanField(pl,pmx[1],e.target.value))return;if(pmx[1]==="pu"){const length=$("pm-"+pl.id);length.max=pl.unit==="d"?365:60;length.value=pl.months}save();render()}return}
+});
+$("add").onclick=()=>{
+  if(locked||loadBad)return;const kind=Attendance.enabled()?$("newBillingType").value:"membership",isMember=kind!=="attendance";
+  if(!["membership","attendance"].includes(kind))return;const name=$("fn").value.trim(),ph=$("fp").value.replace(/\D/g,""),plan=$("fl").value,start=$("fs").value||T();
+  if(!name){$("err").textContent="Enter the member’s name.";return}
+  if(ph.length!==10){$("err").textContent="Enter a 10-digit phone number.";return}
+  const same=x=>x&&x.phone===ph,dupM=members.find(same),dupR=removed.find(same);
+  if(dupM&&String(dupM.name).trim().toLowerCase()===name.toLowerCase()){$("err").textContent=name+" is already a member with this phone number. Find them in the list instead of adding again.";return}
+  if(dupR&&String(dupR.name).trim().toLowerCase()===name.toLowerCase()){$("err").textContent=name+" was removed earlier. Open Recently removed and tap Bring back.";return}
+  if((dupM||dupR)&&!confirm("This phone number already belongs to "+(dupM||dupR).name+(dupM?"":" (removed)")+". Add "+name+" anyway?"))return;
+  $("err").textContent="";
+  let newId=Date.now();while(members.some(m=>m.id===newId)||removed.some(m=>m.id===newId))newId++;
+  if(!ISO_D.test(start)||isMember&&!cfg.plans.some(p=>p.id===plan)){toast("Choose a valid date and membership plan.");return}
+  if(!Attendance.prepareNewMember(newId,kind))return;
+  members.push({id:newId,name,phone:ph,billingType:kind,plan:isMember?plan:"",start,paidUntil:isMember?($("fd").value==="paid"?addP(start,plan):addD(start,-1)):"",last:"",session:isMember?$("fsn").value:"",note:$("fnote").value.trim()});
+  if(!save()){members=members.filter(m=>m.id!==newId);render();return}const creditSaved=isMember||Attendance.recordNewCredit(newId,name);$("fn").value="";$("fp").value="";$("fnote").value="";Attendance.resetNewMember();render();toast(creditSaved?name+" added.":name+" added, but Credit was NOT recorded. Use Add credit in Monthly bills.")
+};
+$("reset").onclick=function(){const b=this,lab="Restore demo data";if(b.dataset.a){delete b.dataset.a;b.textContent=lab;trash(members.filter(m=>!isDemo(m)));members=seed();cfg=defCfg();loadBad=false;save();fillSettings();render();toast("Demo data restored. Your earlier members are under Recently removed for 7 days.")}else{b.dataset.a=1;b.textContent="Tap again: this replaces all your members with demo data";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3500)}};
+$("rf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const restoreCustomer=LIC.mobile;
+  try{const r=JSON.parse(await f.text());if(!r||!Array.isArray(r.members))throw 0;
+    const vf=m=>m&&typeof m==="object"&&(typeof m.name==="string"||typeof m.name==="number")&&String(m.name).trim(),ok=r.members.filter(vf),rem=(Array.isArray(r.removed)?r.removed:[]).filter(vf);if(!ok.length&&!rem.length&&!r.attendance){toast("This backup file has no members, so nothing was changed.");e.target.value="";return}if(!confirm("Replace everything on this device with this backup file? Your current members will be overwritten.")){e.target.value="";return}if(r.attendance)await Attendance.restoreAll(r.attendance);if(!LIC.ok||LIC.mobile!==restoreCustomer)throw Error("Customer changed; dashboard restore cancelled.");const c=mergeCfg(r.cfg);removed=cleanList(rem,c,true);members=cleanList(ok.map((m,i)=>Object.assign({},m,{id:m.id||i+1,last:m.last||""})),c);
+    cfg=c;loadBad=false;save();fillSettings();render();if(!members.length){showTab("members");toast("Restored. Your members are under Recently removed: tap Bring back all.")}else toast("Restored "+members.length+" members from backup.")}
+  catch(x){toast(x instanceof Error?x.message:"That file isn’t a valid backup.")}
+  e.target.value=""};
+$("fresh").onclick=function(){const b=this,lab="Start fresh (remove all members)";if(b.dataset.a){trash(members.filter(m=>!isDemo(m)));members=[];save();render();toast("All members cleared. You can bring them back under Recently removed.");b.textContent=lab;delete b.dataset.a}else{b.dataset.a=1;b.textContent="Tap again to clear everything";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3000)}};
+$("fs").value=T();
+let cloudBusy = false, cloudTimer;
+const recordKey = () => KEY + ":" + LIC.mobile;
+function cloudStatus(message) { $("cloudStatus").textContent = message; }
+function queueCloud() {
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => cloudSync(false), 800);
+}
+async function fingerprint(raw) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
+}
+function customerSetting(name){return "gymdesk:"+String(LIC.mobile||"unactivated")+":"+name}
+function fillDriveUI(){
+  const connected = DriveSync.isConnected();
+  $("cloudConnect").hidden = connected; $("cloudDisconnect").hidden = !connected;
+  if (!connected) cloudStatus(LIC.ok ? "Connect Google Drive above to back up and sync this dashboard." : "Activate your dashboard to connect Google Drive backup.");
+}
+function cloudErr(e) {
+  const m = String(e && e.message || e);
+  if (e && e.name === "AbortError") return "The backup took too long. Check the internet and try again.";
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Could not reach Google Drive. Check the internet and try again.";
+  return m;
+}
+async function cloudSync(connect) { return cloudSyncOnce(connect); }
+async function cloudSyncOnce(connect, auto) {
+  if (cloudBusy) return;
+  if (!LIC.ok || localStorage.getItem("gymdesk-mobile") !== LIC.mobile) {
+    if (connect) cloudStatus("This device is not activated yet. In Activation above, enter the same registered mobile number you use on your phone and tap Activate. Then connect Google Drive. If it says the number is already active on the maximum number of devices, ask the seller to release a device first.");
+    return;
+  }
+  const mobile = LIC.mobile, key = recordKey(), stateKey = key + ":cloud";
+  const current = () => LIC.ok && LIC.mobile === mobile && localStorage.getItem("gymdesk-mobile") === mobile;
+
+  if (connect && !DriveSync.isConnected()) {
+    cloudStatus("Opening Google sign-in...");
+    try { await DriveSync.connect(mobile); } catch (e) { return cloudStatus("Could not connect Google Drive. " + cloudErr(e)); }
+    if (!current()) return;
+    fillDriveUI();
+  }
+  if (!DriveSync.isConnected()) return;
+
+  cloudBusy = true;
+  try {
+    let raw = localStorage.getItem(key);
+    const state = JSON.parse(localStorage.getItem(stateKey) || "{}");
+
+    if (connect || !state.hash || raw == null) {
+      cloudStatus("Checking Google Drive...");
+      const bundle = await DriveSync.readBundle();
+      if (!current()) return;
+      const d = bundle.dashboard;
+      if (d && Array.isArray(d.members) && Array.isArray(d.removed) && d.cfg) {
+        const recovered = JSON.stringify({members:d.members,cfg:d.cfg,removed:d.removed});
+        if (raw !== null && raw !== recovered && !confirm("Replace this device's dashboard with the saved Google Drive copy? Cancel to keep this device's data. You can export it first.")) {
+          cloudStatus("Restore cancelled. Your local data is still here.");
+        } else {
+          localStorage.setItem(key, recovered);
+          localStorage.setItem(stateKey, JSON.stringify({hash:await fingerprint(recovered), remoteHash:await fingerprint(recovered)}));
+          if (current()) { load(); fillSettings(); render(); cloudStatus("Google Drive connected. Saved dashboard restored."); }
+          raw = recovered;
+        }
+      } else if (connect) {
+        cloudStatus("Google Drive connected. This device's data will be uploaded.");
+      }
+    }
+
+    if (raw == null) raw = JSON.stringify({members,cfg,removed});
+    const hash = await fingerprint(raw);
+    const state2 = JSON.parse(localStorage.getItem(stateKey) || "{}");
+    if (!connect && state2.hash === hash) {
+      // A clean device must still read Drive. Otherwise edits made on another
+      // device are never shown here, even though the local hash is unchanged.
+      const bundle = await DriveSync.readBundle();
+      if (!current()) return;
+      const d = bundle.dashboard;
+      if (!d || !Array.isArray(d.members) || !Array.isArray(d.removed) || !d.cfg)
+        return cloudStatus("Google Drive has no dashboard copy. Your data on this device is kept.");
+      const remoteRaw = JSON.stringify({members:d.members,cfg:d.cfg,removed:d.removed});
+      if (remoteRaw !== raw) {
+        // A member may have been edited while the Drive request was in flight.
+        // Never overwrite that newer local edit with the older read result.
+        if (localStorage.getItem(key) !== raw) { queueCloud(); return; }
+        const remoteHash = await fingerprint(remoteRaw);
+        if (!current() || localStorage.getItem(key) !== raw) { queueCloud(); return; }
+        localStorage.setItem(key, remoteRaw);
+        localStorage.setItem(stateKey, JSON.stringify({hash:remoteHash,remoteHash}));
+        load(); fillSettings(); render();
+        return cloudStatus("Latest Google Drive changes loaded on this device.");
+      }
+      return cloudStatus("All local changes backed up.");
+    }
+    if (!current()) return;
+
+    const outcome = await DriveSync.update(async bundle => {
+      const d = bundle.dashboard;
+      const remoteRaw = d && Array.isArray(d.members) && Array.isArray(d.removed) && d.cfg ? JSON.stringify({members:d.members,cfg:d.cfg,removed:d.removed}) : null;
+      const remoteHash = remoteRaw ? await fingerprint(remoteRaw) : null;
+      if (remoteRaw && remoteRaw !== raw && remoteHash !== state2.remoteHash) return { bundle, result: {conflict:true, remoteRaw, remoteHash} };
+      bundle.dashboard = JSON.parse(raw);
+      return { bundle, result: {ok:true} };
+    });
+
+    if (outcome.conflict) {
+      if (!confirm("Another device saved different dashboard data to Google Drive. Replace this device's data with that copy? Cancel to keep this device's data and overwrite Google Drive instead.")) {
+        localStorage.setItem(stateKey, JSON.stringify({...state2, remoteHash: outcome.remoteHash}));
+        await DriveSync.update(async bundle => { bundle.dashboard = JSON.parse(raw); return { bundle, result:{ok:true} }; });
+        localStorage.setItem(stateKey, JSON.stringify({hash, remoteHash: hash}));
+        cloudStatus("Kept this device's data and saved it to Google Drive.");
+      } else {
+        localStorage.setItem(key, outcome.remoteRaw);
+        localStorage.setItem(stateKey, JSON.stringify({hash: outcome.remoteHash, remoteHash: outcome.remoteHash}));
+        if (current()) { load(); fillSettings(); render(); }
+        cloudStatus("Replaced this device's dashboard with Google Drive's copy.");
+      }
+      return;
+    }
+
+    if (!current()) return;
+    if (localStorage.getItem(key) == null) localStorage.setItem(key,raw);
+    localStorage.setItem(stateKey,JSON.stringify({hash, remoteHash:hash}));
+    cloudStatus("All local changes backed up.");
+    if (localStorage.getItem(key) !== raw) queueCloud();
+  } catch (error) { cloudStatus("Cloud backup pending. " + cloudErr(error)); }
+  finally { cloudBusy = false; if(typeof OwnerPortal!=="undefined")OwnerPortal.driveReady(); }
+}
+$("cloudConnect").onclick = () => cloudSync(true);
+$("cloudDisconnect").onclick = () => {
+  if (!confirm("Disconnect Google Drive on this device? Your backup file in Drive is kept, and this device's data stays here. Reconnect any time with the same Google account.")) return;
+  DriveSync.disconnect(); fillDriveUI();
+};
+window.addEventListener("online",queueCloud);
+setInterval(() => { if (!document.hidden) queueCloud(); },30000);
+
+
+
+const REMINDER_TEMPLATES={en:DEF_TPL,hi:"नमस्ते {name}, यह {business} की ओर से सदस्यता शुल्क का रिमाइंडर है। आपके {plan} प्लान के {amount} शुल्क {when}। कृपया भुगतान {pay} करें। धन्यवाद!",mr:"नमस्कार {name}, हा {business} कडून सदस्यत्व शुल्काचा स्मरण संदेश आहे. आपल्या {plan} योजनेच्या {amount} शुल्काची देय तारीख: {when}. कृपया {pay} पैसे भरा. धन्यवाद!"};
+$("remLang").onchange=()=>{if(locked)return;const next=$("remLang").value,previous=cfg.remLang||"en";cfg.reminderTemplates=cfg.reminderTemplates||{};cfg.reminderTemplates[previous]=cfg.tpl;cfg.remLang=next;cfg.tpl=cfg.reminderTemplates[next]||REMINDER_TEMPLATES[next];$("tpl").value=cfg.tpl;save();render()};
+let editingMember=null,editingCustomer=null;
+function editBillingUI(){const type=$("editBillingType").value,visible=type!=="attendance";$("editMembershipFields").hidden=!visible;$("editExpiryField").hidden=!visible;$("editMembershipNote").hidden=!visible;$("editUntil").required=visible}
+$("editBillingType").onchange=editBillingUI;
+document.addEventListener("click",e=>{const button=e.target.closest("[data-edit]");if(!button||locked)return;const m=members.find(x=>String(x.id)===button.dataset.edit);if(!m)return;editingMember=m.id;editingCustomer=LIC.mobile;$("editBillingWrap").hidden=!Attendance.enabled();$("editBillingType").value=m.billingType||"legacy";editBillingUI();$("editName").value=m.name;$("editPhone").value=m.phone;$("editPlan").innerHTML=Object.keys(PN).map(id=>'<option value="'+esc(id)+'">'+esc(PN[id])+'</option>').join('');$("editPlan").value=m.plan||cfg.plans[0].id;$("editSession").innerHTML='<option value="">Not set</option>'+SKs().map(id=>'<option value="'+esc(id)+'">'+esc(sn(id))+'</option>').join('');$("editSession").value=m.session||"";$("editStart").value=m.start;$("editUntil").value=m.paidUntil;$("editNote").value=m.note||"";$("memberEditor").showModal()});
+$("editCancel").onclick=()=>$("memberEditor").close();
+$("editForm").onsubmit=e=>{e.preventDefault();if(locked||LIC.mobile!==editingCustomer){$("memberEditor").close();return}const m=members.find(x=>x.id===editingMember);if(!m)return;const name=$("editName").value.trim(),phone=$("editPhone").value.trim();if(!name||!/^\d{10}$/.test(phone)){toast("Enter a name and a 10-digit phone number.");return}const type=Attendance.enabled()?$("editBillingType").value:(m.billingType||"legacy"),prior=m.billingType||"legacy";if(!["membership","attendance","legacy"].includes(type))return;
+if(type!==prior&&!confirm("Change future billing type? Existing attendance bills and saved membership dates will be preserved. Membership + attendance uses separate charges."))return;
+const start=$("editStart").value;if(!ISO_D.test(start)||type!=="attendance"&&(!ISO_D.test($("editUntil").value)||!PN[$("editPlan").value])){toast("Enter a valid start date, plan and paid-until date.");return}
+Object.assign(m,{name,phone,start,note:$("editNote").value.trim()});if(type!=="attendance")Object.assign(m,{plan:$("editPlan").value,session:$("editSession").value,paidUntil:$("editUntil").value});if(type==="legacy")delete m.billingType;else m.billingType=type;save();render();$("memberEditor").close();toast("Member updated.")};
+
+$('ownerSignOut').onclick=async()=>{const token=localStorage.getItem('management-owner-session');try{if(token)await fetch('https://management-live.dikshantkhillare02.workers.dev/api/logout',{method:'POST',headers:{authorization:'Bearer '+token},credentials:'omit'})}finally{localStorage.removeItem('management-owner-session');location.replace('./')}};
+Attendance.bind();
+init().then(()=>{if(typeof OwnerPortal!=="undefined")OwnerPortal.bind()}).catch(e=>{console.error(e);toast("Startup problem: "+e.message)});
+</script>
+</body>
+</html>

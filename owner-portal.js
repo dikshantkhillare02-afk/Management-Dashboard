@@ -29,7 +29,7 @@ const OwnerPortal=(()=>{
    button('Regenerate access',async()=>{if(confirm('Replace this member’s access code?'))await grant(m.id)});
    button('Revoke access',async()=>{if(!confirm('Revoke this member’s portal access?'))return;await api('members/'+m.worker_id+'/access','POST',{enabled:false});issued.delete(m.id);state=await api('bridge/state');draw();status('Access revoked.')});
    const secret=issued.get(m.id);
-   if(secret){const link=document.createElement('a');link.className='btn sm';link.textContent='Send Portal on WhatsApp';link.target='_blank';link.rel='noopener noreferrer';link.href='https://wa.me/91'+m.phone+'?text='+encodeURIComponent('Attendance Portal: '+MANAGEMENT_WORKER_URL+'/member.html?business='+encodeURIComponent(LIC.mobile)+'\nYour mobile: '+m.phone+'\nAccess code: '+secret);actions.append(link)}
+   if(secret){const link=document.createElement('a');link.className='btn sm';link.textContent='Send Portal on WhatsApp';link.target='_blank';link.rel='noopener noreferrer';link.href='https://wa.me/91'+m.phone+'?text='+encodeURIComponent('Attendance Portal: '+new URL('member.html?business='+encodeURIComponent(LIC.mobile),location.href).href+'\nYour mobile: '+m.phone+'\nAccess code: '+secret);actions.append(link)}
    else button('Send Portal on WhatsApp',async()=>{if(confirm('Generate a fresh access code to share? The old code will stop working.'))await grant(m.id)});
    row.append(actions);list.append(row);
   }
@@ -55,14 +55,23 @@ const OwnerPortal=(()=>{
  async function sync(){
   if(!token||busy||!state?.enabled||document.hidden)return;lastRun=Date.now();
   await run(async()=>{
-   const bundle=await verified();const ps=profiles().filter(p=>state.members.some(m=>m.active&&m.id===p.id));
-   if(ps.length)await api('bridge/profiles','POST',{profiles:ps});
+   const bundle=await verified();const all=profiles(),ids=new Set(all.map(p=>p.id));
+   for(const m of state.members.filter(m=>m.active&&!ids.has(m.id))){
+    await api('members/'+m.worker_id+'/access','POST',{enabled:false});issued.delete(m.id);
+   }
+   state=await api('bridge/state');const ps=all.filter(p=>state.members.some(m=>m.active&&m.id===p.id));
+   for(let i=0;i<ps.length;i+=20)await api('bridge/profiles','POST',{profiles:ps.slice(i,i+20)});
    const pending=await api('bridge/pending');
    if(pending.items.length){const result=await Attendance.portalImport(pending.items);if(result.acked.length)await api('bridge/ack','POST',{keys:result.acked});
     el('portalReview').textContent=result.blocked.length?result.blocked.length+' member marks need review.':'';}
    // Read again after importing. Publish bills only from a verified, fully synced Drive bundle.
    const confirmed=await verified();const reports=Attendance.portalReports(confirmed,ps.map(p=>p.id));
-   for(let i=0;i<reports.length;i+=25)await api('bridge/reports','POST',{reports:reports.slice(i,i+25)});
+   let batch=[],size=0;
+   for(const report of reports){const bytes=JSON.stringify(report).length;
+    if(batch.length&&(batch.length>=10||size+bytes>120000)){await api('bridge/reports','POST',{reports:batch});batch=[];size=0}
+    batch.push(report);size+=bytes;
+   }
+   if(batch.length)await api('bridge/reports','POST',{reports:batch});
    state=await api('bridge/state');status(el('portalReview').textContent||'Portal synced with Google Drive.');
   });
  }
