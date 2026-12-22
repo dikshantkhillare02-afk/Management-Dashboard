@@ -1,9 +1,9 @@
 {
-  "version": "2026-12-22-github-portal-entry",
+  "version": "2026-12-22-keygen-authority",
   "releaseNotes": [
     "Owner and member sign in from the same GitHub Pages address.",
-    "The existing owner dashboard keeps its Drive data; Cloudflare validates the owner plan.",
-    "Member attendance and bills use the Cloudflare portal."
+    "The seller Keygen published plan now controls owner and member access.",
+    "The dashboard keeps its existing Drive data and UI."
   ],
   "notes": [
     "Replaced the Google Sheets / Apps Script backend with Google Drive. Members, plans, bills and attendance are now stored in one private file per customer in their own Google Drive, connected with a single Google sign-in instead of a pasted Apps Script link and a recovery code. The 'Refresh Sheet reports' button is now 'Sync now'; use the existing PDF downloads for reports.",
