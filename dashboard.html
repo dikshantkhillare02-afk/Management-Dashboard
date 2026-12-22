@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://management-live.dikshantkhillare02.workers.dev; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://management-live.dikshantkhillare02.workers.dev wss://management-live.dikshantkhillare02.workers.dev; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090b13">
 <script>
@@ -26,11 +26,11 @@
 // UI gate for the existing dashboard. Cloudflare enforces the actual API roles.
 document.documentElement.style.visibility='hidden';
 (async()=>{
- const token=localStorage.getItem('management-owner-session');
+ const token=(localStorage.getItem('management-owner-session')||sessionStorage.getItem('management-owner-session'));
  if(!token){location.replace('./');return}
  try{
   const r=await fetch('https://management-live.dikshantkhillare02.workers.dev/api/me',{headers:{authorization:'Bearer '+token},credentials:'omit'});
-  if(r.status===401||r.status===403){localStorage.removeItem('management-owner-session');location.replace('./');return}
+  if(r.status===401||r.status===403){localStorage.removeItem('management-owner-session');sessionStorage.removeItem('management-owner-session');location.replace('./');return}
   if(!r.ok)throw Error('Owner status unavailable');
   const account=await r.json();
   if(account.role!=='owner')throw Error('Owner account required');
@@ -517,7 +517,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
 <div id="updBar" role="status" hidden><div id="updTx"></div><button id="updGo" type="button" hidden>Update now</button><button id="updX" type="button">Dismiss</button></div>
 <div class="band"><div class="wrap">
   <div class="brandrow"><div class="logo" id="logo"></div><div><h1 id="gname"></h1><div class="tag" id="gtag"></div></div></div>
-  <div class="date"><span id="today"></span> <button id="ownerSignOut" class="btn sm" type="button">Log out</button></div>
+  <div class="date"><span id="today"></span> <button id="ownerRefresh" class="btn sm" type="button" style="background:#ffb63f;color:#24200e;font-weight:800">↻ Refresh</button> <button id="ownerSignOut" class="btn sm" type="button">Log out</button></div>
 </div></div>
 
 <main class="wrap"><div class="lic" id="lic" hidden></div>
@@ -661,7 +661,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
     <div class="f2"><div><label for="themeMode">Appearance on this device</label><select id="themeMode"><option value="light">Light</option><option value="dark" selected>Dark</option><option value="system">System default</option></select></div></div>
   </div>
   <div class="card"><h2>Membership plans and fees</h2><p class="note">Add any membership option, for example "Student 3 months" or "Couple annual". Choose Days or Months, set how long it lasts and its fee in ₹. Use a day plan for one-day visitors, for example a customer who rents an item or attends for a day.</p><div id="planList"></div><div class="acts"><button class="btn pri" id="addPlan" type="button">Add plan</button></div></div>
-  <div class="card"><h2>Auto-refresh</h2><p class="note">Keeps the dashboard up to date while the app stays open: member statuses change at midnight, the screen refreshes when you come back to the app, and changes made in another window appear here too.</p><div class="f2"><div><label for="rfs">Refresh every</label><select id="rfs"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div></div></div>
+  <div class="card" hidden><h2>Auto-refresh</h2><p class="note">Keeps the dashboard up to date while the app stays open: member statuses change at midnight, the screen refreshes when you come back to the app, and changes made in another window appear here too.</p><div class="f2"><div><label for="rfs">Refresh every</label><select id="rfs"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div></div></div>
   <div class="card"><h2>Membership batches</h2><p class="note">Add as many batches as you need (up to 12), for example "Morning (6-9 AM)". You pick one for each member when you add them.</p><div id="sessList"></div><div class="acts"><button class="btn pri" id="addSess" type="button">Add batch</button></div></div>
   <div class="card" id="attSettings"><h2>Attendance</h2>
     <label class="att-check"><input type="checkbox" id="attEnabled" disabled> Enable Attendance</label>
@@ -673,7 +673,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
   <div class="card" id="portalSettings"><h2>Attendance Portal</h2>
     <p class="note" id="portalStatus" role="status">Sign in to link your members to the portal.</p>
     <form id="portalLogin"><label for="portalOwnerMobile">Owner mobile</label><input id="portalOwnerMobile" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required><label for="portalOwnerPassword">Owner password</label><input id="portalOwnerPassword" type="password" autocomplete="current-password" required><div class="acts"><button class="btn pri" type="submit">Connect portal</button></div></form>
-    <div id="portalControls" hidden><div class="acts"><label class="att-check"><input type="checkbox" id="portalEnabled"> Enable Attendance Portal</label><button class="btn" id="portalSync" type="button">Sync portal now</button><button class="btn" id="portalLogout" type="button">Disconnect portal on this device</button></div><p class="note" id="portalReview" role="status"></p><p id="portalCounts" class="note"></p><label for="portalSearchAdd">Find a member</label><input id="portalSearchAdd" type="search" placeholder="Search name or mobile"><label for="portalMember">Choose attendance member</label><select id="portalMember"></select><div class="acts"><button class="btn pri" id="portalAdd" type="button">Give member access</button></div><h3>Portal members</h3><label for="portalSearchList">Search portal members</label><input id="portalSearchList" type="search"><div id="portalMembers"></div></div>
+    <div id="portalControls" hidden><div class="acts"><label class="att-check"><input type="checkbox" id="portalEnabled"> Enable Attendance Portal</label><button class="btn" id="portalSync" type="button">Sync portal now</button><button class="btn" id="portalLogout" type="button">Disconnect portal on this device</button></div><p class="note" id="portalReview" role="status"></p><p id="portalCounts" class="note"></p><label for="portalSearchAdd">Find a member</label><input id="portalSearchAdd" type="search" placeholder="Search name or mobile"><label for="portalMember">Choose attendance member</label><select id="portalMember"></select><div class="acts"><button class="btn pri" id="portalAdd" type="button">Give member access</button></div><h3>Portal members</h3><label for="portalSearchList">Search portal members</label><input id="portalSearchList" type="search"><div id="portalMembers"></div><dialog id="portalMemberView"><div class="card"><h2 id="portalViewName"></h2><p id="portalViewDetails"></p><button class="btn pri" type="button" id="portalViewClose">Close</button></div></dialog></div>
   </div>
   <div class="card" id="shCard"><h2>Google Drive backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect Google Drive backup.</p><p class="note" style="margin:4px 0 10px">Members, plans, bills and attendance are saved to a private file in your own Google Drive. Sign in with the same Google account on another device to restore — no recovery code needed.</p><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudConnect">Connect Google Drive</button><button class="btn" type="button" id="cloudDisconnect" hidden>Disconnect</button></div></div>
   <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
@@ -711,7 +711,7 @@ const fd=s=>parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",yea
 const hm=()=>new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
 const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const defCfg=()=>({gym:"Management Dashboard",tag:"Daily members and fees",logo:"📋",upi:"",color:COLORS[0],tpl:DEF_TPL,refresh:"30",plans:defPlans(),sess:{s1:"Morning (6-9 AM)",s2:"Afternoon (12-3 PM)",s3:"Evening (5-9 PM)"},fees:{monthly:1000,quarterly:2700,annual:9000}});
+const defCfg=()=>({gym:"Management Dashboard",tag:"Daily members and fees",logo:"📋",upi:"",color:COLORS[0],tpl:DEF_TPL,refresh:"0",plans:defPlans(),sess:{s1:"Morning (6-9 AM)",s2:"Afternoon (12-3 PM)",s3:"Evening (5-9 PM)"},fees:{monthly:1000,quarterly:2700,annual:9000}});
 let cfg=defCfg(),members=[],flt="all",q="",tab="overview",tt,delArm=null,delT,mSel="",sf="all",memberType="all",removed=[],locked=false;
 function trash(l){const t=new Date().toISOString();removed=[...l.map(m=>Object.assign({},m,{removedAt:t})),...removed].filter(x=>Date.now()-new Date(x.removedAt)<7*864e5).slice(0,300)}
 const SKs=()=>Object.keys(cfg.sess||{});
@@ -802,7 +802,7 @@ function licFrom(d,mobile){const ex=d.exp||"";
   if(ex&&ex<T())return{ok:false,why:"This license expired on "+fd(ex)+". Contact the seller to renew."};
   return{ok:true,name:d.name||"",plan:d.plan||"",mobile,exp:ex}}
 async function checkLic(){
- const token=localStorage.getItem('management-owner-session');
+ const token=(localStorage.getItem('management-owner-session')||sessionStorage.getItem('management-owner-session'));
  if(!token)return{ok:false,why:'Owner login required.'};
  try{
   const r=await fetch('https://management-live.dikshantkhillare02.workers.dev/api/me',{headers:{authorization:'Bearer '+token},credentials:'omit'});
@@ -954,8 +954,8 @@ function refreshNow(force){const a=document.activeElement,busy=!!(a&&/^(INPUT|SE
   if(busy||document.querySelector?.("dialog[open]"))return;
   if(dc){const fs=$("fs");if(fs&&fs.value===lastDay)fs.value=T();lastDay=T()}
   render()}
-function startRefresh(){clearInterval(rfT);const n=parseInt(cfg.refresh==null?"30":cfg.refresh);rfT=n>0?setInterval(()=>{refreshNow(false);relic(false)},n*1000):null}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&parseInt(cfg.refresh==null?"30":cfg.refresh)>0)refreshNow(true)});
+function startRefresh(){clearInterval(rfT);rfT=null}
+
 window.addEventListener("storage",e=>{if(LIC.ok&&e.key===recordKey()){load();const a=document.activeElement;if(!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))fillSettings();render()}});
 let lastSync=0;
 async function syncLic(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);
@@ -977,14 +977,14 @@ function licNotes(o,n){const L=[];
 async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync=Date.now();
   const had=!!syncGet().at,before=plansSig();await syncLic();const plansChanged=had&&before!==plansSig();
   lpUI();licUI();const n=await checkLic();const notes=[];
-  if(!n.ok){localStorage.removeItem("management-owner-session");location.replace("./");return}
+  if(!n.ok){localStorage.removeItem("management-owner-session");sessionStorage.removeItem("management-owner-session");location.replace("./");return}
   if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){notes.push(...licNotes(LIC,n));LIC=n;load();fillSettings();licUI();render()}
   if(plansChanged)notes.push("Plans, prices or the seller's contact were updated.");
   if(notes.length){if(!updPending)showBar("Updated just now:",notes,false,5000);toast(notes[0])}}
-setInterval(()=>{if(!document.hidden)relic(false)},60000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)relic(false)});
+
+
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-22-keygen-authority";
+const APP_VERSION="2026-12-22-live-portal-v1";
 const APP_NOTES=["Google Drive remembers the connected account and avoids forcing repeated consent.","If Google cannot renew access without interaction, local data stays safe and Sync now asks you to reconnect.","Members and attendance keep their existing backup and Keygen formats."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
@@ -1027,7 +1027,7 @@ function whatsNew(){
   try{if(localStorage.getItem(SEEN)===APP_VERSION)return;localStorage.setItem(SEEN,APP_VERSION);localStorage.removeItem(WN)}catch(e){}
   showBar("App updated · "+APP_VERSION,APP_NOTES,false,5000);
 }
-setInterval(()=>{if(!document.hidden)updCheck()},60000);
+
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)updCheck()});
 /* Install as an app (own icon, no browser bar) */
 let instEv=null;
@@ -1144,7 +1144,7 @@ function fillSess(){const sig=JSON.stringify(cfg.sess);if(sig===sessSig)return;s
 function focusNewMember(){showTab("members");$("addMemberCard").scrollIntoView({block:"start"});$("fn").focus()}
 $("quickAdd").onclick=focusNewMember;$("memberQuickAdd").onclick=focusNewMember;
 function showTab(t){if(t==="attendance"&&!Attendance.enabled())return;tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings","attendance"].forEach(n=>$("p-"+n).hidden=n!==t);if(t==="attendance"){Attendance.refresh();Attendance.sync()}else if(t==="overview"||t==="reminders"||t==="members"){render();if(t!=="overview"&&Attendance.enabled())Attendance.sync()}}
-function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"30":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;$("remLang").value=cfg.remLang||"en";planList();drawSw();fillDriveUI()}
+function fillSettings(){sessList();$("rfs").value=String(cfg.refresh==null?"0":cfg.refresh);$("sName").value=cfg.gym;$("sTag").value=cfg.tag;$("sLogo").value=cfg.logo;$("sUpi").value=cfg.upi;$("tpl").value=cfg.tpl;$("remLang").value=cfg.remLang||"en";planList();drawSw();fillDriveUI()}
 function drawSw(){const dz=locked?" disabled":"";$("sw").innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${cfg.color===c}"${dz}></button>`).join("")+`<input type="color" id="cc" value="${cfg.color}" aria-label="Custom color"${dz}>`}
 document.addEventListener("click",e=>{
   const tb=e.target.closest("#tabs button");if(tb)showTab(tb.dataset.t);
@@ -1355,7 +1355,7 @@ $("cloudDisconnect").onclick = () => {
   DriveSync.disconnect(); fillDriveUI();
 };
 window.addEventListener("online",queueCloud);
-setInterval(() => { if (!document.hidden) queueCloud(); },30000);
+
 
 
 
@@ -1371,7 +1371,8 @@ if(type!==prior&&!confirm("Change future billing type? Existing attendance bills
 const start=$("editStart").value;if(!ISO_D.test(start)||type!=="attendance"&&(!ISO_D.test($("editUntil").value)||!PN[$("editPlan").value])){toast("Enter a valid start date, plan and paid-until date.");return}
 Object.assign(m,{name,phone,start,note:$("editNote").value.trim()});if(type!=="attendance")Object.assign(m,{plan:$("editPlan").value,session:$("editSession").value,paidUntil:$("editUntil").value});if(type==="legacy")delete m.billingType;else m.billingType=type;save();render();$("memberEditor").close();toast("Member updated.")};
 
-$('ownerSignOut').onclick=async()=>{const token=localStorage.getItem('management-owner-session');try{if(token)await fetch('https://management-live.dikshantkhillare02.workers.dev/api/logout',{method:'POST',headers:{authorization:'Bearer '+token},credentials:'omit'})}finally{localStorage.removeItem('management-owner-session');location.replace('./')}};
+$('ownerRefresh').onclick=()=>{refreshNow(true);relic(false);queueCloud();Attendance.sync();if(typeof OwnerPortal!=='undefined')OwnerPortal.refresh();toast('Refreshing dashboard and portal…')};
+$('ownerSignOut').onclick=async()=>{const token=localStorage.getItem('management-owner-session')||sessionStorage.getItem('management-owner-session');try{if(token)await fetch('https://management-live.dikshantkhillare02.workers.dev/api/logout',{method:'POST',headers:{authorization:'Bearer '+token},credentials:'omit'})}finally{localStorage.removeItem('management-owner-session');sessionStorage.removeItem('management-owner-session');location.replace('./')}};
 Attendance.bind();
 init().then(()=>{if(typeof OwnerPortal!=="undefined")OwnerPortal.bind()}).catch(e=>{console.error(e);toast("Startup problem: "+e.message)});
 </script>

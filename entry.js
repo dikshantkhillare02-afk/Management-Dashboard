@@ -1,6 +1,8 @@
 const $=id=>document.getElementById(id);
 const panels=['entry','ownerLogin','memberLogin','register','planRequest'];
 const ownerKey='management-owner-session',memberKey='management-member-session';
+const savedToken=key=>localStorage.getItem(key)||sessionStorage.getItem(key);
+function remember(key,token,on){localStorage.removeItem(key);sessionStorage.removeItem(key);(on?localStorage:sessionStorage).setItem(key,token)}
 const API_BASE='https://management-live.dikshantkhillare02.workers.dev';
 let pending=null;
 function view(id){panels.forEach(p=>$(p).hidden=p!==id);$('flash').textContent='';}
@@ -11,28 +13,28 @@ async function auto(){
  const params=new URLSearchParams(location.search),business=params.get('business');
  if(/^\d{10}$/.test(business||'')){
   $('memberForm').elements.business_mobile.value=business;
-  const token=localStorage.getItem(memberKey);
+  const token=savedToken(memberKey);
   if(token)try{const x=await api('me',null,token);if(x.role==='member'&&x.business.mobile===business){route('member');return}}catch{}
   view('memberLogin');return;
  }
  const last=localStorage.getItem('management-last-role');
  for(const role of last?[last,last==='owner'?'member':'owner']:['owner','member']){
-  const key=role==='owner'?ownerKey:memberKey,token=localStorage.getItem(key);
+  const key=role==='owner'?ownerKey:memberKey,token=savedToken(key);
   if(!token)continue;
   try{const x=await api('me',null,token);if(x.role===role){localStorage.setItem('management-last-role',role);route(role);return}}catch{}
-  localStorage.removeItem(key);
+  localStorage.removeItem(key);sessionStorage.removeItem(key);
  }
  view('entry');
 }
 $('chooseOwner').onclick=()=>view('ownerLogin');$('chooseMember').onclick=()=>view('memberLogin');$('chooseRegister').onclick=()=>view('register');
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>{pending=null;view('entry')});
-$('ownerForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;const input=Object.fromEntries(new FormData(e.target));
- try{const x=await api('login',input);localStorage.setItem(ownerKey,x.session_token);localStorage.setItem('management-last-role','owner');route('owner')}
+$('ownerForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;const input=Object.fromEntries(new FormData(e.target));const save=!!input.remember;delete input.remember;
+ try{const x=await api('login',input);remember(ownerKey,x.session_token,save);localStorage.setItem('management-last-role','owner');route('owner')}
  catch(err){if(err.account_state==='verification_required'){$('registerForm').elements.mobile.value=input.mobile;view('register');message('Enter the private account code from your Keygen seller to claim this mobile.',true)}else if(err.plan_required){pending=input;$('planMessage').textContent=err.account_state==='expired'?'Your Keygen plan has expired. Choose a plan to renew.':'Your Keygen plan is Off or not published yet. You may change the requested plan.';$('planForm').elements.plan.value=['1 Month','3 Months','1 Year'].includes(err.requested_plan)?err.requested_plan:'1 Month';view('planRequest')}else message(err.message,true)}
  finally{button.disabled=false}
 };
 $('memberForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;
- try{const x=await api('member/login',Object.fromEntries(new FormData(e.target)));localStorage.setItem(memberKey,x.session_token);localStorage.setItem('management-last-role','member');route('member')}
+ try{const input=Object.fromEntries(new FormData(e.target));const save=!!input.remember;delete input.remember;const x=await api('member/login',input);remember(memberKey,x.session_token,save);localStorage.setItem('management-last-role','member');route('member')}
  catch(err){message(err.message,true)}finally{button.disabled=false}
 };
 $('registerForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;

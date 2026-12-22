@@ -923,7 +923,7 @@ const Attendance=(()=>{
   window.addEventListener('online',sync);
   window.addEventListener('storage',e=>{if(scope&&e.key?.startsWith(scope)){delete cache[e.key.slice(scope.length)];refresh()}});
   setInterval(()=>{if(!document.hidden){const old=lastToday;dateInit();if(lastToday!==old&&enabled()){refresh();sync()}}},15000);
-  setInterval(()=>{if(!document.hidden&&connection())sync()},45000);
+
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){dateInit();refresh();sync()}});
  }
  return {portalProfile,portalImport,portalReports,portalZone:()=>cfgA().timezone,portalReady:()=>enabled()&&!busy&&!pendingBuckets().length,portalSettingsMatch:remote=>same(current("settings"),remote||{}),portalConfigReady:()=>!!scope&&!!entry("settings")&&!busy&&!pendingBuckets().length,viewState,restoreView,syncBusy:()=>busy||reportBusy,bind,hook,refresh,sync,memberButton,exportAll,restoreAll,enabled,ensure:sync,prepareNewMember,recordNewCredit,resetNewMember,memberSessionsText,memberStatus};
