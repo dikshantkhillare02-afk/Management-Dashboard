@@ -1,10 +1,12 @@
 {
-  "version": "2026-12-22-live-portal-v1",
+  "version": "2026-12-22-live-portal-v3",
   "releaseNotes": [
     "Refreshed owner and member sign-in with 30-day remember option.",
     "Live member attendance notifications in the open owner dashboard.",
     "Keygen controls attendance portal member capacity; manual attendance stays available.",
-    "Manual Refresh buttons replace repeated full dashboard and member polling."
+    "Manual Refresh buttons replace repeated full dashboard and member polling.",
+    "Portal members are grouped by joining month; View member opens the matching dashboard member.",
+    "Plans show included portal members and \u20b9200 per extra 50 per month; active owners can request capacity without a renewal prompt."
   ],
   "notes": [
     "Replaced the Google Sheets / Apps Script backend with Google Drive. Members, plans, bills and attendance are now stored in one private file per customer in their own Google Drive, connected with a single Google sign-in instead of a pasted Apps Script link and a recovery code. The 'Refresh Sheet reports' button is now 'Sync now'; use the existing PDF downloads for reports.",

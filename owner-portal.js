@@ -20,19 +20,34 @@ const OwnerPortal=(()=>{
   const match=(m,q)=>(m.name+' '+(m.phone||m.mobile)).toLowerCase().includes(q.trim().toLowerCase());
   const select=el('portalMember'),old=select.value;select.replaceChildren(new Option('Choose member',''));
   for(const p of available.filter(p=>match(p,el('portalSearchAdd').value)))select.add(new Option(p.name+' · '+p.phone,p.id));select.value=old;if(!select.value)select.value='';
-  const list=el('portalMembers');list.replaceChildren();
+  const list=el('portalMembers');
+  const openMonths=new Set([...list.querySelectorAll('details[data-month]')].filter(d=>d.open).map(d=>d.dataset.month));
+  list.replaceChildren();
+  const byMonth=new Map();
   for(const m of active.filter(m=>match(m,el('portalSearchList').value))){
+   const joined=members.find(p=>String(p.id)===String(m.id))?.start||'';
+   const key=/^\d{4}-\d{2}/.test(joined)?joined.slice(0,7):'unknown';
+   if(!byMonth.has(key))byMonth.set(key,[]);byMonth.get(key).push(m);
+  }
+  for(const [month,group] of [...byMonth].sort(([a],[b])=>b.localeCompare(a))){
+   const section=document.createElement('details');section.dataset.month=month;section.open=openMonths.has(month);
+   const heading=document.createElement('summary');
+   const label=month==='unknown'?'Joining month unavailable':new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+   heading.textContent=label+' · '+group.length+' member'+(group.length===1?'':'s')+' · View members';section.append(heading);
+   for(const m of group){
    const row=document.createElement('div');row.className='card';row.style.marginTop='8px';
    const title=document.createElement('b');title.textContent=m.name+' · '+m.phone;row.append(title);
    const actions=document.createElement('div');actions.className='acts';
    const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=label;b.disabled=busy;b.onclick=()=>run(fn);actions.append(b)};
-   button('View member',async()=>{const p=profiles().find(x=>String(x.id)===String(m.id));el('portalViewName').textContent=m.name;el('portalViewDetails').textContent='Mobile: '+m.phone+' · Sessions: '+(p?.sessions.map(x=>x.name).join(', ')||'None')+' · Portal access: active';el('portalMemberView').showModal()});
+   button('View member',async()=>{window.dispatchEvent(new CustomEvent('management:view-member',{detail:{id:m.id}}))});
    button('Regenerate access',async()=>{if(confirm('Replace this member’s access code?'))await grant(m.id)});
    button('Revoke access',async()=>{if(!confirm('Revoke this member’s portal access?'))return;await api('members/'+m.worker_id+'/access','POST',{enabled:false});issued.delete(m.id);state=await api('bridge/state');draw();status('Access revoked.')});
    const secret=issued.get(m.id);
    if(secret){const link=document.createElement('a');link.className='btn sm';link.textContent='Send Portal on WhatsApp';link.target='_blank';link.rel='noopener noreferrer';link.href='https://wa.me/91'+m.phone+'?text='+encodeURIComponent('Attendance Portal: '+new URL('member.html?business='+encodeURIComponent(LIC.mobile),location.href).href+'\nYour mobile: '+m.phone+'\nAccess code: '+secret);actions.append(link)}
    else button('Send Portal on WhatsApp',async()=>{if(confirm('Generate a fresh access code to share? The old code will stop working.'))await grant(m.id)});
-   row.append(actions);list.append(row);
+   row.append(actions);section.append(row);
+   }
+   list.append(section);
   }
   if(!list.children.length)list.textContent=active.length?'No matching member.':'No enabled members yet.';
   el('portalAdd').disabled=busy||!ready()||active.length>=(state.portal_limit??50);el('portalSync').disabled=busy;
@@ -109,7 +124,6 @@ const OwnerPortal=(()=>{
   el('portalLogout').onclick=()=>run(async()=>{await api('logout','POST');token='';localStorage.removeItem(key);sessionStorage.removeItem(key);disconnect();issued.clear();state=null;draw();status('Portal disconnected on this device.')});
   el('portalEnabled').onchange=e=>run(async()=>{const enabled=e.target.checked;
    if(enabled)await verified();await api('portal','PATCH',{enabled});state=await api('bridge/state');draw();status(enabled?'Portal enabled. Choose members to grant access.':'Portal disabled. Records remain saved.');if(enabled){schedule();connect()}else disconnect()});
-  el('portalViewClose').onclick=()=>el('portalMemberView').close();
   el('portalAdd').onclick=()=>run(()=>grant(el('portalMember').value));
   el('portalSync').onclick=()=>schedule(0);
   el('portalSearchAdd').oninput=el('portalSearchList').oninput=draw;

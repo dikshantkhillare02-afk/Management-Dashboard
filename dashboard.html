@@ -511,6 +511,10 @@ html[data-theme="light"] tr:hover td{background:#eaf0f8}
 html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transparent}
 .att-bill-actions a[data-att-whatsapp]{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;min-width:0;overflow-wrap:anywhere}
 @media(max-width:640px){.att-bill-actions a[data-att-whatsapp]{width:100%}}
+
+.portal-months details{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:var(--surface)}
+.portal-months summary{cursor:pointer;font-weight:750;padding:6px;list-style-position:inside}
+.portal-months details>.card{margin:10px 0 0;padding:14px}
 </style>
 </head>
 <body>
@@ -646,7 +650,8 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
 </section>
 <section id="p-settings" hidden>
   <div class="card" id="instCard" hidden><h2>Install as an app</h2><p class="note" id="instTx"></p><div class="acts"><button class="btn pri" id="instBtn" type="button" hidden>Install app</button></div></div>
-  <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="lps one" id="actPlan" hidden></div><div id="actForm"><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" id="actChg" type="button" hidden>Use another mobile number</button></div><h3 id="lpH">Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p></div>
+  <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="lps one" id="actPlan" hidden></div><div id="actForm"><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" id="actChg" type="button" hidden>Use another mobile number</button></div><h3 id="lpH">Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p>
+    <div id="addonCard" hidden><h3>Need more portal members?</h3><p id="addonInfo" class="note"></p><label for="addonBlocks">Extra portal members</label><select id="addonBlocks"><option value="1">+50 members · ₹200/month</option><option value="2">+100 members · ₹400/month</option><option value="3">+150 members · ₹600/month</option><option value="4">+200 members · ₹800/month</option><option value="5">+250 members · ₹1,000/month</option></select><p id="addonCost" class="note"></p><button class="btn pri" id="addonRequest" type="button">Request extra portal capacity</button><p id="addonStatus" class="note" role="status"></p></div></div>
   <div class="card">
     <h2>Your business</h2>
     <div class="f2">
@@ -673,7 +678,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
   <div class="card" id="portalSettings"><h2>Attendance Portal</h2>
     <p class="note" id="portalStatus" role="status">Sign in to link your members to the portal.</p>
     <form id="portalLogin"><label for="portalOwnerMobile">Owner mobile</label><input id="portalOwnerMobile" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required><label for="portalOwnerPassword">Owner password</label><input id="portalOwnerPassword" type="password" autocomplete="current-password" required><div class="acts"><button class="btn pri" type="submit">Connect portal</button></div></form>
-    <div id="portalControls" hidden><div class="acts"><label class="att-check"><input type="checkbox" id="portalEnabled"> Enable Attendance Portal</label><button class="btn" id="portalSync" type="button">Sync portal now</button><button class="btn" id="portalLogout" type="button">Disconnect portal on this device</button></div><p class="note" id="portalReview" role="status"></p><p id="portalCounts" class="note"></p><label for="portalSearchAdd">Find a member</label><input id="portalSearchAdd" type="search" placeholder="Search name or mobile"><label for="portalMember">Choose attendance member</label><select id="portalMember"></select><div class="acts"><button class="btn pri" id="portalAdd" type="button">Give member access</button></div><h3>Portal members</h3><label for="portalSearchList">Search portal members</label><input id="portalSearchList" type="search"><div id="portalMembers"></div><dialog id="portalMemberView"><div class="card"><h2 id="portalViewName"></h2><p id="portalViewDetails"></p><button class="btn pri" type="button" id="portalViewClose">Close</button></div></dialog></div>
+    <div id="portalControls" hidden><div class="acts"><label class="att-check"><input type="checkbox" id="portalEnabled"> Enable Attendance Portal</label><button class="btn" id="portalSync" type="button">Sync portal now</button><button class="btn" id="portalLogout" type="button">Disconnect portal on this device</button></div><p class="note" id="portalReview" role="status"></p><p id="portalCounts" class="note"></p><label for="portalSearchAdd">Find a member</label><input id="portalSearchAdd" type="search" placeholder="Search name or mobile"><label for="portalMember">Choose attendance member</label><select id="portalMember"></select><div class="acts"><button class="btn pri" id="portalAdd" type="button">Give member access</button></div><h3>Portal members</h3><label for="portalSearchList">Search portal members</label><input id="portalSearchList" type="search"><div id="portalMembers" class="portal-months"></div></div>
   </div>
   <div class="card" id="shCard"><h2>Google Drive backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect Google Drive backup.</p><p class="note" style="margin:4px 0 10px">Members, plans, bills and attendance are saved to a private file in your own Google Drive. Sign in with the same Google account on another device to restore — no recovery code needed.</p><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudConnect">Connect Google Drive</button><button class="btn" type="button" id="cloudDisconnect" hidden>Disconnect</button></div></div>
   <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
@@ -808,19 +813,20 @@ async function checkLic(){
   const r=await fetch('https://management-live.dikshantkhillare02.workers.dev/api/me',{headers:{authorization:'Bearer '+token},credentials:'omit'});
   if(!r.ok)return{ok:false,why:'Owner plan is inactive or login has expired.'};
   const x=await r.json();if(x.role!=='owner')return{ok:false,why:'Owner login required.'};
-  return{ok:true,name:x.business.name||'',plan:x.business.plan||'',mobile:x.business.mobile,exp:x.business.expires_at||''};
+  return{ok:true,name:x.business.name||'',plan:x.business.plan||'',mobile:x.business.mobile,exp:x.business.expires_at||'',portalLimit:x.business.portal_limit};
  }catch(e){return LIC.ok?LIC:{ok:false,why:'Cannot verify owner plan. Check your internet connection.'}}
 }
 /*LIC-END*/
-const LP_DEF=[{id:"l1",name:"1 Month",price:499,months:1},{id:"l3",name:"3 Months",price:1299,months:3},{id:"l12",name:"1 Year",price:4499,months:12},{id:"life",name:"Lifetime",price:9999,months:0}];
+const LP_DEF=[{id:"l1",name:"1 Month",price:499,months:1,portal_limit:50},{id:"l3",name:"3 Months",price:1299,months:3,portal_limit:50},{id:"l12",name:"1 Year",price:4499,months:12,portal_limit:50},{id:"life",name:"Lifetime",price:9999,months:0,portal_limit:50}];
 function lpGet(){try{const x=JSON.parse(localStorage.getItem("gymdesk-sync")||"{}");if(Array.isArray(x.plans)&&x.plans.length)return x.plans}catch(e){}return LP_DEF}
+const basePortalLimit=p=>Number.isSafeInteger(Number(p?.portal_limit))&&Number(p.portal_limit)>=0?Number(p.portal_limit):50;
 const lpDur=n=>!n?"Lifetime":n%12===0?(n/12)+(n===12?" year":" years"):n+(n===1?" month":" months");
-function lpUI(){const L=lpGet();$("lps").innerHTML=L.map(p=>{const mine=LIC.ok&&LIC.plan&&p.name===LIC.plan;return `<button class="lp${mine?" mine":""}" type="button" data-lp="${esc(p.id)}">${mine?'<span class="pill ok tag">Your plan</span>':""}<b>${esc(p.name)}</b><div class="pr">${rs(p.price)}</div><span class="note">${lpDur(+p.months)}</span><div class="go">${mine?"Renew this plan":"View details"}</div></button>`}).join("");$("lpn").hidden=!L.length}
+function lpUI(){const L=lpGet();$("lps").innerHTML=L.map(p=>{const mine=LIC.ok&&LIC.plan&&p.name===LIC.plan;return `<button class="lp${mine?" mine":""}" type="button" data-lp="${esc(p.id)}">${mine?'<span class="pill ok tag">Your plan</span>':""}<b>${esc(p.name)}</b><div class="pr">${rs(p.price)}</div><span class="note">${lpDur(+p.months)} · ${basePortalLimit(p)} portal members included</span><p class="note">Extra 50 portal members: ₹200/month per block, billed separately.</p><div class="go">View details</div></button>`}).join("");$("lpn").hidden=!L.length}
 let ppCur=null;
 function ppOpen(id){const L=lpGet(),p=L.find(x=>String(x.id)===String(id))||L[0];if(!p)return;ppCur=p;
   const pts=String(p.details||"").split("\n").map(x=>x.trim()).filter(Boolean);
   $("pp").innerHTML=`<div class="in"><button class="btn" id="ppBack" type="button">Back to the app</button>
-  <div class="card" style="margin-top:12px"><h2 style="font-size:26px">${esc(p.name)}</h2><div style="font:800 38px Sora,Archivo,sans-serif;color:var(--brand)">${rs(p.price)}</div><p class="note">${lpDur(+p.months)}</p>${pts.length?`<ul style="list-style:none;padding:0;margin:0">${pts.map(x=>`<li style="padding:8px 0;border-top:1px solid var(--line)">${esc(x)}</li>`).join("")}</ul>`:""}</div>
+  <div class="card" style="margin-top:12px"><h2 style="font-size:26px">${esc(p.name)}</h2><div style="font:800 38px Sora,Archivo,sans-serif;color:var(--brand)">${rs(p.price)}</div><p class="note">${lpDur(+p.months)} · ${basePortalLimit(p)} portal members included. Extra 50 portal members: ₹200/month per block, billed separately.</p>${pts.length?`<ul style="list-style:none;padding:0;margin:0">${pts.map(x=>`<li style="padding:8px 0;border-top:1px solid var(--line)">${esc(x)}</li>`).join("")}</ul>`:""}</div>
   <div class="card"><h2>Request this plan</h2><p class="note">Enter your details and press Next. Your request opens in WhatsApp for the seller. Your plan is activated on your mobile number after the seller confirms your payment.</p>
   <div class="f2" style="margin:12px 0"><div><label for="ppn">Your name or business name</label><input id="ppn"></div><div><label for="ppm">Mobile number</label><input id="ppm" inputmode="numeric" maxlength="10" placeholder="10 digits"></div><div><label for="ppe">Email (optional)</label><input id="ppe" type="email" placeholder="owner@example.com"></div></div>
   <div id="ppErr" style="color:var(--bad);font-size:14px;min-height:20px"></div><div class="acts"><button class="btn pri" id="ppSend" type="button">Next</button><button class="btn" id="ppWa" type="button" hidden>Also send on WhatsApp</button></div><p class="note" id="ppDone"></p><textarea id="ppPv" readonly hidden aria-label="Request message"></textarea></div></div>`;
@@ -862,10 +868,16 @@ function licUI(){const st=$("actSt"),b=$("lic"),box=$("actPlan");try{if(!$("amob
     const when=LIC.exp?"Active until "+fd(LIC.exp)+(left===0?" · expires today":" · "+left+" day"+(left===1?"":"s")+" left"):"Lifetime · no expiry";
     box.innerHTML='<div class="lp cur"><span class="pill ok tag">Active plan</span><b>'+esc(LIC.plan||"Your plan")+'</b>'+(pl?'<div class="pr">'+rs(pl.price)+'</div><span class="note">'+lpDur(+pl.months)+'</span>':'')+'<div class="go'+(left!==null&&left<=7?' warn':'')+'">'+esc(when)+'</div></div>';
     box.hidden=false;st.textContent="Active"+(LIC.name?" for "+LIC.name:"")+". Your current plan and expiry date are shown below.";lpUI();
-    $("actForm").hidden=!actEdit;$("actChg").hidden=actEdit;$("lpH").textContent="Renew or change plan";b.hidden=true}
-  else{lpUI();box.hidden=true;$("actForm").hidden=false;$("actChg").hidden=true;$("lpH").textContent="Plans and prices";
+    $("actForm").hidden=true;$("actChg").hidden=true;$("lpH").hidden=true;$("lps").hidden=true;$("lpn").hidden=true;
+    $("addonCard").hidden=false;$("addonInfo").textContent='Your current portal limit is '+(Number.isSafeInteger(Number(LIC.portalLimit))?Number(LIC.portalLimit):basePortalLimit(pl))+' members. Extra capacity is ₹200 per month for each additional 50, billed separately after seller confirmation.';$("addonBlocks").dispatchEvent(new Event('change'));b.hidden=true}
+  else{lpUI();box.hidden=true;$("actForm").hidden=false;$("actChg").hidden=true;$("lpH").hidden=false;$("lps").hidden=false;$("lpn").hidden=false;$("addonCard").hidden=true;$("lpH").textContent="Plans and prices";
     st.textContent="Demo mode: you can try everything, but nothing is saved. Enter your registered mobile number to unlock saving."+(SELLER?" To register: "+SELLER+".":"")+(LIC.why?" "+LIC.why:"");
     b.hidden=false;b.innerHTML="<span><b>Demo mode</b> · changes are not saved.</span><button class=\"btn sm pri\" id=\"goAct\" type=\"button\">Activate</button>"}}
+$("addonBlocks").onchange=()=>{const count=Number($("addonBlocks").value)||1;$("addonCost").textContent='Total additional charge: '+rs(count*200)+'/month for '+(count*50)+' extra portal members.'};
+$("addonRequest").onclick=()=>{if(!LIC.ok)return;const count=Math.max(1,Math.min(5,Number($("addonBlocks").value)||1)),text='Hello, I would like '+(count*50)+' extra attendance portal members ('+count+' block'+(count===1?'':'s')+' × ₹200/month = '+rs(count*200)+'/month), billed separately. Business: '+(LIC.name||cfg.gym)+'. Owner mobile: '+LIC.mobile+'. Please confirm payment and apply the new limit in Keygen.';
+ const seller=ppSellerNo();if(seller){window.open('https://wa.me/'+seller+'?text='+encodeURIComponent(text),'_blank','noopener');$("addonStatus").textContent='WhatsApp opened. Press Send to submit your request. The limit changes only after the seller applies it.'}
+ else{$("addonStatus").textContent=text+' Copy this message and send it to the seller.'}
+};
 document.addEventListener("click",e=>{if(e.target.id==="actChg"){actEdit=true;licUI();$("amob").focus()}});
 document.addEventListener("click",e=>{if(e.target.id==="goAct")showTab("settings")});
 $("act").onclick=async()=>{const mob=$("amob").value.replace(/\D/g,"");if(mob.length!==10){toast("Enter your 10-digit registered mobile number.");return}
@@ -984,7 +996,7 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 
 
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-22-live-portal-v1";
+const APP_VERSION="2026-12-22-live-portal-v3";
 const APP_NOTES=["Google Drive remembers the connected account and avoids forcing repeated consent.","If Google cannot renew access without interaction, local data stays safe and Sync now asks you to reconnect.","Members and attendance keep their existing backup and Keygen formats."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
@@ -1141,6 +1153,14 @@ function fillSess(){const sig=JSON.stringify(cfg.sess);if(sig===sessSig)return;s
   const o=SKs().map(k=>`<option value="${k}">${esc(sn(k))}</option>`).join("");
   const a=$("fsn"),v=a.value;a.innerHTML=o;if(v)a.value=v;
   const f=$("sf"),w=f.value||"all";f.innerHTML='<option value="all">All batches</option>'+o+'<option value="none">Not set</option>';f.value=w}
+window.addEventListener('management:view-member',event=>{
+  const member=members.find(m=>String(m.id)===String(event.detail?.id));
+  if(!member){toast('Member is not available on this dashboard. Refresh and try again.');return}
+  q=member.phone;flt='all';sf='all';memberType='all';
+  $('memberTypeFilter').value='all';$('sf').value='all';
+  showTab('members');render();$('q').value=q;
+  $('tbl').scrollIntoView({behavior:'smooth',block:'start'});
+});
 function focusNewMember(){showTab("members");$("addMemberCard").scrollIntoView({block:"start"});$("fn").focus()}
 $("quickAdd").onclick=focusNewMember;$("memberQuickAdd").onclick=focusNewMember;
 function showTab(t){if(t==="attendance"&&!Attendance.enabled())return;tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));["overview","members","reminders","settings","attendance"].forEach(n=>$("p-"+n).hidden=n!==t);if(t==="attendance"){Attendance.refresh();Attendance.sync()}else if(t==="overview"||t==="reminders"||t==="members"){render();if(t!=="overview"&&Attendance.enabled())Attendance.sync()}}
