@@ -1,35 +1,39 @@
 {
  "v": 3,
- "updated": "2026-12-21T16:30:05.081Z",
+ "updated": "2026-12-22T12:26:57.790Z",
  "customers": {
   "522d898ba66583ab93ced6192e3c41166312f2571cfaa73b06c43fca13327ff2": {
    "o": 1,
    "x": "",
    "n": "Dikshant",
-   "p": ""
+   "p": "",
+   "q": 50
   }
  },
  "plans": [
   {
    "id": "l1",
    "name": "1 Month",
-   "price": 399,
+   "price": 499,
    "months": 1,
-   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose"
+   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose",
+   "portal_limit": 50
   },
   {
    "id": "l3",
    "name": "3 Months",
    "price": 999,
    "months": 3,
-   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose"
+   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose",
+   "portal_limit": 50
   },
   {
    "id": "l12",
    "name": "1 Year",
    "price": 3799,
    "months": 12,
-   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose"
+   "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose",
+   "portal_limit": 50
   }
  ],
  "seller": "9699146492",
