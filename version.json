@@ -1,12 +1,14 @@
 {
-  "version": "2026-12-22-live-portal-v3",
+  "version": "2026-12-23-live-portal-v4",
   "releaseNotes": [
+    "Attendance appears from D1 before Drive confirmation. Existing live notifications retained, with a 10-second attendance-only check.",
+    "Member attendance is displayed after safe saving; final bills wait for Drive.",
     "Refreshed owner and member sign-in with 30-day remember option.",
     "Live member attendance notifications in the open owner dashboard.",
     "Keygen controls attendance portal member capacity; manual attendance stays available.",
     "Manual Refresh buttons replace repeated full dashboard and member polling.",
     "Portal members are grouped by joining month; View member opens the matching dashboard member.",
-    "Plans show included portal members and \u20b9200 per extra 50 per month; active owners can request capacity without a renewal prompt."
+    "Plans show included portal members and ₹200 per extra 50 per month; active owners can request capacity without a renewal prompt."
   ],
   "notes": [
     "Replaced the Google Sheets / Apps Script backend with Google Drive. Members, plans, bills and attendance are now stored in one private file per customer in their own Google Drive, connected with a single Google sign-in instead of a pasted Apps Script link and a recovery code. The 'Refresh Sheet reports' button is now 'Sync now'; use the existing PDF downloads for reports.",
@@ -20,7 +22,7 @@
     "WhatsApp monthly bills open the saved member number directly. Missing numbers show an error. Download the PDF separately to attach it.",
     "All PDF downloads now share a clean professional format: business header, report context, summary cards, aligned tables, colored financial status, totals and numbered pages. Calculations and stored data are unchanged.",
     "Daily / Sessions and Monthly Bills have All billing modes, Per Day and Fixed Monthly filters above membership status. Monthly totals and filtered PDF follow the mode; daily summary follows selected mode.",
-    "Monthly bills always show numeric Pending and Credit amounts for loaded records, including \u20b90. Unsynced opening credit uses clearly marked estimates; payment and export safeguards remain.",
+    "Monthly bills always show numeric Pending and Credit amounts for loaded records, including ₹0. Unsynced opening credit uses clearly marked estimates; payment and export safeguards remain.",
     "Attendance-only registration supports optional Credit and monthly top-ups. Unused credit carries forward automatically without counting it as new cash; the PDF Credit column precedes Total Bill and has no grand total. Requires the new Google Apps Script.",
     "Attendance-list PDF shows Total bill, Received and Pending (zero when paid) after Attendance, with column totals and a month-end in-app reminder in the configured business timezone.",
     "Attendance Plans totals reordered to Total, Received, Pending; received amount uses existing light green and pending amount uses existing light red.",
