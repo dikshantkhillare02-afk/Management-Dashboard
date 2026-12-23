@@ -1,6 +1,9 @@
 {
-  "version": "2026-12-23-live-portal-v4",
+  "version": "2026-12-23-safe-ledger-v5",
   "releaseNotes": [
+    "Serialize Drive writes; preserve conflicting local changes.",
+    "Carry both credit and pending balances through months without rewriting old transactions.",
+    "Recover interrupted attendance writes and include saved credit in backups.",
     "Attendance appears from D1 before Drive confirmation. Existing live notifications retained, with a 10-second attendance-only check.",
     "Member attendance is displayed after safe saving; final bills wait for Drive.",
     "Refreshed owner and member sign-in with 30-day remember option.",

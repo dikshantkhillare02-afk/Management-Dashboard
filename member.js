@@ -98,7 +98,7 @@ function render(x,data,bridge){
   $('billNote').textContent=live.provisional?(live.unknown?'Attendance saved. Final bill and credit await owner sync.':'Provisional bill · attendance saved, awaiting owner Drive confirmation.'):bridge.profile?'Confirmed by your business dashboard.':'Saved in the portal.';
   $('downloadBill').disabled=live.provisional||live.unknown;
   $('billMonthLabel').textContent='Bill month · '+selected;$('totalBill').textContent=live.unknown&&!live.estimatedCharges?'—':money(charge);
-  const bill=$('bill');bill.replaceChildren();for(const [label,value,cls] of [['Received',money(paid),'green'],['Opening credit',money(credit),''],['Available credit',money(available),'green'],['Pending',money(balance),'orange']]){const row=node('div');row.append(node('span',label),node('strong',live.unknown?'—':value,cls));bill.append(row)}
+  const bill=$('bill');bill.replaceChildren();for(const [label,value,cls] of [['Received',money(paid),'green'],['Credit',money(available),'green'],['Pending',money(balance),'orange']]){const row=node('div');row.append(node('span',label),node('strong',live.unknown?'—':value,cls));bill.append(row)}
 }
 
 const b=new URLSearchParams(location.search).get('business');if(/^\d{10}$/.test(b||''))$('businessMobile').value=b;

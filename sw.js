@@ -1,5 +1,5 @@
 // Cache only this dashboard's static assets. Customer storage is untouched.
-const CACHE='dashboard-mobile-20261223-live-portal-v4';
+const CACHE='dashboard-mobile-20261223-safe-ledger-v5';
 const ASSETS=['./','./index.html','./dashboard.html','./entry.js','./style.css','./member.html','./member.js','./member.css','./bill-pdf.js','./member.webmanifest','./member-icon-512.png','./backup-config.js','./drive-sync.js','./attendance.js','./portal-config.js','./owner-portal.js','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.indexOf('dashboard-mobile-')===0).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

@@ -116,7 +116,7 @@ const DriveSync = (() => {
     async function request(h) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 20000);
-      try { return await fetch(url, Object.assign({}, options, { headers: h, signal: controller.signal })); }
+      try { return await fetch(url, Object.assign({}, options, { headers: h, signal: controller.signal, cache:'no-store' })); }
       catch (e) { if (e.name === 'AbortError') throw new Error('Google Drive took too long. Tap Sync now to retry.'); throw e; }
       finally { clearTimeout(timer); }
     }
@@ -165,7 +165,7 @@ const DriveSync = (() => {
   }
 
   function ensureFileId() {
-    if (fileId) return fileId;
+    // Resolve from the active customer every time, not a previous account's cached ID.
     try { fileId = localStorage.getItem(fileIdKey()) || ''; } catch (e) {}
     return fileId;
   }
@@ -186,34 +186,42 @@ const DriveSync = (() => {
     if (!res.ok) throw new Error('Could not reach Google Drive. Check the internet and try again.');
     let bundle;
     try { bundle = await res.json(); } catch (e) { throw new Error('The Google Drive backup file is unreadable.'); }
-    if (!bundle || typeof bundle !== 'object') bundle = emptyBundle(LIC.mobile);
-    if (!bundle.attendance || typeof bundle.attendance !== 'object') bundle.attendance = { buckets: {} };
-    if (!bundle.attendance.buckets || typeof bundle.attendance.buckets !== 'object') bundle.attendance.buckets = {};
+    if (!bundle || typeof bundle !== 'object'||bundle.v!==1||bundle.mobile!==LIC.mobile) throw new Error('Google Drive backup is invalid or belongs to another customer. No data was overwritten.');
+    if (!bundle.attendance||!bundle.attendance.buckets||typeof bundle.attendance.buckets!=='object'||Array.isArray(bundle.attendance.buckets))throw new Error('Attendance backup is unreadable. Export and review before making changes.');
     return bundle;
   }
 
   async function writeBundle(bundle, expectedVersion) {
     const id = ensureFileId();
     if (!id) throw new Error('Google Drive is not connected.');
-    if (expectedVersion != null) {
-      const current = await getVersion();
-      if (String(current) !== String(expectedVersion)) { const e = new Error('version-conflict'); e.code = 'version-conflict'; throw e; }
-    }
-    const res = await api('https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=media&fields=version', {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bundle)
+    if (expectedVersion == null) throw new Error('A Drive version is required for a safe write.');
+    const token=await ensureToken(false);
+    const mobile=LIC.mobile;
+    if(bundle.mobile!==mobile||id!==ensureFileId()||!isConnected())throw new Error('Customer changed; write cancelled.');
+    const res=await fetch(MANAGEMENT_WORKER_URL+'/api/drive/write',{
+      method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({fileId:id,mobile,version:String(expectedVersion),bundle}),cache:'no-store',credentials:'omit'
     });
-    if (!res.ok) throw new Error('Could not save to Google Drive. Check the internet and try again.');
-    return (await res.json()).version;
+    const result=await res.json();
+    if(res.status===409){const e=new Error('version-conflict');e.code='version-conflict';throw e}
+    if(res.status===401){accessToken='';throw new Error('Google Drive sign-in expired. Tap Sync now to reconnect.')}
+    if(!res.ok)throw new Error(result.error||'Could not save to Google Drive. Pending changes retained.');
+    return result.version;
+
   }
 
   // Reads the freshest bundle, lets mutate() decide the new bundle and a
   // result to return, then writes it back only if nobody else wrote to the
   // file meanwhile. Retries a few times on a race before giving up.
   async function update(mutate) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    const mobile=LIC.mobile,id=ensureFileId();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if(!isConnected()||LIC.mobile!==mobile||ensureFileId()!==id)throw new Error('Customer changed; write cancelled.');
       const version = await getVersion();
       const bundle = await readBundle();
       const outcome = await mutate(bundle);
+      if(outcome.result?.conflict)return outcome.result;
+      if(!isConnected()||LIC.mobile!==mobile||ensureFileId()!==id)throw new Error('Customer changed; write cancelled.');
       try { await writeBundle(outcome.bundle, version); return outcome.result; }
       catch (e) { if (e.code === 'version-conflict') continue; throw e; }
     }

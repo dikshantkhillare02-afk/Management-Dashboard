@@ -18,7 +18,7 @@ const BillPDF=(()=>{
   line(String(business||'Business')+' bill',undefined,48);y+=25;
   line('Month: ',month);line('Member: ',name);line('Confirmed sessions: ',b.sessions);
   y+=25;line('Total bill: ',money(b.charges),36);line('Received: ',money(b.paid));
-  line('Opening credit: ',money(b.opening));line('Available credit: ',money(b.credit));
+  line('Credit: ',money(b.credit));
   line('Pending amount: ',money(b.balance),36);y+=25;
   line('Generated: ',reportAt?new Date(reportAt).toISOString().slice(0,16).replace('T',' ')+' UTC':'Unavailable',25);
   line('Pending portal marks not included: ',pending,25);

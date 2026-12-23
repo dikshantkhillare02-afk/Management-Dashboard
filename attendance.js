@@ -25,7 +25,7 @@ const Attendance=(()=>{
  const current=b=>{const r=entry(b);return r?r.state:{}};
  const openingCredit=b=>entry(b)?.openingCredit||{};
  const hasEarlierPending=b=>!!scope&&Object.keys(localStorage).some(k=>{if(!k.startsWith(scope))return false;const period=k.slice(scope.length);return monthOK(period)&&period<b&&!!entry(period)?.queue?.length});
- const creditReady=b=>entry(b)?.creditVersion===1&&!entry(b)?.creditStale&&!hasEarlierPending(b);
+ const creditReady=b=>entry(b)?.creditVersion===2&&!entry(b)?.creditStale&&!hasEarlierPending(b);
  const creditNotice=b=>'Sync earlier months to update Credit.';
  const creditText=r=>'Credit: '+money(r.credit)+' · Pending: '+money(r.balance);
 
@@ -76,6 +76,7 @@ const Attendance=(()=>{
   const state={...remoteState};
   for(const ch of changes){
    const live=Object.prototype.hasOwnProperty.call(state,ch.key)?state[ch.key]:null;
+   if(same(live,ch.value))continue;
    if(!same(live,ch.old))return {conflict:true,key:ch.key};
    if(ch.value===null)delete state[ch.key];else state[ch.key]=ch.value;
   }
@@ -91,18 +92,21 @@ const Attendance=(()=>{
   if(action==='read'){
    const bundle=await DriveSync.readBundle();
    const rec=bundle.attendance.buckets[extra.bucket]||{};
-   return {ok:true,state:rec.state||{},creditVersion:1,openingCredit:rec.openingCredit||{}};
+   return {ok:true,state:rec.state||{},creditVersion:2,openingCredit:monthOK(extra.bucket)?ledgerOpening(bundle.attendance.buckets,extra.bucket):{}};
   }
   if(action==='batch'){
    return await DriveSync.update(async bundle=>{
     const rec=bundle.attendance.buckets[extra.bucket]||{state:{},openingCredit:{}};
-    let state=rec.state||{};
+    let state=rec.state||{};const applied={...(rec.appliedTransactions||{})};
     for(const op of extra.ops){
+     // The transaction marker is committed in the very same Drive write as its
+     // mutations. A lost response cannot replay an already committed operation.
+     if(applied[op.tx])continue;
      const r=applyChanges(state,op.changes);
      if(r.conflict)return {bundle,result:{conflict:true,key:r.key}};
-     state=r.state;
+     state=r.state;applied[op.tx]=1;
     }
-    bundle.attendance.buckets[extra.bucket]={state,openingCredit:rec.openingCredit||{}};
+    bundle.attendance.buckets[extra.bucket]={...rec,state,openingCredit:rec.openingCredit||{},appliedTransactions:applied};
     return {bundle,result:{ok:true}};
    });
   }
@@ -111,7 +115,7 @@ const Attendance=(()=>{
     const rec=bundle.attendance.buckets[extra.bucket]||{state:{},openingCredit:{}};
     const r=applyChanges(rec.state||{},extra.changes);
     if(r.conflict)return {bundle,result:{conflict:true,key:r.key}};
-    bundle.attendance.buckets[extra.bucket]={state:r.state,openingCredit:rec.openingCredit||{}};
+    bundle.attendance.buckets[extra.bucket]={...rec,state:r.state,openingCredit:rec.openingCredit||{}};
     return {bundle,result:{ok:true}};
    });
   }
@@ -149,7 +153,7 @@ const Attendance=(()=>{
   if(startScope!==scope)return;
   if(!remote.state||typeof remote.state!=='object')throw Error('Attendance backend must be updated.');
   r=read(b);if(r?.queue?.length)return;
-  write(b,{state:remote.state,queue:[],creditVersion:remote.creditVersion,openingCredit:remote.creditVersion===1?(remote.openingCredit||{}):(r?.openingCredit||{})});
+  write(b,{state:remote.state,queue:[],creditVersion:remote.creditVersion,openingCredit:remote.creditVersion===2?(remote.openingCredit||{}):(r?.openingCredit||{})});
  }
  async function sync(){
   if(busy)return;
@@ -211,6 +215,28 @@ const Attendance=(()=>{
  function memberButton(m){return enabled()&&eligible(m)?'<button class="btn sm" type="button" data-att-cal="'+esc(m.id)+'">Calendar</button>':''}
  function getBill(b,id){return get(b,billKey(id))}
  // Single pass through the month, shared by bills and Overview. All amounts stay in paise.
+ // Each month's brought-forward net is derived from the original journal.
+ // Positive amounts are credit; negative amounts are unpaid debt. Legacy
+ // opening-credit records are seeds only when an ID has no earlier ledger
+ // history; never add a copied opening-credit snapshot twice.
+ function ledgerOpening(buckets,target){
+  let balance=Object.create(null);const seen=new Set();
+  const periods=[...new Set([...Object.keys(buckets).filter(b=>monthOK(b)&&b<=target),target])].sort();
+  for(const month of periods){
+   const record=buckets[month]||{};
+   for(const [id,seed] of Object.entries(record.openingCredit||{})){
+    if(!seen.has(id)&&Number.isSafeInteger(seed?.amount)){balance[id]={amount:seed.amount,name:String(seed.name||'')};seen.add(id)}
+   }
+   if(month===target)return balance;
+   const next=Object.create(null);
+   for(const [id,r] of monthIndex(record.state||{},balance)){
+    seen.add(id);const net=r.credit-r.balance;
+    if(net!==0)next[id]={amount:net,name:r.bill?.name||balance[id]?.name||''};
+   }
+   balance=next;
+  }
+  return balance;
+ }
  function monthIndex(state,opening={}){
   const byMember=new Map(),getRow=id=>{if(!byMember.has(id))byMember.set(id,{days:0,sessions:0,items:0,charges:0,paid:0,balance:0,opening:0,credit:0,rows:[],bill:null});return byMember.get(id)};
   for(const [k,v] of Object.entries(state)){
@@ -321,7 +347,7 @@ const Attendance=(()=>{
   if(planCalc==='daily'){const total=currentDailySummary(today(),r?.state);dailySummary.textContent='Today’s checked charges: '+(total===null?'—':money(total.charges))}
   $a('planAttMonth').textContent='Current members · '+new Date(ym+'-01T00:00:00Z').toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'});
   for(const [id,k] of [['planAttCharges','charges'],['planAttPaid','paid'],['planAttBalance','balance'],['planAttCredit','credit'],['planAttOpening','opening']])$a(id).textContent=summary&&(k==='charges'||k==='paid'||creditReady(ym))?money(summary[k]):'—';
-  $a('planAttCreditRow').hidden=!summary||!summary.credit;$a('planAttOpeningRow').hidden=!summary||!summary.opening;
+  $a('planAttCreditRow').hidden=!summary||!summary.credit;$a('planAttOpeningRow').hidden=true;
   $a('planAttAverage').textContent=h?.average!=null?money(h.average):'—';
   $a('planAttAverageNote').textContent=h?.error?(h.average!=null?'Last loaded average; refresh when online.':'Could not load earlier months. Refresh when online.'):(!h||h.loading)?'Loading completed months…':h?.count?'Average of '+h.count+' completed calendar month'+(h.count===1?'':'s')+'; excludes this month. Average received per bill month: '+money(h.averagePaid)+'.':'No completed attendance months yet.';
   $a('planAttRefresh').disabled=!!h?.loading;
@@ -449,7 +475,7 @@ const Attendance=(()=>{
  }
  function reminderRows(b,state){
   const result=[],directory=new Map([...members,...(typeof removed!=='undefined'?removed:[])].map(m=>[String(m.id),m]));
-  for(const [id,r] of monthIndex(state,openingCredit(b)))if(r.bill&&r.balance>0){const m=directory.get(id);result.push({name:r.bill.name,phone:m?.phone||'',balance:r.balance,month:b})}
+  for(const [id,r] of monthIndex(state,openingCredit(b)))if(r.balance>0){const m=directory.get(id);result.push({name:r.bill?.name||m?.name||openingCredit(b)[id]?.name||'Member',phone:m?.phone||'',balance:r.balance,month:b})}
   return result.sort((a,b)=>b.balance-a.balance);
  }
  function drawReminders(){
@@ -542,14 +568,14 @@ const Attendance=(()=>{
    const total=(label,n,cls='')=>'<div class="att-total"><div class="note">'+label+'</div><strong class="'+cls+'">'+(n===null?'—':money(n))+'</strong></div>';
    const cell=(label,value,cls='')=>'<td role="cell" class="'+cls+'"><span aria-hidden="true" class="att-cell-label">'+label+'</span>'+value+'</td>';
    const statusCard=(key,title)=>'<button type="button" class="btn" data-att-status="'+key+'" aria-pressed="'+(feeFilter===key)+'"><span>'+title+'</span><strong>'+totalSummary[key]+'</strong></button>';
-   const head='<div class="att-totals">'+total('Total charges',totals[0])+total('Received',totals[1],'att-money-clear')+total(verified?'Pending':'Pending (estimate)',totals[2],color(totals[2]))+total(verified?'Credit':'Credit (estimate)',totalSummary.credit,'att-money-clear')+'</div><div class="att-status-totals">'+statusCard('active','Active members')+statusCard('pending','Pending members')+'</div><p class="note">Totals and counts match the displayed members and their full bills for this month.'+(totalSummary.opening?' Opening Credit: '+money(totalSummary.opening)+'.':'')+(!verified?' Pending and Credit are estimates from saved records; opening Credit may be missing or outdated. '+esc(creditNotice(month)):'')+''+(feeFilter==='inactive'?' Inactive members: '+totalSummary.inactive+'.':' Inactive history is available in the status filter.')+'</p>';
+   const head='<div class="att-totals">'+total('Total charges',totals[0])+total('Received',totals[1],'att-money-clear')+total(verified?'Pending':'Pending (estimate)',totals[2],color(totals[2]))+total(verified?'Credit':'Credit (estimate)',totalSummary.credit,'att-money-clear')+'</div><div class="att-status-totals">'+statusCard('active','Active members')+statusCard('pending','Pending members')+'</div><p class="note">Totals and counts match the displayed members and their full bills for this month.'+(!verified?' Pending and Credit are estimates from saved records; balances may be missing or outdated. '+esc(creditNotice(month)):'')+''+(feeFilter==='inactive'?' Inactive members: '+totalSummary.inactive+'.':' Inactive history is available in the status filter.')+'</p>';
    const table='<div class="att-bills-scroll"><table class="att-bills" role="table" aria-label="Monthly attendance bills"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Member</th><th scope="col" role="columnheader">Days</th><th scope="col" role="columnheader">'+esc(label())+'</th><th scope="col" role="columnheader">Charges</th><th scope="col" role="columnheader">Received</th><th scope="col" role="columnheader">'+(verified?'Pending':'Pending (estimate)')+'</th><th scope="col" role="columnheader">'+(verified?'Credit':'Credit (estimate)')+'</th><th scope="col" role="columnheader">Actions</th></tr></thead><tbody role="rowgroup">'+rows.map(({m,s,status:memberState})=>{
     const id=esc(m.id),mode=esc(modeName(s.bill?.mode||assignment(m.id).mode)),status=memberState==='inactive'?'Inactive member':memberState==='pending'?'Pending fees':'Active';
-    const canCredit=currentIds.has(String(m.id))&&eligible(m)&&!isDemo(m),hasRecord=!!s.bill||s.paid>0||s.opening>0;
+    const canCredit=currentIds.has(String(m.id))&&eligible(m)&&!isDemo(m),hasRecord=!!s.bill||s.paid>0||s.opening!==0;
     const chat=verified?billChatUrl({phone:m.phone,name:s.bill?.name||m.name,businessName:cfg.gym,month,charges:s.charges,paid:s.paid,balance:s.balance,opening:s.opening,credit:s.credit}):'';
     const wa=chat?'<a class="btn sm" data-att-whatsapp="'+id+'" href="'+esc(chat)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>':'<button type="button" class="btn sm" data-att-whatsapp="'+id+'">WhatsApp</button>';
     const action='<div class="acts">'+(hasRecord?'<button type="button" class="btn sm pri" data-att-pay="'+id+'">Record payment</button><button type="button" class="btn sm" data-att-invoice="'+id+'">Download bill PDF</button>'+wa:'' )+(!s.bill&&canCredit?'<button type="button" class="btn sm" data-att-bill="'+id+'">Create bill</button>':'')+(canCredit&&month===today().slice(0,7)?'<button type="button" class="btn sm" data-att-credit="'+id+'">Add credit</button>':'')+'<button type="button" class="btn sm" data-att-cal="'+id+'">Calendar</button></div>';
-    return '<tr role="row"><td class="att-bill-name" role="cell"><b>'+esc(m.name)+'</b><div class="note">'+mode+(m.phone?' · '+esc(m.phone):'')+ ' · '+status+'</div>'+(s.opening?'<div class="note">Opening Credit: '+money(s.opening)+'</div>':'')+'</td>'+cell('Days attended',s.days)+cell(esc(label()),s.sessions)+cell('Charges',money(s.charges))+cell('Received',money(s.paid),'att-money-clear')+cell(verified?'Pending':'Pending (estimate)',money(s.balance),'att-bill-balance '+color(s.balance))+cell(verified?'Credit':'Credit (estimate)',money(s.credit),'att-money-clear')+'<td class="att-bill-actions" role="cell">'+action+'</td></tr>';
+    return '<tr role="row"><td class="att-bill-name" role="cell"><b>'+esc(m.name)+'</b><div class="note">'+mode+(m.phone?' · '+esc(m.phone):'')+ ' · '+status+'</div>'+'</td>'+cell('Days attended',s.days)+cell(esc(label()),s.sessions)+cell('Charges',money(s.charges))+cell('Received',money(s.paid),'att-money-clear')+cell(verified?'Pending':'Pending (estimate)',money(s.balance),'att-bill-balance '+color(s.balance))+cell(verified?'Credit':'Credit (estimate)',money(s.credit),'att-money-clear')+'<td class="att-bill-actions" role="cell">'+action+'</td></tr>';
    }).join('')+'</tbody></table></div>';
    const shell=monthlyShell();shell.head.innerHTML=head;shell.rows.innerHTML=rows.length?table:'<p class="note att-empty">No members match your search.</p>';
   }
@@ -576,11 +602,12 @@ const Attendance=(()=>{
  function portalReports(bundle,ids){
   if(!bundle?.attendance?.buckets||!enabled())throw Error('Attendance data unavailable.');
   const buckets=bundle.attendance.buckets,now=today().slice(0,7),months=[now];
-  for(const b of Object.keys(buckets).filter(b=>monthOK(b)&&b<=now).sort().reverse())if(!months.includes(b)&&months.length<12)months.push(b);
+  let [year,num]=now.split('-').map(Number);
+  for(let i=1;i<12;i++){const d=new Date(Date.UTC(year,num-1-i,1));months.push(d.toISOString().slice(0,7));}
   const allowed=new Set(ids.map(String)),reports=new Map();
   for(const m of members){const id=String(m.id),p=portalProfile(m);if(allowed.has(id)&&p)reports.set(id,{id,phone:p.phone,since:dateOK(m.start)?m.start:'',bills:[],history:[],removedToday:[],removedGenerations:{},correctionDate:today()});}
   for(const b of months){
-   const record=buckets[b],stats=monthIndex(record?.state||{},record?.openingCredit||{});
+   const record=buckets[b],stats=monthIndex(record?.state||{},ledgerOpening(buckets,b));
    if(b===now)for(const [id,r] of reports){const row=record?.state?.[rowKey(id,today())];r.removedToday=(row?.portalRemoved||[]).filter(x=>!row.sessions.some(s=>s.id===x));r.removedGenerations=Object.fromEntries(r.removedToday.map(x=>[x,row.portalRemovedGen?.[x]||0]));}
    for(const [id,r] of reports){
     const v=stats.get(id)||emptyStats();
@@ -728,7 +755,7 @@ const Attendance=(()=>{
   function cards(){
    const gap=14,w=(W-2*M-gap*3)/4,data=[['TOTAL BILL',money(d.charges),'#172033'],['RECEIVED',money(d.paid),'#13744a'],['PENDING',money(d.balance),d.balance?'#b32624':'#13744a'],['CREDIT',money(d.credit||0),'#13744a']];
    for(let i=0;i<data.length;i++){const x=M+i*(w+gap);c.fillStyle='#f4f6f9';c.fillRect(x,y,w,105);text(data[i][0],x+16,y+16,17,700,'#64748b');text(data[i][1],x+16,y+49,27,800,data[i][2])}y+=126;
-   text('Attendance days: '+d.days,M,y,22,600,'#475569');text((d.sessionLabel||'Sessions')+': '+d.meals,M+330,y,22,600,'#475569');text('Opening Credit: '+money(d.opening||0),W-M,y,22,600,'#475569','right');y+=50;
+   text('Attendance days: '+d.days,M,y,22,600,'#475569');text((d.sessionLabel||'Sessions')+': '+d.meals,M+330,y,22,600,'#475569');y+=50;
   }
   function tableHead(cols){c.fillStyle='#e9edf3';c.fillRect(M,y,W-2*M,48);let x=M;for(const [label,w,align] of cols){text(label,align==='right'?x+w-12:x+12,y+13,20,700,'#172033',align||'left');x+=w}y+=48}
   function tableRow(cols,values,index){const lineSets=values.map((v,i)=>wrap(v,cols[i][1]-24,22,i===0?600:400)),h=Math.max(52,Math.max(...lineSets.map(a=>a.length))*27+18);room(h+50);if(y<330)tableHead(cols);c.fillStyle=index%2?'#f8fafc':'#fff';c.fillRect(M,y,W-2*M,h);let x=M;for(let i=0;i<cols.length;i++){const align=cols[i][2]||'left';for(let j=0;j<lineSets[i].length;j++)text(lineSets[i][j],align==='right'?x+cols[i][1]-12:x+12,y+10+j*27,22,i===0?600:400,'#172033',align);x+=cols[i][1]}c.fillStyle='#dbe1e8';c.fillRect(M,y+h-1,W-2*M,1);y+=h}
@@ -792,7 +819,7 @@ const Attendance=(()=>{
   page();
   for(let i=0;i<d.rows.length;i++){
    const r=d.rows[i];
-   drawRow([r.name,r.phone,r.mode,r.days+' days / '+r.sessions+' '+(d.label||'Sessions').toLowerCase(),r.opening?['Open '+money(r.opening),'Left '+money(r.credit||0)]:money(r.credit||0),money(r.charges),money(r.received),money(r.pending)],i%2?'#f7f8fa':'#fff');
+   drawRow([r.name,r.phone,r.mode,r.days+' days / '+r.sessions+' '+(d.label||'Sessions').toLowerCase(),money(r.credit||0),money(r.charges),money(r.received),money(r.pending)],i%2?'#f7f8fa':'#fff');
   }
   drawRow(['TOTAL','','','','',money(totals.charges),money(totals.received),money(totals.pending)],'#edf1f6',true);
   const bytes=pages.map((canvas,i)=>{const cc=canvas.getContext('2d');cc.font='20px '+FONT;cc.fillStyle='#64748b';cc.textBaseline='top';cc.textAlign='left';cc.fillText('Generated '+(d.generated||''),M,H-48);cc.textAlign='right';cc.fillText('Page '+(i+1)+' of '+pages.length,W-M,H-48);return Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1]),ch=>ch.charCodeAt(0))});
@@ -806,9 +833,9 @@ const Attendance=(()=>{
   try{
    const local=entry(period);let state=local?.state,opening=local?.openingCredit,version=local?.creditVersion;
    if(local?.creditStale&&local.queue?.length)throw Error('Sync past changes before downloading this bill.');
-   if(!state||local?.creditStale){const result=await call('read',{bucket:period},c);if(!result.state||typeof result.state!=='object')throw Error('Attendance period not available.');state=result.state;opening=result.openingCredit;version=result.creditVersion}
+   if(!state||local?.creditStale||local?.creditVersion!==2){const result=await call('read',{bucket:period},c);if(!result.state||typeof result.state!=='object')throw Error('Attendance period not available.');state=result.state;opening=result.openingCredit;version=result.creditVersion}
    if(start!==scope||connection()?.mobile!==c.mobile||!enabled())throw Error('Customer changed; export cancelled.');
-   if(version!==1||hasEarlierPending(period))throw Error('Sync earlier months first.');
+   if(version!==2||hasEarlierPending(period))throw Error('Sync earlier months first.');
    const rows=attendanceListData(period,people,state,opening||{});if(!rows.length)return toast('No attendance members match these filters.');
    const business=String(cfg.gym||'Management Dashboard'),safe=business.replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').trim().slice(0,80)||'Management Dashboard';
    const note=local?.queue?.length?'Includes pending local changes':local&&notice.startsWith('Attendance not synced:')?'Last saved local records':'Saved attendance records';
@@ -834,7 +861,7 @@ const Attendance=(()=>{
  function billDocument(d){return {name:billFileName(d),blob:invoicePDF(d)}}
  function billChatUrl(d){
   const number=memberWhatsAppNumber(d.phone);if(!number)return '';
-  const message=billTitle(d)+' · '+d.month+'\nMember: '+d.name+'\nTotal bill: '+money(d.charges)+'\nReceived: '+money(d.paid)+'\nPending: '+money(d.balance)+'\nCredit: '+money(d.credit||0)+'\nOpening Credit: '+money(d.opening||0);
+  const message=billTitle(d)+' · '+d.month+'\nMember: '+d.name+'\nTotal bill: '+money(d.charges)+'\nReceived: '+money(d.paid)+'\nPending: '+money(d.balance)+'\nCredit: '+money(d.credit||0);
   return 'https://wa.me/'+number+'?text='+encodeURIComponent(message);
  }
  function whatsapp(id,event,link){
@@ -859,36 +886,50 @@ const Attendance=(()=>{
   switchScope();const c=connection();if(!c){if(Object.keys(localStorage).some(k=>k.startsWith('gymdesk-att-v1:'+String(LIC.mobile)+':')))throw Error('Reconnect Google Drive to include attendance.');return null;}
   if(busy)throw Error('Attendance sync is in progress. Try again shortly.');
   await sync();if(pendingBuckets().length)throw Error('Attendance has unsynced changes. Retry before exporting the full backup.');
-  const start=scope;let buckets;try{buckets=(await call('list',{},c)).buckets}catch(e){if(e.message==='Unknown action.'&&!entry('settings')&&!pendingBuckets().length)return null;throw e}const out={};
-  for(const b of buckets){if(scope!==start)throw Error('Customer changed.');out[b]=(await call('read',{bucket:b},c)).state}
+  const start=scope,bundle=await DriveSync.readBundle();
   if(scope!==start||connection()?.mobile!==c.mobile)throw Error('Customer changed.');
-  return {version:1,customer:sha256('gymdesk:'+c.mobile),buckets:out};
+  const out={},legacyOpening={},transactions={};
+  for(const [b,record] of Object.entries(bundle.attendance.buckets)){
+   out[b]=copy(record.state||{});legacyOpening[b]=copy(record.openingCredit||{});transactions[b]=copy(record.appliedTransactions||{});
+  }
+  return {version:2,customer:sha256('gymdesk:'+c.mobile),buckets:out,legacyOpening,transactions};
  }
  async function restoreAll(a){
   if(!a)return;
-  if(a.version!==1||!a.buckets||typeof a.buckets!=='object')throw Error('Invalid attendance backup.');
-  const c=connection(),start=scope;if(!c)throw Error('Connect the private Google Sheet before restoring attendance.');
+  if(![1,2].includes(a.version)||!a.buckets||typeof a.buckets!=='object'||Array.isArray(a.buckets))throw Error('Invalid attendance backup.');
+  const c=connection();if(!c)throw Error('Connect Google Drive first.');
   if(a.customer&&a.customer!==sha256('gymdesk:'+c.mobile))throw Error('Attendance backup belongs to another customer.');
   if(busy)throw Error('Attendance sync is in progress. Try again shortly.');
   await sync();if(pendingBuckets().length)throw Error('Finish pending attendance sync before restoring.');
-  const plans=[];
-  for(const [b,state] of Object.entries(a.buckets)){
-   if(b!=='settings'&&!monthOK(b)||!state||typeof state!=='object')throw Error('Invalid attendance backup period.');
-   const remote=(await call('read',{bucket:b},c)).state,changes=[];
-   for(const [k,v] of Object.entries(state)){
-    if(Object.prototype.hasOwnProperty.call(remote,k)){if(!same(remote[k],v))throw Error('Attendance restore conflict: '+b+' / '+k+'. Existing records were not overwritten.');}
-    else changes.push({key:k,old:null,value:v});
+  const start=scope;
+  // All periods and their legacy seeds are merged together within one serialized
+  // version-checked Drive write. A conflict leaves the original bundle unchanged.
+  const result=await DriveSync.update(async bundle=>{
+   const buckets=copy(bundle.attendance.buckets);
+   for(const [b,state] of Object.entries(a.buckets)){
+    if(b!=='settings'&&!monthOK(b)||!state||typeof state!=='object'||Array.isArray(state))throw Error('Invalid attendance backup period.');
+    if(scope!==start||connection()?.mobile!==c.mobile)throw Error('Customer changed.');
+    const rec=buckets[b]||{state:{},openingCredit:{}},merged={...rec,state:{...rec.state},openingCredit:{...(rec.openingCredit||{})},appliedTransactions:{...(rec.appliedTransactions||{})}};
+    for(const [k,v] of Object.entries(state)){
+     if(['__proto__','constructor','prototype'].includes(k))throw Error('Invalid backup key.');
+     if(Object.hasOwn(merged.state,k)&&!same(merged.state[k],v))return {bundle,result:{conflict:true,key:b+' / '+k}};
+     merged.state[k]=v;
+    }
+    for(const [id,seed] of Object.entries(a.legacyOpening?.[b]||{})){
+     if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||!Number.isSafeInteger(seed?.amount))throw Error('Invalid saved credit.');
+     if(Object.hasOwn(merged.openingCredit,id)&&!same(merged.openingCredit[id],seed))return {bundle,result:{conflict:true,key:b+' / credit '+id}};
+     merged.openingCredit[id]=seed;
+    }
+    for(const tx of Object.keys(a.transactions?.[b]||{}))if(/^[a-f0-9]{32}$/i.test(tx))merged.appliedTransactions[tx]=1;
+    buckets[b]=merged;
    }
-   changes.sort((x,y)=>Number(!x.key.startsWith('b:'))-Number(!y.key.startsWith('b:')));
-   plans.push([b,changes]);
-  }
-  // Restore is add-only. If interrupted, retry the same backup; already restored keys are ignored.
-  for(const [b,changes] of plans){let chunk=[];for(const ch of changes){
-   if(chunk.length>=80||JSON.stringify([...chunk,ch]).length>40000){if(scope!==start)throw Error('Customer changed.');const r=await call('write',{bucket:b,tx:uid(),changes:chunk},c);if(!r.ok)throw Error('Attendance restore conflicted. Retry after review.');chunk=[]}
-   chunk.push(ch);
-  }if(chunk.length){if(scope!==start)throw Error('Customer changed.');const r=await call('write',{bucket:b,tx:uid(),changes:chunk},c);if(!r.ok)throw Error('Attendance restore conflicted. Retry after review.')}}
+   bundle.attendance.buckets=buckets;
+   return {bundle,result:{ok:true}};
+  });
+  if(result.conflict)throw Error('Attendance restore conflict: '+result.key+'. Existing records were not overwritten.');
   await sync();
  }
+
  function pendingExport(){const out={};for(const b of pendingBuckets())out[b]=read(b);download('attendance-pending-review.json',JSON.stringify({version:1,pending:out},null,2))}
  async function refreshReports(){
   const c=connection();if(!c){toast('Connect Google Drive first.');return}

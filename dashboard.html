@@ -561,7 +561,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
               <tr class="plan-income-row"><td colspan="4"><b>Total amount</b></td><td><b id="planAttCharges">—</b></td></tr>
               <tr class="plan-income-row"><td colspan="4"><b>Received amount</b></td><td><b id="planAttPaid">—</b></td></tr>
               <tr class="plan-income-row"><td colspan="4"><b>Pending amount</b></td><td><b id="planAttBalance">—</b></td></tr>
-              <tr class="plan-income-row" id="planAttOpeningRow" hidden><td colspan="4"><b>Opening Credit</b></td><td><b id="planAttOpening">—</b></td></tr>
+              <tr class="plan-income-row" id="planAttOpeningRow" hidden><td colspan="4"><b>Credit adjustment</b></td><td><b id="planAttOpening">—</b></td></tr>
               <tr class="plan-income-row" id="planAttCreditRow" hidden><td colspan="4"><b>Credit remaining</b></td><td><b id="planAttCredit">—</b></td></tr>
             </tfoot>
           </table>
@@ -996,7 +996,7 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 
 
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-23-live-portal-v4";
+const APP_VERSION="2026-12-23-safe-ledger-v5";
 const APP_NOTES=["Google Drive remembers the connected account and avoids forcing repeated consent.","If Google cannot renew access without interaction, local data stays safe and Sync now asks you to reconnect.","Members and attendance keep their existing backup and Keygen formats."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
@@ -1347,17 +1347,7 @@ async function cloudSyncOnce(connect, auto) {
     });
 
     if (outcome.conflict) {
-      if (!confirm("Another device saved different dashboard data to Google Drive. Replace this device's data with that copy? Cancel to keep this device's data and overwrite Google Drive instead.")) {
-        localStorage.setItem(stateKey, JSON.stringify({...state2, remoteHash: outcome.remoteHash}));
-        await DriveSync.update(async bundle => { bundle.dashboard = JSON.parse(raw); return { bundle, result:{ok:true} }; });
-        localStorage.setItem(stateKey, JSON.stringify({hash, remoteHash: hash}));
-        cloudStatus("Kept this device's data and saved it to Google Drive.");
-      } else {
-        localStorage.setItem(key, outcome.remoteRaw);
-        localStorage.setItem(stateKey, JSON.stringify({hash: outcome.remoteHash, remoteHash: outcome.remoteHash}));
-        if (current()) { load(); fillSettings(); render(); }
-        cloudStatus("Replaced this device's dashboard with Google Drive's copy.");
-      }
+      cloudStatus("Another device saved different dashboard data. Both copies are retained. Export this device's backup before resolving the conflict.");
       return;
     }
 
