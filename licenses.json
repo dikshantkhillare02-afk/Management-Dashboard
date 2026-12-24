@@ -1,7 +1,15 @@
 {
  "v": 3,
- "updated": "2026-12-24T11:02:58.414Z",
+ "updated": "2026-12-24T11:04:52.935Z",
  "customers": {
+  "cdacf8dda0ea4ad9a4a5851865364b7035733c55bde9e4a00dc5098d933c7710": {
+   "o": 1,
+   "x": "2026-12-30",
+   "n": "Pooja Hivale",
+   "p": "1 Month",
+   "h": "04e9f4f07dc159106cfed610d929eea8606db6067d86fde263a480d5ecbe0261",
+   "q": 100
+  },
   "522d898ba66583ab93ced6192e3c41166312f2571cfaa73b06c43fca13327ff2": {
    "o": 1,
    "x": "",
@@ -40,7 +48,7 @@
    "details": "Track members, plans and fee due dates\nWhatsApp fee reminders\nTime sessions and notes for each member\nAuto-backup to a folder you choose",
    "extra_portal_step": 50,
    "extra_portal_price": 200,
-   "portal_limit": 50
+   "portal_limit": 100
   }
  ],
  "seller": "9699146492",
