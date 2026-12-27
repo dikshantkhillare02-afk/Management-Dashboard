@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-27-skip-v9",
+  "version": "2026-12-27-session-counts-v10",
   "releaseNotes": [
     "Member absence notices with owner message toggle and unread badge.",
     "Versioned management icons and refreshed app caches.",

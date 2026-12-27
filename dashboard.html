@@ -516,7 +516,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
 .portal-months summary{cursor:pointer;font-weight:750;padding:6px;list-style-position:inside}
 .portal-months details>.card{margin:10px 0 0;padding:14px}
 </style>
-</head>
+<style>.skip-summary{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}#noticeBox{margin-top:16px}</style></head>
 <body>
 <div id="updBar" role="status" hidden><div id="updTx"></div><button id="updGo" type="button" hidden>Update now</button><button id="updX" type="button">Dismiss</button></div>
 <div class="band"><div class="wrap">
@@ -998,7 +998,7 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 
 
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-27-skip-v9";
+const APP_VERSION="2026-12-27-session-counts-v10";
 const APP_NOTES=["Google Drive remembers the connected account and avoids forcing repeated consent.","If Google cannot renew access without interaction, local data stays safe and Sync now asks you to reconnect.","Members and attendance keep their existing backup and Keygen formats."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;

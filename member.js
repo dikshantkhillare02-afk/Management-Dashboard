@@ -71,7 +71,7 @@ function render(x,data,bridge){
    const marked=(data.today_rows||data.rows).some(a=>a.day===data.today&&a.session===sess)||bridge.report?.history?.some(a=>a.date===data.today&&a.session===sess);
    const row=node('div',undefined,'row session'),info=node('div',undefined,'details');
    info.append(node('b',configured.name),node('span',' · '+money(configured.price),'small'));
-   const b=node('button',marked?'✓ Marked':'Mark today',marked?'marked':'');b.type='button';b.disabled=marked||saving;
+   const b=node('button',marked?'✓ Marked':'Mark today',marked?'marked':'');b.type='button';b.dataset.markSession=sess;b.dataset.marked=String(!!marked);b.disabled=marked||saving;
    b.onclick=async()=>{
     if(saving)return;saving=true;++refreshId;for(const btn of today.querySelectorAll('button'))btn.disabled=true;
     try{
@@ -85,8 +85,9 @@ function render(x,data,bridge){
     }catch(e){message(e.message,true)}
     finally{saving=false;await refresh()}
    };
-   const actions=node('div',undefined,'session-actions'),skip=node('button','Skip '+configured.name,'secondary skip-session');skip.type='button';skip.disabled=marked||saving;skip.onclick=()=>SkipNotice.open(sess,configured.name);actions.append(b,skip);row.append(info,actions);today.append(row);
+   const actions=node('div',undefined,'session-actions'),skip=node('button','Skip '+configured.name,'secondary skip-session');skip.type='button';skip.dataset.skipSession=sess;skip.dataset.sessionName=configured.name;skip.disabled=marked||saving;skip.onclick=()=>SkipNotice.open(sess,configured.name);actions.append(b,skip);row.append(info,actions);today.append(row);
   }
+  window.dispatchEvent(new Event('skip-render'));
   $('count').textContent=live.bill.sessions;
   $('activeSince').textContent=bridge.report?.since?'Active since '+bridge.report.since:'';
   $('rates').textContent=offered.map(s=>s.name+' '+money(s.price)).join(' · ');
