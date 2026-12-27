@@ -18,7 +18,7 @@ async function refresh(){
  if(saving)return;
  const request=++refreshId;
  try{
-  const x=await api('me');if(x.role!=='member')throw Error('Member login required');if(request!==refreshId)return;me=x;show(true);window.dispatchEvent(new Event('absence-ready'));
+  const x=await api('me');if(x.role!=='member')throw Error('Member login required');if(request!==refreshId)return;me=x;show(true);
   $('memberName').textContent=x.member.name;$('businessName').textContent=x.business.name;
   $('status').textContent='Status updated '+new Date().toLocaleTimeString();
   const selected=$('month').value||month();const [data,bridge]=await Promise.all([api('attendance?month='+selected),api('member/report')]);if(request!==refreshId)return;
@@ -85,7 +85,7 @@ function render(x,data,bridge){
     }catch(e){message(e.message,true)}
     finally{saving=false;await refresh()}
    };
-   row.append(info,b);today.append(row);
+   const actions=node('div',undefined,'session-actions'),skip=node('button','Skip '+configured.name,'secondary skip-session');skip.type='button';skip.disabled=marked||saving;skip.onclick=()=>SkipNotice.open(sess,configured.name);actions.append(b,skip);row.append(info,actions);today.append(row);
   }
   $('count').textContent=live.bill.sessions;
   $('activeSince').textContent=bridge.report?.since?'Active since '+bridge.report.since:'';
