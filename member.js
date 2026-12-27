@@ -73,7 +73,7 @@ function render(x,data,bridge){
    info.append(node('b',configured.name),node('span',' · '+money(configured.price),'small'));
    const b=node('button',marked?'✓ Marked':'Mark today',marked?'marked':'');b.type='button';b.dataset.markSession=sess;b.dataset.marked=String(!!marked);b.disabled=marked||saving;
    b.onclick=async()=>{
-    if(saving)return;saving=true;++refreshId;for(const btn of today.querySelectorAll('button'))btn.disabled=true;
+    if(saving)return;if(b.dataset.skipped==="true"&&!confirm("Attend this session instead? Your skip for this session will be cancelled."))return;saving=true;++refreshId;for(const btn of today.querySelectorAll('button'))btn.disabled=true;
     try{
      const result=await api('attendance','POST',{session:sess,day:data.today});
      const mark=result.mark;
