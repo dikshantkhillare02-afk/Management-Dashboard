@@ -18,7 +18,7 @@ async function refresh(){
  if(saving)return;
  const request=++refreshId;
  try{
-  const x=await api('me');if(x.role!=='member')throw Error('Member login required');if(request!==refreshId)return;me=x;show(true);
+  const x=await api('me');if(x.role!=='member')throw Error('Member login required');if(request!==refreshId)return;me=x;show(true);window.dispatchEvent(new Event('absence-ready'));
   $('memberName').textContent=x.member.name;$('businessName').textContent=x.business.name;
   $('status').textContent='Status updated '+new Date().toLocaleTimeString();
   const selected=$('month').value||month();const [data,bridge]=await Promise.all([api('attendance?month='+selected),api('member/report')]);if(request!==refreshId)return;

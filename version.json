@@ -1,6 +1,7 @@
 {
-  "version": "2026-12-27-logo-v7",
+  "version": "2026-12-27-notices-v8",
   "releaseNotes": [
+    "Member absence notices with owner message toggle and unread badge.",
     "Versioned management icons and refreshed app caches.",
     "Automatic 7-day all-feature trial; 100 portal member base, \u20b9100 per additional 25.",
     "Cash and online payment modes; updated member invoices; complete local data export; new brand icon."

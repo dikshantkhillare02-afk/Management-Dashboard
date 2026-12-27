@@ -1,0 +1,13 @@
+(()=>{
+const root=document.getElementById('absenceMessages');if(!root)return;
+root.innerHTML='<button type="button" class="btn" id="noticeToggle" aria-expanded="false" style="position:relative">Member messages <span id="noticeBadge" hidden style="position:absolute;right:-8px;top:-12px;background:#dc2626;color:white;border-radius:20px;padding:2px 7px">0</span></button><div id="noticeBox" hidden></div>';
+const toggle=document.getElementById('noticeToggle'),box=document.getElementById('noticeBox'),badge=document.getElementById('noticeBadge');let data=null,busy=false,open=false;
+const base=typeof MANAGEMENT_WORKER_URL!=='undefined'?MANAGEMENT_WORKER_URL:'';
+async function api(path,body){const token=localStorage.getItem('management-owner-session')||sessionStorage.getItem('management-owner-session');const response=await fetch(base+'/api/'+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+token,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});const result=await response.json();if(!response.ok)throw Error(result.error||'Messages unavailable');return result}
+function draw(){box.replaceChildren();box.hidden=!open;toggle.setAttribute('aria-expanded',String(open));const unread=data?.notices.filter(n=>n.version>n.seen_version).length||0;badge.hidden=!unread;badge.textContent=unread;
+if(!data)return;if(!data.notices.length){box.textContent='No messages for today.';return}
+for(const n of data.notices){const card=document.createElement('div');card.className='card';const name=document.createElement('b');name.textContent=n.name;const detail=document.createElement('p');detail.textContent='Not attending · '+JSON.parse(n.sessions_json).join(', ');const reason=document.createElement('p');reason.textContent=n.reason||'No reason provided';card.append(name,detail,reason);box.append(card)}}
+async function refresh(){if(busy||document.hidden)return;busy=true;try{data=await api('notices');draw()}catch(e){if(open)box.textContent=e.message}finally{busy=false}}
+toggle.onclick=async()=>{open=!open;draw();if(open){await refresh();const items=data?.notices.filter(n=>n.version>n.seen_version).map(n=>({member_id:n.member_id,version:n.version}))||[];if(items.length)try{await api('notices/seen',{day:data.day,items});for(const n of data.notices)if(items.some(i=>i.member_id===n.member_id&&i.version===n.version))n.seen_version=n.version;draw()}catch(e){box.append(document.createTextNode(e.message))}}};
+setInterval(()=>{if(root.offsetParent!==null)refresh()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});refresh();
+})();

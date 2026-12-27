@@ -644,7 +644,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
   </div>
   <div class="att-toolbar att-member-filters"><div><label for="attSearch">Member search</label><input id="attSearch" type="search" placeholder="Name or phone"></div><div><label for="attBillingFilter">Billing mode</label><select id="attBillingFilter"><option value="all">All billing modes</option><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select></div><div id="attFilterWrap"><label for="attFilter" id="attFilterLabel">Attendance sessions</label><select id="attFilter"></select></div><div><label for="attFeeFilter">Membership status</label><select id="attFeeFilter"><option value="all">All members</option><option value="active">Active</option><option value="pending">Pending fees</option><option value="inactive" id="attInactiveOption" hidden disabled>Inactive members</option></select></div></div>
   <div class="att-sync-strip"><p class="note" id="attStatus" role="status" data-state="idle"></p><button type="button" class="btn sm" id="attRetry">Sync now</button></div><p id="attDailyHint" class="note" style="margin:4px 0">Fixed monthly charges appear on the monthly bill, not in daily charges.</p>
-  <div id="attMonthlyPdfWrap" class="acts" hidden><button id="attMonthlyPdf" type="button" class="btn" disabled>Download attendance list PDF</button></div><div id="attBody" style="margin-top:8px"></div>
+  <div id="attMonthlyPdfWrap" class="acts" hidden><button id="attMonthlyPdf" type="button" class="btn" disabled>Download attendance list PDF</button></div><div id="absenceMessages" style="margin:18px 0"></div><div id="attBody" style="margin-top:8px"></div>
   <div class="acts" id="attSaveWrap" style="margin-top:10px"><button class="btn pri" id="attSaveNow" type="button">Save attendance / sync</button></div>
  </div>
 </section>
@@ -998,7 +998,7 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
 
 
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-27-logo-v7";
+const APP_VERSION="2026-12-27-notices-v8";
 const APP_NOTES=["Google Drive remembers the connected account and avoids forcing repeated consent.","If Google cannot renew access without interaction, local data stays safe and Sync now asks you to reconnect.","Members and attendance keep their existing backup and Keygen formats."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
@@ -1388,5 +1388,5 @@ $('ownerSignOut').onclick=async()=>{const token=localStorage.getItem('management
 Attendance.bind();
 init().then(()=>{if(typeof OwnerPortal!=="undefined")OwnerPortal.bind()}).catch(e=>{console.error(e);toast("Startup problem: "+e.message)});
 </script>
-</body>
+<script src="absence-owner.js"></script></body>
 </html>
