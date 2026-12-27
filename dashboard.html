@@ -590,13 +590,13 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
       <div id="newBatchField"><label for="fsn">Membership batch</label><select id="fsn"></select></div>
       <div id="newPlanField"><label for="fl">Membership plan</label><select id="fl"></select></div>
       <div><label for="fs">Start date</label><input id="fs" type="date"></div>
-      <div id="newFeeField"><label for="fd">First membership fee</label><select id="fd"><option value="paid">Paid</option><option value="unpaid">Not paid yet</option></select></div>
+      <div id="newFeeField"><label for="fd">First membership fee</label><select id="fd"><option value="paid">Paid</option><option value="unpaid">Not paid yet</option></select><label for="newMembershipMode">Payment mode (if paid)</label><select id="newMembershipMode"><option value="cash">Cash</option><option value="online">Online</option></select></div>
       <div id="addOrdinaryAction"><button class="btn pri" id="add" type="button">Add member</button></div>
     </div>
     <div id="attNewMember" hidden class="att-new-member">
       <h3>Attendance setup</h3><label id="attNewLabel">Assigned sessions</label><div id="attNewSessions" class="att-new-sessions"></div>
       <div class="f2"><div><label for="attNewMode">Attendance billing mode</label><select id="attNewMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select></div><div id="attNewRateWrap" hidden><label for="attNewRate">Monthly rate (₹)</label><input id="attNewRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0"></div></div>
-      <div><label for="attNewCredit">Credit (₹) · optional</label><input id="attNewCredit" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" placeholder="0"><p class="note">Advance received. Unused Credit carries into the next month.</p></div><p class="note">Per Day adds the prices of only the sessions checked that day. Fixed Monthly uses the agreed monthly amount.</p><div id="attAddAction" class="acts"></div>
+      <div><label for="attNewCredit">Credit (₹) · optional</label><input id="attNewCredit" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" placeholder="0"><label for="attNewCreditMode">Payment mode</label><select id="attNewCreditMode"><option value="cash">Cash</option><option value="online">Online</option></select><p class="note">Advance received. Unused Credit carries into the next month.</p></div><p class="note">Per Day adds the prices of only the sessions checked that day. Fixed Monthly uses the agreed monthly amount.</p><div id="attAddAction" class="acts"></div>
     </div>
     <div class="field" style="margin-top:4px"><label for="fnote">Note (optional)</label><input id="fnote" placeholder="e.g. Rented: Atomic Habits, locker 12, anything you want to remember"></div>
     <div id="err" style="color:var(--bad);font-size:14px;margin-top:8px;min-height:20px"></div>
@@ -651,7 +651,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
 <section id="p-settings" hidden>
   <div class="card" id="instCard" hidden><h2>Install as an app</h2><p class="note" id="instTx"></p><div class="acts"><button class="btn pri" id="instBtn" type="button" hidden>Install app</button></div></div>
   <div class="card" id="actCard"><h2>Activation</h2><p class="note" id="actSt"></p><div class="lps one" id="actPlan" hidden></div><div id="actForm"><div class="f2" style="margin-top:10px"><div><label for="amob">Your registered mobile number</label><input id="amob" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="tel-national"></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" id="act" type="button">Activate</button></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" id="actChg" type="button" hidden>Use another mobile number</button></div><h3 id="lpH">Plans and prices</h3><div class="lps" id="lps"></div><p class="note" id="lpn" style="margin-top:8px">Tap a plan to see what it includes and send a request. The seller will contact you to arrange payment.</p>
-    <div id="addonCard" hidden><h3>Need more portal members?</h3><p id="addonInfo" class="note"></p><label for="addonBlocks">Extra portal members</label><select id="addonBlocks"><option value="1">+50 members · ₹200/month</option><option value="2">+100 members · ₹400/month</option><option value="3">+150 members · ₹600/month</option><option value="4">+200 members · ₹800/month</option><option value="5">+250 members · ₹1,000/month</option></select><p id="addonCost" class="note"></p><button class="btn pri" id="addonRequest" type="button">Request extra portal capacity</button><p id="addonStatus" class="note" role="status"></p></div></div>
+    <div id="addonCard" hidden><h3>Need more portal members?</h3><p id="addonInfo" class="note"></p><label for="addonBlocks">Extra portal members</label><select id="addonBlocks"><option value="1">+25 members · ₹100/month</option><option value="2">+50 members · ₹200/month</option><option value="3">+75 members · ₹300/month</option><option value="4">+100 members · ₹400/month</option><option value="5">+125 members · ₹500/month</option></select><p id="addonCost" class="note"></p><button class="btn pri" id="addonRequest" type="button">Request extra portal capacity</button><p id="addonStatus" class="note" role="status"></p></div></div>
   <div class="card">
     <h2>Your business</h2>
     <div class="f2">
@@ -681,7 +681,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
     <div id="portalControls" hidden><div class="acts"><label class="att-check"><input type="checkbox" id="portalEnabled"> Enable Attendance Portal</label><button class="btn" id="portalSync" type="button">Sync portal now</button><button class="btn" id="portalLogout" type="button">Disconnect portal on this device</button></div><p class="note" id="portalReview" role="status"></p><p id="portalCounts" class="note"></p><label for="portalSearchAdd">Find a member</label><input id="portalSearchAdd" type="search" placeholder="Search name or mobile"><label for="portalMember">Choose attendance member</label><select id="portalMember"></select><div class="acts"><button class="btn pri" id="portalAdd" type="button">Give member access</button></div><h3>Portal members</h3><label for="portalSearchList">Search portal members</label><input id="portalSearchList" type="search"><div id="portalMembers" class="portal-months"></div></div>
   </div>
   <div class="card" id="shCard"><h2>Google Drive backup</h2><p class="note" id="cloudStatus" role="status">Activate your dashboard to connect Google Drive backup.</p><p class="note" style="margin:4px 0 10px">Members, plans, bills and attendance are saved to a private file in your own Google Drive. Sign in with the same Google account on another device to restore — no recovery code needed.</p><div class="acts" style="margin:8px 0"><button class="btn" type="button" id="cloudConnect">Connect Google Drive</button><button class="btn" type="button" id="cloudDisconnect" hidden>Disconnect</button></div></div>
-  <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button></div></div>
+  <div class="card"><h2>Local backup</h2><p class="note">Download a copy of your dashboard data to this device.</p><div class="acts"><button class="btn" id="abSave" type="button">Save backup file now</button><button class="btn pri" id="abFull" type="button">Download entire data</button></div></div>
   <div class="card"><h2>Your data</h2><p class="note" id="stor">Every change is saved automatically on this device. Use Online backup above to also keep your members safe online.</p><h3>Restore</h3><div class="acts"><label class="btn" for="rf" style="margin:0">Restore from backup file</label><input id="rf" type="file" accept=".json,application/json" hidden></div><h3>Clear or reset</h3><div class="acts"><button class="btn" id="fresh" type="button">Start fresh (remove all members)</button><button class="btn" id="reset" type="button">Restore demo data</button></div></div>
 </section>
 </main>
@@ -692,7 +692,7 @@ html[data-theme="light"] #p-attendance .att-bills tr:hover td{background:transpa
 <dialog id="memberEditor" aria-labelledby="editTitle"><form id="editForm"><h2 id="editTitle">Edit member</h2><label for="editName">Name</label><input id="editName" required maxlength="80"><label for="editPhone">Phone number</label><input id="editPhone" required inputmode="tel" pattern="[0-9]{10}" maxlength="10"><div id="editBillingWrap" hidden><label for="editBillingType">Billing type</label><select id="editBillingType"><option value="membership">Membership</option><option value="attendance">Attendance only</option><option value="legacy">Membership + attendance (separate charges)</option></select></div><div id="editMembershipFields"><label for="editPlan">Membership plan</label><select id="editPlan"></select><label for="editSession">Membership batch</label><select id="editSession"></select></div><div class="f2"><div><label for="editStart">Joined</label><input type="date" id="editStart" required></div><div id="editExpiryField"><label for="editUntil">Paid until</label><input type="date" id="editUntil" required></div></div><p class="note" id="editMembershipNote">Changing the plan keeps the paid-until date. Adjust it above if you agreed a new date.</p><label for="editNote">Note</label><textarea id="editNote" maxlength="1000"></textarea><div class="acts"><button class="btn pri" type="submit">Save changes</button><button class="btn" id="editCancel" type="button">Cancel</button></div></form></dialog>
 <dialog id="attCalendar"><h2 id="attCalTitle">Attendance calendar</h2><label for="attCalMonth">Month</label><input type="month" id="attCalMonth"><p id="attCalStats"></p><div id="attCalGrid"></div><div id="attCalDetail"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
 <dialog id="attAssign"><h2 id="attAssignTitle">Member attendance setup</h2><label id="assignSessionLabel">Assigned sessions</label><div id="attAssignSessions"></div><label for="attMode">Billing mode</label><select id="attMode"><option value="session">Per Day</option><option value="monthly">Fixed Monthly</option></select><div id="attAssignRateWrap" hidden><label id="attAssignRateLabel" for="attRate">Monthly rate (₹)</label><input id="attRate" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></div><p class="note">Per Day adds only the checked session prices. Fixed Monthly charges the agreed amount. Existing monthly bills keep their original billing mode and rates.</p><p id="attLegacyNote" class="note" hidden>This member has an older fixed daily rate. You can keep it or choose a new billing mode for future bills. Existing bills will not change.</p><div class="acts"><button class="btn pri" id="attAssignSave">Save assignment</button><form method="dialog"><button class="btn">Cancel</button></form></div></dialog>
-<dialog id="attPayment" aria-labelledby="attPaymentTitle"><form id="attPaymentForm"><h2 id="attPaymentTitle">Record payment</h2><p class="note" id="attPaymentSummary"></p><label for="attPaymentAmount">Amount received (₹)</label><input id="attPaymentAmount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="Enter amount"><div class="acts"><button type="submit" class="btn pri" id="attPaymentSave">Save payment</button><button type="button" class="btn" id="attPaymentCancel">Cancel</button></div></form></dialog>
+<dialog id="attPayment" aria-labelledby="attPaymentTitle"><form id="attPaymentForm"><h2 id="attPaymentTitle">Record payment</h2><p class="note" id="attPaymentSummary"></p><label for="attPaymentAmount">Amount received (₹)</label><input id="attPaymentAmount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="Enter amount"><label for="attPaymentMode">Payment mode</label><select id="attPaymentMode" required><option value="cash">Cash</option><option value="online">Online</option></select><div class="acts"><button type="submit" class="btn pri" id="attPaymentSave">Save payment</button><button type="button" class="btn" id="attPaymentCancel">Cancel</button></div></form></dialog>
 <script src="backup-config.js"></script>
 <script src="drive-sync.js"></script>
 <script src="attendance.js"></script>
@@ -738,6 +738,7 @@ function cleanList(list,c,isBin){const used=new Set(),out=[];let next=Date.now()
   (Array.isArray(list)?list:[]).forEach((m,i)=>{if(!m||typeof m!=="object")return;
     let id=(m.id!==""&&m.id!=null&&Number.isFinite(+m.id))?+m.id:NaN;if(!Number.isFinite(id)||used.has(id)){do{id=++next}while(used.has(id))}used.add(id);
     const paid=ISO_D.test(String(m.paidUntil))?String(m.paidUntil):"",start=ISO_D.test(String(m.start))?String(m.start):(paid||T()),x={id,name:strv(m.name,200).trim()||"Member",phone:String(m.phone==null?"":m.phone).replace(/\D/g,"").slice(-10),plan:sid(m.plan)||first,start,paidUntil:paid||addD(T(),-1),last:ISO_D.test(String(m.last))?String(m.last):"",session:/^s\d{1,3}$/.test(String(m.session))?String(m.session):""};
+    if(Array.isArray(m.membershipPayments))x.membershipPayments=m.membershipPayments.filter(p=>p&&ISO_D.test(p.date)&&Number.isFinite(p.amount)&&p.amount>=0&&['cash','online'].includes(p.mode)).map(p=>({date:p.date,amount:p.amount,mode:p.mode}));
     if(m.note)x.note=strv(m.note,5000);
     if(m.billingType==="attendance"||m.billingType==="membership"){x.billingType=m.billingType;if(m.billingType==="attendance"){x.plan=sid(m.plan)||"";x.paidUntil=paid||"";}}
     if(isBin)x.removedAt=(typeof m.removedAt==="string"&&!isNaN(new Date(m.removedAt)))?m.removedAt:new Date().toISOString();
@@ -813,26 +814,26 @@ async function checkLic(){
   const r=await fetch('https://management-live.dikshantkhillare02.workers.dev/api/me',{headers:{authorization:'Bearer '+token},credentials:'omit'});
   if(!r.ok)return{ok:false,why:'Owner plan is inactive or login has expired.'};
   const x=await r.json();if(x.role!=='owner')return{ok:false,why:'Owner login required.'};
-  return{ok:true,name:x.business.name||'',plan:x.business.plan||'',mobile:x.business.mobile,exp:x.business.expires_at||'',portalLimit:x.business.portal_limit};
- }catch(e){return LIC.ok?LIC:{ok:false,why:'Cannot verify owner plan. Check your internet connection.'}}
+  return{ok:true,name:x.business.name||'',plan:x.business.plan||'',mobile:x.business.mobile,exp:x.business.expires_at||'',portalLimit:x.business.portal_limit,trialEnds:x.business.trial_ends_at};
+ }catch(e){return LIC.ok&&(!LIC.trialEnds||LIC.trialEnds>Date.now()/1000)?LIC:{ok:false,why:'Cannot verify owner plan. Check your internet connection.'}}
 }
 /*LIC-END*/
-const LP_DEF=[{id:"l1",name:"1 Month",price:499,months:1,portal_limit:50},{id:"l3",name:"3 Months",price:1299,months:3,portal_limit:50},{id:"l12",name:"1 Year",price:4499,months:12,portal_limit:50},{id:"life",name:"Lifetime",price:9999,months:0,portal_limit:50}];
+const LP_DEF=[{id:"l1",name:"1 Month",price:499,months:1,portal_limit:100},{id:"l3",name:"3 Months",price:1299,months:3,portal_limit:100},{id:"l12",name:"1 Year",price:4499,months:12,portal_limit:100},{id:"life",name:"Lifetime",price:9999,months:0,portal_limit:100}];
 function lpGet(){try{const x=JSON.parse(localStorage.getItem("gymdesk-sync")||"{}");if(Array.isArray(x.plans)&&x.plans.length)return x.plans}catch(e){}return LP_DEF}
-const basePortalLimit=p=>Number.isSafeInteger(Number(p?.portal_limit))&&Number(p.portal_limit)>=0?Number(p.portal_limit):50;
+const basePortalLimit=p=>Number.isSafeInteger(Number(p?.portal_limit))&&Number(p.portal_limit)>=0?(Number(p.portal_limit)===50?100:Number(p.portal_limit)):100;
 const lpDur=n=>!n?"Lifetime":n%12===0?(n/12)+(n===12?" year":" years"):n+(n===1?" month":" months");
-function lpUI(){const L=lpGet();$("lps").innerHTML=L.map(p=>{const mine=LIC.ok&&LIC.plan&&p.name===LIC.plan;return `<button class="lp${mine?" mine":""}" type="button" data-lp="${esc(p.id)}">${mine?'<span class="pill ok tag">Your plan</span>':""}<b>${esc(p.name)}</b><div class="pr">${rs(p.price)}</div><span class="note">${lpDur(+p.months)} · ${basePortalLimit(p)} portal members included</span><p class="note">Extra 50 portal members: ₹200/month per block, billed separately.</p><div class="go">View details</div></button>`}).join("");$("lpn").hidden=!L.length}
+function lpUI(){const L=lpGet();$("lps").innerHTML=L.map(p=>{const mine=LIC.ok&&LIC.plan&&p.name===LIC.plan;return `<button class="lp${mine?" mine":""}" type="button" data-lp="${esc(p.id)}">${mine?'<span class="pill ok tag">Your plan</span>':""}<b>${esc(p.name)}</b><div class="pr">${rs(p.price)}</div><span class="note">${lpDur(+p.months)} · ${basePortalLimit(p)} portal members included</span><p class="note">Extra 25 portal members: ₹100/month per block, billed separately.</p><div class="go">View details</div></button>`}).join("");$("lpn").hidden=!L.length}
 let ppCur=null;
 function ppOpen(id){const L=lpGet(),p=L.find(x=>String(x.id)===String(id))||L[0];if(!p)return;ppCur=p;
   const pts=String(p.details||"").split("\n").map(x=>x.trim()).filter(Boolean);
   $("pp").innerHTML=`<div class="in"><button class="btn" id="ppBack" type="button">Back to the app</button>
-  <div class="card" style="margin-top:12px"><h2 style="font-size:26px">${esc(p.name)}</h2><div style="font:800 38px Sora,Archivo,sans-serif;color:var(--brand)">${rs(p.price)}</div><p class="note">${lpDur(+p.months)} · ${basePortalLimit(p)} portal members included. Extra 50 portal members: ₹200/month per block, billed separately.</p>${pts.length?`<ul style="list-style:none;padding:0;margin:0">${pts.map(x=>`<li style="padding:8px 0;border-top:1px solid var(--line)">${esc(x)}</li>`).join("")}</ul>`:""}</div>
+  <div class="card" style="margin-top:12px"><h2 style="font-size:26px">${esc(p.name)}</h2><div style="font:800 38px Sora,Archivo,sans-serif;color:var(--brand)">${rs(p.price)}</div><p class="note">${lpDur(+p.months)} · ${basePortalLimit(p)} portal members included. Extra 25 portal members: ₹100/month per block, billed separately.</p>${pts.length?`<ul style="list-style:none;padding:0;margin:0">${pts.map(x=>`<li style="padding:8px 0;border-top:1px solid var(--line)">${esc(x)}</li>`).join("")}</ul>`:""}</div>
   <div class="card"><h2>Request this plan</h2><p class="note">Enter your details and press Next. Your request opens in WhatsApp for the seller. Your plan is activated on your mobile number after the seller confirms your payment.</p>
   <div class="f2" style="margin:12px 0"><div><label for="ppn">Your name or business name</label><input id="ppn"></div><div><label for="ppm">Mobile number</label><input id="ppm" inputmode="numeric" maxlength="10" placeholder="10 digits"></div><div><label for="ppe">Email (optional)</label><input id="ppe" type="email" placeholder="owner@example.com"></div></div>
   <div id="ppErr" style="color:var(--bad);font-size:14px;min-height:20px"></div><div class="acts"><button class="btn pri" id="ppSend" type="button">Next</button><button class="btn" id="ppWa" type="button" hidden>Also send on WhatsApp</button></div><p class="note" id="ppDone"></p><textarea id="ppPv" readonly hidden aria-label="Request message"></textarea></div></div>`;
   try{if(cfg.gym&&cfg.gym!=="Management Dashboard")$("ppn").value=cfg.gym;$("ppm").value=localStorage.getItem("gymdesk-mobile")||""}catch(e){}
   $("pp").hidden=false;$("pp").scrollTop=0;document.body.style.overflow="hidden"}
-function ppAfter(){return"The seller will confirm your payment and activate your mobile number. Then open Settings > Activation, enter your mobile number and tap Activate."}
+function ppAfter(){return"The seller will confirm your payment and activate your mobile number. Then sign in again to continue."}
 let ppMsg="";
 function ppSellerNo(){let sl="";try{sl=String(syncGet().seller||"").replace(/\D/g,"")}catch(x){}return sl.length===10?"91"+sl:(sl.length>10?sl:"")}
 function ppWhats(t){const sl=ppSellerNo();
@@ -867,29 +868,20 @@ function licUI(){const st=$("actSt"),b=$("lic"),box=$("actPlan");try{if(!$("amob
     const L=lpGet(),pl=L.find(x=>x.name===LIC.plan),left=LIC.exp?diff(LIC.exp,T()):null;
     const when=LIC.exp?"Active until "+fd(LIC.exp)+(left===0?" · expires today":" · "+left+" day"+(left===1?"":"s")+" left"):"Lifetime · no expiry";
     box.innerHTML='<div class="lp cur"><span class="pill ok tag">Active plan</span><b>'+esc(LIC.plan||"Your plan")+'</b>'+(pl?'<div class="pr">'+rs(pl.price)+'</div><span class="note">'+lpDur(+pl.months)+'</span>':'')+'<div class="go'+(left!==null&&left<=7?' warn':'')+'">'+esc(when)+'</div></div>';
-    box.hidden=false;st.textContent="Active"+(LIC.name?" for "+LIC.name:"")+". Your current plan and expiry date are shown below.";lpUI();
+    box.hidden=false;st.textContent="Active"+(LIC.name?" for "+LIC.name:"")+". Your account is activated automatically. Your current plan and expiry date are shown below.";lpUI();
     $("actForm").hidden=true;$("actChg").hidden=true;$("lpH").hidden=true;$("lps").hidden=true;$("lpn").hidden=true;
-    $("addonCard").hidden=false;$("addonInfo").textContent='Your current portal limit is '+(Number.isSafeInteger(Number(LIC.portalLimit))?Number(LIC.portalLimit):basePortalLimit(pl))+' members. Extra capacity is ₹200 per month for each additional 50, billed separately after seller confirmation.';$("addonBlocks").dispatchEvent(new Event('change'));b.hidden=true}
-  else{lpUI();box.hidden=true;$("actForm").hidden=false;$("actChg").hidden=true;$("lpH").hidden=false;$("lps").hidden=false;$("lpn").hidden=false;$("addonCard").hidden=true;$("lpH").textContent="Plans and prices";
-    st.textContent="Demo mode: you can try everything, but nothing is saved. Enter your registered mobile number to unlock saving."+(SELLER?" To register: "+SELLER+".":"")+(LIC.why?" "+LIC.why:"");
+    $("addonCard").hidden=LIC.plan==="7-day free trial";$("addonInfo").textContent='Your current portal limit is '+(Number.isSafeInteger(Number(LIC.portalLimit))?Number(LIC.portalLimit):basePortalLimit(pl))+' members. Extra capacity is ₹100 per month for each additional 25, billed separately after seller confirmation.';$("addonBlocks").dispatchEvent(new Event('change'));b.hidden=true}
+  else{lpUI();box.hidden=true;$("actForm").hidden=true;$("actChg").hidden=true;$("lpH").hidden=false;$("lps").hidden=false;$("lpn").hidden=false;$("addonCard").hidden=true;$("lpH").textContent="Plans and prices";
+    st.textContent="Demo mode: you can try everything, but nothing is saved. Sign in to access your account."+(SELLER?" To register: "+SELLER+".":"")+(LIC.why?" "+LIC.why:"");
     b.hidden=false;b.innerHTML="<span><b>Demo mode</b> · changes are not saved.</span><button class=\"btn sm pri\" id=\"goAct\" type=\"button\">Activate</button>"}}
-$("addonBlocks").onchange=()=>{const count=Number($("addonBlocks").value)||1;$("addonCost").textContent='Total additional charge: '+rs(count*200)+'/month for '+(count*50)+' extra portal members.'};
-$("addonRequest").onclick=()=>{if(!LIC.ok)return;const count=Math.max(1,Math.min(5,Number($("addonBlocks").value)||1)),text='Hello, I would like '+(count*50)+' extra attendance portal members ('+count+' block'+(count===1?'':'s')+' × ₹200/month = '+rs(count*200)+'/month), billed separately. Business: '+(LIC.name||cfg.gym)+'. Owner mobile: '+LIC.mobile+'. Please confirm payment and apply the new limit in Keygen.';
+$("addonBlocks").onchange=()=>{const count=Number($("addonBlocks").value)||1;$("addonCost").textContent='Total additional charge: '+rs(count*100)+'/month for '+(count*25)+' extra portal members.'};
+$("addonRequest").onclick=()=>{if(!LIC.ok)return;const count=Math.max(1,Math.min(5,Number($("addonBlocks").value)||1)),text='Hello, I would like '+(count*25)+' extra attendance portal members ('+count+' block'+(count===1?'':'s')+' × ₹100/month = '+rs(count*100)+'/month), billed separately. Business: '+(LIC.name||cfg.gym)+'. Owner mobile: '+LIC.mobile+'. Please confirm payment and apply the new limit in Keygen.';
  const seller=ppSellerNo();if(seller){window.open('https://wa.me/'+seller+'?text='+encodeURIComponent(text),'_blank','noopener');$("addonStatus").textContent='WhatsApp opened. Press Send to submit your request. The limit changes only after the seller applies it.'}
  else{$("addonStatus").textContent=text+' Copy this message and send it to the seller.'}
 };
 document.addEventListener("click",e=>{if(e.target.id==="actChg"){actEdit=true;licUI();$("amob").focus()}});
 document.addEventListener("click",e=>{if(e.target.id==="goAct")showTab("settings")});
-$("act").onclick=async()=>{const mob=$("amob").value.replace(/\D/g,"");if(mob.length!==10){toast("Enter your 10-digit registered mobile number.");return}
-  const ok=await syncLic();if(!ok&&!syncGet().at){toast("Could not check right now. Check your internet and try again.");return}
-  const d=licFor(mob);
-  if(!d){toast("This mobile number is not registered. Contact the seller.");return}
-  const r=licFrom(d,mob);if(!r.ok){toast(r.why);return}
-  const cl=await claimDev(mob);
-  if(cl==="used"){toast("This mobile number is already active on the maximum number of devices allowed (2). Ask the seller to release a device.");return}
-  if(cl==="err"){toast("Could not verify this device right now. Check your internet and try again.");return}
-  try{localStorage.setItem("gymdesk-mobile",mob);localStorage.setItem("gymdesk-claim-at",String(Date.now()))}catch(e){toast("Could not store this on the device.");return}
-  LIC=r;actEdit=false;load();fillSettings();queueCloud();licUI();render();toast("Activated. Tap Start fresh in Settings to remove the demo members.")};
+$("act").onclick=()=>location.assign("./");
 async function abDownload(){const real=m=>m&&!isDemo(m),customer=LIC.mobile;
   let attendance=null;try{attendance=await Attendance.exportAll()}catch(e){if(!confirm("Full attendance backup unavailable: "+e.message+" Make a dashboard-only backup instead?"))return}
   if(!LIC.ok||LIC.mobile!==customer)return toast("Customer changed. Backup cancelled.");
@@ -897,6 +889,16 @@ async function abDownload(){const real=m=>m&&!isDemo(m),customer=LIC.mobile;
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="dashboard-backup-"+T()+".json";document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);try{localStorage.setItem("gymdesk-lastbk",T())}catch(e){}toast("Backup file saved. Look in your Downloads.")}
 $("abSave").onclick=abDownload;
+$("abFull").onclick=async()=>{const button=$("abFull");button.disabled=true;const customer=LIC.mobile;try{
+ const attendance=await Attendance.exportAll();
+ const token=localStorage.getItem('management-owner-session')||sessionStorage.getItem('management-owner-session');
+ const response=await fetch('https://management-live.dikshantkhillare02.workers.dev/api/backup/complete-export',{headers:{authorization:'Bearer '+token},credentials:'omit',cache:'no-store'});
+ if(!response.ok)throw Error('Portal export failed; no incomplete file was downloaded.');
+ const result=await response.json();if(!result.ok||!LIC.ok||LIC.mobile!==customer||result.data.business_mobile!==customer)throw Error('Account changed; backup cancelled.');
+ const data={app:"gymdesk",v:4,customer:LIC.mobile,saved:new Date().toISOString(),members:members.filter(m=>!isDemo(m)),removed:removed.filter(m=>!isDemo(m)),cfg,attendance,portal:result.data};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='management-entire-data-'+T()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Complete data downloaded. Keep this private.');
+ }catch(e){toast(e.message)}finally{button.disabled=false}};
+
 /* ---- Members PDF download (no external library; works offline) ---- */
 function pdfMemberList(){return memberPool().filter(m=>flt==="all"||st(m).k===flt).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"}))}
 function memberPool(type=memberType){const qq=q.toLowerCase();return members.filter(m=>(type==="all"||(type==="membership"?hasMembership(m):m.billingType!=="membership"))&&(sf==="all"||(m.session||"none")===sf)&&(!qq||m.name.toLowerCase().includes(qq)||m.phone.includes(qq)))}
@@ -990,13 +992,13 @@ async function relic(force){if(!force&&Date.now()-lastSync<45000)return;lastSync
   const had=!!syncGet().at,before=plansSig();await syncLic();const plansChanged=had&&before!==plansSig();
   lpUI();licUI();const n=await checkLic();const notes=[];
   if(!n.ok){localStorage.removeItem("management-owner-session");sessionStorage.removeItem("management-owner-session");location.replace("./");return}
-  if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.why!==LIC.why){notes.push(...licNotes(LIC,n));LIC=n;load();fillSettings();licUI();render()}
+  if(n.ok!==LIC.ok||n.exp!==LIC.exp||n.plan!==LIC.plan||n.portalLimit!==LIC.portalLimit||n.why!==LIC.why){notes.push(...licNotes(LIC,n));LIC=n;load();fillSettings();licUI();render()}
   if(plansChanged)notes.push("Plans, prices or the seller's contact were updated.");
   if(notes.length){if(!updPending)showBar("Updated just now:",notes,false,5000);toast(notes[0])}}
 
 
 /* ===== The app updates itself when you publish a new version ===== */
-const APP_VERSION="2026-12-23-safe-ledger-v5";
+const APP_VERSION="2026-12-27-trial-billing-v6";
 const APP_NOTES=["Google Drive remembers the connected account and avoids forcing repeated consent.","If Google cannot renew access without interaction, local data stays safe and Sync now asks you to reconnect.","Members and attendance keep their existing backup and Keygen formats."];
 const WN="gymdesk-whatsnew",SEEN="gymdesk-release-seen",VIEW="gymdesk-view-v1";
 let updPending=null,updChecking=false;
@@ -1052,11 +1054,11 @@ function instUI(){const c=$("instCard");if(!c)return;if(isApp()){c.hidden=true;r
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;instUI()});
 window.addEventListener("appinstalled",()=>{instEv=null;instUI();toast("Installed. Open it from your home screen.")});
 document.addEventListener("click",async e=>{if(e.target.id==="instBtn"&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;instUI()}});
-async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)syncLic().catch(()=>{});LIC=await checkLic();load();fillSettings();licUI();lpUI();instUI();render();restoreView();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
+async function init(){const previousMobile=localStorage.getItem("gymdesk-mobile");const legacy=localStorage.getItem(KEY);if(previousMobile&&legacy&&!localStorage.getItem(KEY+":migrated")){const target=KEY+":"+previousMobile;if(localStorage.getItem(target)==null)localStorage.setItem(target,legacy);localStorage.setItem(KEY+":migrated","1")}if(!syncGet().at)syncLic().catch(()=>{});LIC=await checkLic();if(LIC.ok)localStorage.setItem("gymdesk-mobile",LIC.mobile);else{location.replace("./");return}load();fillSettings();licUI();lpUI();instUI();render();restoreView();$("abSave").hidden=!LIC.ok;startRefresh();relic(true);whatsNew();updCheck();queueCloud();
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{})}
 let loadBad=false;
 function load(){members=seed();removed=[];cfg=defCfg();loadBad=false;if(!LIC.ok)return;let raw=null;try{raw=localStorage.getItem(recordKey())}catch(e){}
-  if(raw==null)return;
+  if(raw==null){members=[];return;}
   try{const r=JSON.parse(raw);if(r&&Array.isArray(r.members)){const c=mergeCfg(r.cfg),mm=cleanList(r.members,c),rr=cleanList(r.removed,c,true);cfg=c;members=mm;removed=rr;return}}catch(e){}
   loadBad=true;try{if(localStorage.getItem(recordKey()+":unreadable")==null)localStorage.setItem(recordKey()+":unreadable",raw)}catch(e){}
   setTimeout(()=>toast("Your saved data could not be read, so changes are paused to protect it. Restore from a backup file in Settings."),600)}
@@ -1079,7 +1081,7 @@ function applyTheme(){
   const c=cfg.color,r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
   const lum=(0.299*r+0.587*g+0.114*b)/255;
   const root=document.documentElement;root.style.setProperty("--brand",c);root.style.setProperty("--brand-ink",lum>0.6?"#141824":"#ffffff");
-  $("gname").textContent=cfg.gym||"Your business";$("gtag").textContent=cfg.tag;$("logo").textContent=cfg.logo||"📋";
+  $("gname").textContent=cfg.gym||"Your business";$("gtag").textContent=cfg.tag;if(!cfg.logo||cfg.logo==="📋"){$("logo").replaceChildren();const img=document.createElement("img");img.src="icon-192.png";img.alt="Management";img.style.cssText="width:100%;height:100%;border-radius:inherit";$("logo").append(img)}else $("logo").textContent=cfg.logo;
   document.title=(cfg.gym||"Management Dashboard")+" · dashboard";
 }
 function rowsReminder(list){
@@ -1169,7 +1171,7 @@ function drawSw(){const dz=locked?" disabled":"";$("sw").innerHTML=COLORS.map(c=
 document.addEventListener("click",e=>{
   const tb=e.target.closest("#tabs button");if(tb)showTab(tb.dataset.t);
   const p=e.target.closest("[data-pay]");
-  if(p){const m=members.find(x=>x.id==p.dataset.pay),t=T();if(!m||!hasMembership(m)||locked||loadBad)return;m.paidUntil=addP(m.paidUntil>=t?m.paidUntil:t,m.plan);save();render();toast(m.name+" paid "+rs(cfg.fees[m.plan])+". Active until "+fd(m.paidUntil)+".")}
+  if(p){const m=members.find(x=>x.id==p.dataset.pay),t=T();if(!m||!hasMembership(m)||locked||loadBad)return;const mode=prompt("Payment mode: type cash or online","cash");if(mode===null)return;if(!["cash","online"].includes(mode.trim().toLowerCase()))return toast("Choose cash or online.");m.membershipPayments=[...(m.membershipPayments||[]),{date:t,amount:Number(cfg.fees[m.plan])||0,mode:mode.trim().toLowerCase()}];m.paidUntil=addP(m.paidUntil>=t?m.paidUntil:t,m.plan);save();render();toast(m.name+" paid "+rs(cfg.fees[m.plan])+". Active until "+fd(m.paidUntil)+".")}
   const r=e.target.closest("[data-rem]");
   if(r){const m=members.find(x=>x.id==r.dataset.rem);if(!m||!hasMembership(m)||locked||loadBad)return;m.last=T();save();setTimeout(render,300);toast("Reminder opened for "+m.name+".")}
   const bt=e.target.closest("[data-member-type]");if(bt){memberType=bt.dataset.memberType;$("memberTypeFilter").value=memberType;render();return}
@@ -1232,12 +1234,12 @@ $("add").onclick=()=>{
   let newId=Date.now();while(members.some(m=>m.id===newId)||removed.some(m=>m.id===newId))newId++;
   if(!ISO_D.test(start)||isMember&&!cfg.plans.some(p=>p.id===plan)){toast("Choose a valid date and membership plan.");return}
   if(!Attendance.prepareNewMember(newId,kind))return;
-  members.push({id:newId,name,phone:ph,billingType:kind,plan:isMember?plan:"",start,paidUntil:isMember?($("fd").value==="paid"?addP(start,plan):addD(start,-1)):"",last:"",session:isMember?$("fsn").value:"",note:$("fnote").value.trim()});
+  members.push({id:newId,name,phone:ph,billingType:kind,plan:isMember?plan:"",start,paidUntil:isMember?($("fd").value==="paid"?addP(start,plan):addD(start,-1)):"",last:"",session:isMember?$("fsn").value:"",note:$("fnote").value.trim(),...(isMember&&$("fd").value==="paid"?{membershipPayments:[{date:start,amount:Number(cfg.fees[plan])||0,mode:$("newMembershipMode").value}]}:{})});
   if(!save()){members=members.filter(m=>m.id!==newId);render();return}const creditSaved=isMember||Attendance.recordNewCredit(newId,name);$("fn").value="";$("fp").value="";$("fnote").value="";Attendance.resetNewMember();render();toast(creditSaved?name+" added.":name+" added, but Credit was NOT recorded. Use Add credit in Monthly bills.")
 };
 $("reset").onclick=function(){const b=this,lab="Restore demo data";if(b.dataset.a){delete b.dataset.a;b.textContent=lab;trash(members.filter(m=>!isDemo(m)));members=seed();cfg=defCfg();loadBad=false;save();fillSettings();render();toast("Demo data restored. Your earlier members are under Recently removed for 7 days.")}else{b.dataset.a=1;b.textContent="Tap again: this replaces all your members with demo data";setTimeout(()=>{b.textContent=lab;delete b.dataset.a},3500)}};
 $("rf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const restoreCustomer=LIC.mobile;
-  try{const r=JSON.parse(await f.text());if(!r||!Array.isArray(r.members))throw 0;
+  try{const r=JSON.parse(await f.text());if(r?.customer&&r.customer!==restoreCustomer)throw Error("Backup belongs to another owner.");if(!r||!Array.isArray(r.members))throw 0;
     const vf=m=>m&&typeof m==="object"&&(typeof m.name==="string"||typeof m.name==="number")&&String(m.name).trim(),ok=r.members.filter(vf),rem=(Array.isArray(r.removed)?r.removed:[]).filter(vf);if(!ok.length&&!rem.length&&!r.attendance){toast("This backup file has no members, so nothing was changed.");e.target.value="";return}if(!confirm("Replace everything on this device with this backup file? Your current members will be overwritten.")){e.target.value="";return}if(r.attendance)await Attendance.restoreAll(r.attendance);if(!LIC.ok||LIC.mobile!==restoreCustomer)throw Error("Customer changed; dashboard restore cancelled.");const c=mergeCfg(r.cfg);removed=cleanList(rem,c,true);members=cleanList(ok.map((m,i)=>Object.assign({},m,{id:m.id||i+1,last:m.last||""})),c);
     cfg=c;loadBad=false;save();fillSettings();render();if(!members.length){showTab("members");toast("Restored. Your members are under Recently removed: tap Bring back all.")}else toast("Restored "+members.length+" members from backup.")}
   catch(x){toast(x instanceof Error?x.message:"That file isn’t a valid backup.")}

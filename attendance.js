@@ -242,7 +242,7 @@ const Attendance=(()=>{
   for(const [k,v] of Object.entries(state)){
    if(!/^[bdp]:/.test(k))continue;const id=k.split(':')[1],r=getRow(id);
    if(k.startsWith('b:'))r.bill=v;
-   else if(k.startsWith('p:'))r.paid+=v.amount;
+   else if(k.startsWith('p:')){r.paid+=v.amount;const k=v.payment_mode==='cash'?'cash':v.payment_mode==='online'?'online':'unspecified';r.paymentModes??={cash:0,online:0,unspecified:0};r.paymentModes[k]+=v.amount;}
    else if(v.sessions.length){r.rows.push([k,v]);r.days++;r.sessions+=v.sessions.length;r.items+=v.sessions.reduce((n,x)=>n+x.price,0)}
   }
   for(const [id,v] of Object.entries(opening))getRow(id).opening=v.amount;
@@ -417,7 +417,7 @@ const Attendance=(()=>{
   const b=today().slice(0,7);
   if(!creditReady(b)||!Number.isSafeInteger(amount)||amount<0||amount>100000000)return false;
   const k='p:'+id+':initial_credit',prior=get(b,k);if(prior)return prior.amount===amount&&prior.name===name;
-  return mutate(b,{[k]:{name,amount,date:today(),note:'Credit'}});
+  return mutate(b,{[k]:{name,amount,date:today(),note:'Credit',payment_mode:$a('attNewCreditMode')?.value||'unspecified'}});
 
  }
  function settingUI(){
@@ -611,7 +611,7 @@ const Attendance=(()=>{
    if(b===now)for(const [id,r] of reports){const row=record?.state?.[rowKey(id,today())];r.removedToday=(row?.portalRemoved||[]).filter(x=>!row.sessions.some(s=>s.id===x));r.removedGenerations=Object.fromEntries(r.removedToday.map(x=>[x,row.portalRemovedGen?.[x]||0]));}
    for(const [id,r] of reports){
     const v=stats.get(id)||emptyStats();
-    r.bills.push({month:b,mode:v.bill?.mode||'none',rate:v.bill?.rate||0,charges:v.charges,paid:v.paid,opening:v.opening,balance:v.balance,credit:v.credit,days:v.days,sessions:v.sessions});
+    r.bills.push({month:b,mode:v.bill?.mode||'none',rate:v.bill?.rate||0,charges:v.charges,paid:v.paid,opening:v.opening,balance:v.balance,credit:v.credit,days:v.days,sessions:v.sessions,paymentModes:v.paymentModes||{cash:0,online:0,unspecified:v.paid}});
     for(const [key,row] of v.rows)for(const x of row.sessions)r.history.push({date:key.split(':')[2],session:String(x.id),name:String(x.name),price:x.price});
    }
   }
@@ -710,7 +710,7 @@ const Attendance=(()=>{
   const name=bill?.name||m?.name||opening?.name||Object.entries(current(month)).find(([k])=>k.startsWith('p:'+id+':'))?.[1]?.name;if(!name)return;
   paymentTarget={id,month,scope,tx:uid(),name,asCredit};$a('attPaymentTitle').textContent=(asCredit?'Add credit':'Record payment')+' · '+name;
   $a('attPaymentSummary').textContent='Month: '+month+' · '+creditText(monthlyStats(month,id));
-  $a('attPaymentAmount').value='';$a('attPaymentSave').disabled=false;$a('attPayment').showModal();
+  $a('attPaymentAmount').value='';$a('attPaymentMode').value='cash';$a('attPaymentSave').disabled=false;$a('attPayment').showModal();
   if(typeof $a('attPaymentAmount').focus==='function')$a('attPaymentAmount').focus();
  }
  function savePayment(e){
@@ -718,7 +718,7 @@ const Attendance=(()=>{
   const raw=$a('attPaymentAmount').value,amount=Math.round(Number(raw)*100);
   if(!creditReady(t.month)||!String(raw).trim()||!Number.isSafeInteger(amount)||amount<=0||amount>100000000){toast('Enter a valid positive amount.');return}
   const btn=$a('attPaymentSave');btn.disabled=true;
-  if(mutate(t.month,{['p:'+t.id+':'+t.tx]:{name:t.name,amount,date:today(),note:t.asCredit?'Credit':''}})){
+  if(mutate(t.month,{['p:'+t.id+':'+t.tx]:{name:t.name,amount,date:today(),note:t.asCredit?'Credit':'',payment_mode:$a('attPaymentMode').value}})){
    paymentTarget=null;$a('attPayment').close();toast((t.asCredit?'Credit recorded: ':'Payment recorded: ')+money(amount));
   }else btn.disabled=false;
  }
@@ -726,7 +726,7 @@ const Attendance=(()=>{
   const s=monthlyStats(month,id),b=s.bill;if(!b&&!s.paid&&!s.opening)return null;
   const m=[...members,...(typeof removed!=='undefined'?removed:[])].find(x=>String(x.id)===String(id));
   const daily=s.rows.map(([k,r])=>({date:k.split(':')[2],sessions:r.sessions.map(x=>x.name+' '+money(x.price)).join(', '),charge:dailyCost(month,id,r)})).sort((a,b)=>a.date.localeCompare(b.date));
-  const payments=Object.entries(current(month)).filter(([k])=>k.startsWith('p:'+id+':')).map(([k,v])=>({date:v.date,amount:v.amount,credit:v.note==='Credit'})).sort((a,b)=>a.date.localeCompare(b.date));
+  const payments=Object.entries(current(month)).filter(([k])=>k.startsWith('p:'+id+':')).map(([k,v])=>({date:v.date,amount:v.amount,credit:v.note==='Credit',payment_mode:v.payment_mode||'unspecified'})).sort((a,b)=>a.date.localeCompare(b.date));
   return {sessionLabel:label(),businessName:String(cfg.gym||'').trim()||'Management Dashboard',brand:/^#[0-9a-f]{6}$/i.test(cfg.color||'')?cfg.color:'#ff5a1f',generated:today(),name:b?.name||m?.name||openingCredit(month)[id]?.name||Object.entries(current(month)).find(([k])=>k.startsWith('p:'+id+':'))?.[1]?.name||'Member',phone:m?.phone||'',month,mode:b?modeName(b.mode):'Not billed',days:s.days,meals:s.sessions,charges:s.charges,paid:s.paid,balance:s.balance,opening:s.opening,credit:s.credit,daily,payments};
  }
  function billTitle(d){return (String(d.businessName||'').trim()||'Management Dashboard')+' Bill';}
@@ -767,7 +767,7 @@ const Attendance=(()=>{
   y+=22;heading('Payment history');
   const paymentCols=[['Date',260],['Type',500],['Amount',302,'right']];tableHead(paymentCols);
   if(!d.payments.length)tableRow(paymentCols,['—','No payments recorded',money(0)],0);
-  else d.payments.forEach((r,i)=>tableRow(paymentCols,[r.date,r.credit?'Credit':'Payment',money(r.amount)],i));
+  else d.payments.forEach((r,i)=>tableRow(paymentCols,[r.date,(r.credit?'Credit':'Payment')+' · '+(r.payment_mode==='cash'?'Cash':r.payment_mode==='online'?'Online':'Not recorded'),money(r.amount)],i));
   const bytes=pages.map((canvas,i)=>{const cc=canvas.getContext('2d');cc.fillStyle='#64748b';cc.font='20px '+FONT;cc.textBaseline='top';cc.textAlign='left';cc.fillText('Generated '+(d.generated||''),M,H-60);cc.textAlign='right';cc.fillText('Page '+(i+1)+' of '+pages.length,W-M,H-60);const binary=atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1]);return Uint8Array.from(binary,ch=>ch.charCodeAt(0))});
   return pdfAssemble(bytes,W,H);
  }

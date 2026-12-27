@@ -6,20 +6,20 @@ const BillPDF=(()=>{
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('PDF rendering is unavailable in this browser');
   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.fillStyle='#142033';ctx.textBaseline='top';
-  let y=110;
+  let y=90;
   const line=(label,value,size=29)=>{
    ctx.font=`${size}px Arial, "Noto Sans", sans-serif`;
    const words=(String(label)+(value===undefined?'':String(value))).split(/\s+/);let row='';
    for(const word of words){const next=row?row+' '+word:word;
     if(row&&ctx.measureText(next).width>990){ctx.fillText(row,100,y);y+=size+15;row=word}else row=next;
    }
-   ctx.fillText(row,100,y);y+=size+35;
+   ctx.fillText(row,100,y);y+=size+23;
   };
-  line(String(business||'Business')+' bill',undefined,48);y+=25;
+  ctx.fillStyle='#172554';ctx.fillRect(0,0,1190,40);ctx.fillStyle='#142033';line(String(business||'Business')+' • Monthly bill',undefined,42);ctx.fillStyle='#dbe4f0';ctx.fillRect(100,y,990,3);ctx.fillStyle='#142033';y+=25;
   line('Month: ',month);line('Member: ',name);line('Confirmed sessions: ',b.sessions);
   y+=25;line('Total bill: ',money(b.charges),36);line('Received: ',money(b.paid));
-  line('Credit: ',money(b.credit));
-  line('Pending amount: ',money(b.balance),36);y+=25;
+  line('Cash received: ',money(b.paymentModes?.cash||0));line('Online received: ',money(b.paymentModes?.online||0));line('Mode not recorded: ',money(b.paymentModes?.unspecified??b.paid));line('Credit: ',money(b.credit));
+  ctx.fillStyle='#172554';line('Pending amount: ',money(b.balance),36);y+=25;
   line('Generated: ',reportAt?new Date(reportAt).toISOString().slice(0,16).replace('T',' ')+' UTC':'Unavailable',25);
   line('Pending portal marks not included: ',pending,25);
   line('Read-only statement from the business dashboard.',undefined,25);

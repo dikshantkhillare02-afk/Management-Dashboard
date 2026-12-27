@@ -30,7 +30,7 @@ $('chooseOwner').onclick=()=>view('ownerLogin');$('chooseMember').onclick=()=>vi
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>{pending=null;view('entry')});
 $('ownerForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;const input=Object.fromEntries(new FormData(e.target));const save=!!input.remember;delete input.remember;
  try{const x=await api('login',input);remember(ownerKey,x.session_token,save);localStorage.setItem('management-last-role','owner');route('owner')}
- catch(err){if(err.account_state==='verification_required'){$('registerForm').elements.mobile.value=input.mobile;view('register');message('Enter the private account code from your Keygen seller to claim this mobile.',true)}else if(err.plan_required){pending=input;$('planMessage').textContent=err.account_state==='expired'?'Your Keygen plan has expired. Choose a plan to renew.':'Your Keygen plan is Off or not published yet. You may change the requested plan.';$('planForm').elements.plan.value=['1 Month','3 Months','1 Year'].includes(err.requested_plan)?err.requested_plan:'1 Month';view('planRequest')}else message(err.message,true)}
+ catch(err){if(err.account_state==='verification_required'){message(err.message,true)}else if(err.plan_required){pending=input;$('planMessage').textContent=err.account_state==='expired'?'Your trial or plan has expired. Choose a plan to continue.':'Your Keygen plan is Off or not published yet. You may change the requested plan.';$('planForm').elements.plan.value=['1 Month','3 Months','1 Year'].includes(err.requested_plan)?err.requested_plan:'1 Month';view('planRequest')}else message(err.message,true)}
  finally{button.disabled=false}
 };
 $('memberForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;
@@ -38,7 +38,7 @@ $('memberForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;b
  catch(err){message(err.message,true)}finally{button.disabled=false}
 };
 $('registerForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;
- try{const input=Object.fromEntries(new FormData(e.target));if(input.password!==input.confirm_password)throw Error('Passwords do not match');delete input.confirm_password;const x=await api('owner/register',input);e.target.reset();view('entry');message(x.message)}
+ try{const input=Object.fromEntries(new FormData(e.target));if(input.password!==input.confirm_password)throw Error('Passwords do not match');delete input.confirm_password;const x=await api('owner/register',input);localStorage.setItem(ownerKey,x.session_token);localStorage.setItem('management-last-role','owner');e.target.reset();route('owner')}
  catch(err){message(err.message,true)}finally{button.disabled=false}
 };
 $('planForm').onsubmit=async e=>{e.preventDefault();if(!pending)return view('ownerLogin');const button=e.submitter;button.disabled=true;

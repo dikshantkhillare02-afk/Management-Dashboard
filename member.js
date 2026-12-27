@@ -41,7 +41,7 @@ function liveReport(data,bridge){
  const saved=report?.bills?.find(b=>b.month===selected);
  if(!profile){
   const charges=data.rows.reduce((n,a)=>n+(a.amount||0),0),paid=data.payments.reduce((n,a)=>n+a.amount,0),opening=data.opening_credit||0;
-  return {history:[...history.values()],bill:{charges,paid,opening,balance:Math.max(0,charges-paid-opening),credit:Math.max(0,opening+paid-charges),sessions:data.rows.length},provisional:false,unknown:false};
+  return {history:[...history.values()],bill:{charges,paid,opening,balance:Math.max(0,charges-paid-opening),credit:Math.max(0,opening+paid-charges),sessions:data.rows.length,paymentModes:data.payments.reduce((a,p)=>{a[p.payment_mode==='cash'?'cash':p.payment_mode==='online'?'online':'unspecified']+=p.amount;return a},{cash:0,online:0,unspecified:0})},provisional:false,unknown:false};
  }
  const provisional=!saved||extra.length>0;
  const mode=saved?.mode&&saved.mode!=='none'?saved.mode:profile.mode;
@@ -60,7 +60,7 @@ function liveReport(data,bridge){
   } else unknown=true;
  }
  const paid=saved?.paid||0,opening=saved?.opening||0;
- return {estimatedCharges:!saved&&!!mode&&!capped&&(mode==='session'||Number.isFinite(rate)),history:[...history.values()].sort((a,b)=>(b.date||b.day).localeCompare(a.date||a.day)),bill:{charges,paid,opening,balance:Math.max(0,charges-paid-opening),credit:Math.max(0,opening+paid-charges),sessions:Math.max(history.size,(saved?.sessions||0)+(capped?extra.filter(a=>!a.acknowledged).length:extra.length))},provisional,unknown};
+ return {estimatedCharges:!saved&&!!mode&&!capped&&(mode==='session'||Number.isFinite(rate)),history:[...history.values()].sort((a,b)=>(b.date||b.day).localeCompare(a.date||a.day)),bill:{charges,paid,opening,balance:Math.max(0,charges-paid-opening),credit:Math.max(0,opening+paid-charges),paymentModes:saved?.paymentModes||{cash:0,online:0,unspecified:paid},sessions:Math.max(history.size,(saved?.sessions||0)+(capped?extra.filter(a=>!a.acknowledged).length:extra.length))},provisional,unknown};
 }
 function render(x,data,bridge){
  last={x,data,bridge};
@@ -98,7 +98,7 @@ function render(x,data,bridge){
   $('billNote').textContent=live.provisional?(live.unknown?'Attendance saved. Final bill and credit await owner sync.':'Provisional bill · attendance saved, awaiting owner Drive confirmation.'):bridge.profile?'Confirmed by your business dashboard.':'Saved in the portal.';
   $('downloadBill').disabled=live.provisional||live.unknown;
   $('billMonthLabel').textContent='Bill month · '+selected;$('totalBill').textContent=live.unknown&&!live.estimatedCharges?'—':money(charge);
-  const bill=$('bill');bill.replaceChildren();for(const [label,value,cls] of [['Received',money(paid),'green'],['Credit',money(available),'green'],['Pending',money(balance),'orange']]){const row=node('div');row.append(node('span',label),node('strong',live.unknown?'—':value,cls));bill.append(row)}
+  $('invoiceBusiness').textContent=x.business.name+' • Monthly bill';$('invoiceMember').textContent=x.member.name+' · '+selected;const modes=live.bill.paymentModes||{};const bill=$('bill');bill.replaceChildren();for(const [label,value,cls] of [['Confirmed sessions',String(live.bill.sessions),''],['Received',money(paid),'green'],['Cash received',money(modes.cash),''],['Online received',money(modes.online),''],['Mode not recorded',money(modes.unspecified),''],['Credit',money(available),'green'],['Pending',money(balance),'orange']]){const row=node('div');row.append(node('span',label),node('strong',live.unknown?'—':value,cls));bill.append(row)}
 }
 
 const b=new URLSearchParams(location.search).get('business');if(/^\d{10}$/.test(b||''))$('businessMobile').value=b;

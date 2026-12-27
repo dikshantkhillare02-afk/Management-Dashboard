@@ -4,3 +4,5 @@
 .auth{margin-top:20px}.hero p{margin:5px 0}.member-actions{display:grid;gap:10px}.bill-lines>div{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}.bill-lines>div:last-child{border:0}.bill-lines strong{font-variant-numeric:tabular-nums}#month{max-width:200px}#memberFlash{min-height:22px;margin:8px 0}
 
 .header-actions{display:flex;gap:8px;align-items:center}.refresh-cta{background:#ffe7b3;color:#523300;box-shadow:0 2px 0 #b48325;font-size:14px;min-height:38px;padding:6px 10px}.refresh-cta:focus-visible{outline:3px solid #ab7200}#login{box-shadow:0 18px 45px #2c32752a;background:linear-gradient(165deg,#fff,#eff0ff)}#login h1{font-size:30px}.remember{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}.remember input{width:19px;height:19px;min-height:19px;accent-color:#4338ca}@media(max-width:390px){header{font-size:17px}.header-actions button{font-size:12px;padding:5px 8px}}
+
+.invoice-meta{border-top:4px solid #1d4ed8;margin-bottom:12px}.invoice-meta h2{font-size:1.15rem;margin:0 0 8px}.bill-lines>div{padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)}
