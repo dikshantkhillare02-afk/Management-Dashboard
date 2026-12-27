@@ -510,7 +510,12 @@ const Attendance=(()=>{
   }
   return {head:$a('attMonthlyHead'),rows:$a('attMonthlyRows')};
  }
- function draw(){
+ function skipLocked(id,sid,date){
+  const d=window.OwnerSkipData;if(!d)return date===today();
+  return (d.notices||[]).some(n=>String(n.legacy_id)===String(id)&&n.day===date&&JSON.parse(n.sessions_json).includes(sid))||(d.waits||[]).some(n=>String(n.legacy_id)===String(id)&&n.day===date&&n.session===sid&&n.until_at>Date.now()/1000);
+ }
+ function draw(){if($a('absenceMessages'))$a('absenceMessages').hidden=view!=='daily';
+
   dateInit();const b=day.slice(0,7),preview=previewState(b),state=preview.state,ready=!!entry(b);
   $a('attDate').value=day;$a('attDate').max=today();$a('attMonth').value=month;$a('attMonth').max=today().slice(0,7);
   $a('attDateWrap').hidden=view!=='daily';$a('attMonthWrap').hidden=view!=='monthly';
@@ -550,7 +555,7 @@ const Attendance=(()=>{
     const a=assignment(m.id),r=state[rowKey(m.id,day)]||{sessions:[]},ss=all.filter(s=>(a.sessions.includes(s.id)&&s.active)||r.sessions.some(x=>x.id===s.id)).filter(s=>filter==='all'||s.id===filter);
     if(filter!=='all'&&!ss.length)return '';
     return '<div class="att-member"><div><b>'+esc(m.name)+'</b><div class="note">'+esc(m.phone)+' · '+esc(modeName(getBill(b,m.id)?.mode||a.mode))+'</div>'+(isDemo(m)?'':'<div class="note">'+(creditReady(b)?esc(creditText(dailyIndex.get(String(m.id))||emptyStats())):esc(creditNotice(b)))+'</div>')+'</div><div class="att-checks">'+(ss.length?ss.map(s=>{
-     const checked=r.sessions.find(x=>x.id===s.id),provisional=preview.pending.has(rowKey(m.id,day)+'|'+s.id);return '<label class="att-check"><input type="checkbox" data-att-mark="'+esc(m.id)+'" data-session="'+esc(s.id)+'" '+(checked?'checked':'')+(isDemo(m)||loadBad||provisional||!ready?' disabled':'')+'> <span>'+esc(checked?.name||s.name)+' <small>'+money(checked?.price??s.price)+(s.time?' · '+esc(s.time):'')+(provisional?' · saved, syncing':'')+'</small></span></label>';
+     const checked=r.sessions.find(x=>x.id===s.id),provisional=preview.pending.has(rowKey(m.id,day)+'|'+s.id);return '<label class="att-check"><input type="checkbox" data-att-mark="'+esc(m.id)+'" data-session="'+esc(s.id)+'" '+(checked?'checked':'')+(isDemo(m)||loadBad||provisional||!ready||skipLocked(m.id,s.id,day)?' disabled':'')+'> <span>'+esc(checked?.name||s.name)+' <small>'+money(checked?.price??s.price)+(s.time?' · '+esc(s.time):'')+(provisional?' · saved, syncing':'')+'</small></span></label>';
     }).join(''):'<span class="note">No assigned sessions</span>')+'</div><div class="att-member-foot"><b>'+money(dailyCost(b,m.id,r))+'</b><button class="btn sm" data-att-assign="'+m.id+'">Assign</button><button class="btn sm" data-att-cal="'+m.id+'">Calendar</button></div></div>'
    }).join(''):'<p class="note">No members match.</p>';
   }else{
@@ -581,7 +586,9 @@ const Attendance=(()=>{
   }
  }
  function snapshot(m){const a=assignment(m.id);return {name:m.name,mode:a.mode,rate:a.rate}}
- function mark(id,sid,checked){
+ async function mark(id,sid,checked){
+  if(checked){try{const token=localStorage.getItem('management-owner-session')||sessionStorage.getItem('management-owner-session');const response=await fetch(MANAGEMENT_WORKER_URL+'/api/notices',{headers:{authorization:'Bearer '+token},cache:'no-store'});if(!response.ok)throw Error('Cannot verify skip status.');window.OwnerSkipData=await response.json();if(skipLocked(id,sid,day)){toast('Skip is locked or waiting. Owner must release it, then wait five minutes.');draw();return}}catch(e){toast(e.message);draw();return}}
+
   const m=members.find(x=>String(x.id)===id);if(!m||!eligible(m)||isDemo(m)||!dateOK(day)||day>today())return;
   const b=day.slice(0,7),key=rowKey(id,day),r=copy(get(b,key)||{name:m.name,sessions:[]});
   const session=active().find(s=>s.id===sid);
@@ -982,6 +989,7 @@ const Attendance=(()=>{
   $a('attMode').onchange=()=>assignmentModeUI(true);$a('attAssignSave').onclick=saveAssignment;
   $a('attCalMonth').onchange=e=>{if(monthOK(e.target.value)&&e.target.value<=today().slice(0,7)){calendarMonth=e.target.value;calendarDay='';drawCalendar();sync()}};
   $a('attCalendar').addEventListener('close',()=>{calendarMember=null;calendarDay=''});
+  document.addEventListener('owner-skips-updated',()=>{if(tab==='attendance'&&view==='daily')draw()});
   document.addEventListener('change',e=>{if(e.target.matches('[data-att-mark]'))mark(e.target.dataset.attMark,e.target.dataset.session,e.target.checked)});
   document.addEventListener('click',e=>{
    const wa=e.target.closest('a[data-att-whatsapp]');if(wa){whatsapp(wa.dataset.attWhatsapp,e,wa);return}
