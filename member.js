@@ -97,7 +97,8 @@ function render(x,data,bridge){
   if(!days.size)history.append(node('p','No attendance in this month.','empty'));
   const {charges:charge,paid,opening:credit,balance,credit:available}=live.bill;
   $('billNote').textContent=live.provisional?(live.unknown?'Attendance saved. Final bill and credit await owner sync.':'Provisional bill · attendance saved, awaiting owner Drive confirmation.'):bridge.profile?'Confirmed by your business dashboard.':'Saved in the portal.';
-  $('downloadBill').disabled=live.provisional||live.unknown;
+  const detailed=bridge.report?.bills?.find(b=>b.month===selected)?.invoice;
+  $('downloadBill').disabled=live.provisional||live.unknown||!detailed;if(!detailed)$('billNote').textContent+=' Detailed PDF awaits owner sync.';
   $('billMonthLabel').textContent='Bill month · '+selected;$('totalBill').textContent=live.unknown&&!live.estimatedCharges?'—':money(charge);
   $('invoiceBusiness').textContent=x.business.name+' • Monthly bill';$('invoiceMember').textContent=x.member.name+' · '+selected;const modes=live.bill.paymentModes||{};const bill=$('bill');bill.replaceChildren();for(const [label,value,cls] of [['Confirmed sessions',String(live.bill.sessions),''],['Received',money(paid),'green'],['Cash received',money(modes.cash),''],['Online received',money(modes.online),''],['Mode not recorded',money(modes.unspecified),''],['Credit',money(available),'green'],['Pending',money(balance),'orange']]){const row=node('div');row.append(node('span',label),node('strong',live.unknown?'—':value,cls));bill.append(row)}
 }
@@ -110,7 +111,7 @@ $('refresh').onclick=$('billRefresh').onclick=refresh;
 $('loginForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const result=await api('member/login','POST',Object.fromEntries(new FormData(e.target)));forget();($('memberRemember').checked?localStorage:sessionStorage).setItem(KEY,result.session_token);message('');await refresh()}catch(x){message(x.message,true)}finally{button.disabled=false}};
 $('logout').onclick=async()=>{try{await api('logout','POST')}finally{forget();me=null;last=null;++refreshId;location.assign('./')}};
 $('downloadBill').onclick=()=>{if(!last)return;const {x,data,bridge}=last,live=liveReport(data,bridge);if(live.provisional||live.unknown)return;
- BillPDF.download({name:x.member.name,business:x.business.name,month:data.month,bill:live.bill,reportAt:new Date().toISOString()});};
+ const invoice=bridge.report?.bills?.find(b=>b.month===data.month)?.invoice;if(!invoice){message('Detailed invoice awaits owner sync.',true);return}try{BillPDF.download({invoice})}catch(e){message(e.message,true)}};
 document.querySelectorAll('#nav [data-page]').forEach(button=>button.onclick=()=>{page(button.dataset.page);if(me&&!saving)refresh()});
 let start=0;window.addEventListener('touchstart',e=>{if(window.scrollY===0)start=e.touches[0].clientY},{passive:true});window.addEventListener('touchend',e=>{if(start&&window.scrollY===0&&e.changedTouches[0].clientY-start>90)refresh();start=0},{passive:true});
 page('today');if(savedToken())refresh();else show(false);

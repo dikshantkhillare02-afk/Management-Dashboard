@@ -618,7 +618,11 @@ const Attendance=(()=>{
    if(b===now)for(const [id,r] of reports){const row=record?.state?.[rowKey(id,today())];r.removedToday=(row?.portalRemoved||[]).filter(x=>!row.sessions.some(s=>s.id===x));r.removedGenerations=Object.fromEntries(r.removedToday.map(x=>[x,row.portalRemovedGen?.[x]||0]));}
    for(const [id,r] of reports){
     const v=stats.get(id)||emptyStats();
-    r.bills.push({month:b,mode:v.bill?.mode||'none',rate:v.bill?.rate||0,charges:v.charges,paid:v.paid,opening:v.opening,balance:v.balance,credit:v.credit,days:v.days,sessions:v.sessions,paymentModes:v.paymentModes||{cash:0,online:0,unspecified:v.paid}});
+    const member=[...members,...(typeof removed!=='undefined'?removed:[])].find(m=>String(m.id)===id);
+    const invoice={sessionLabel:label(),businessName:String(bundle.dashboard?.cfg?.gym||'Management Dashboard'),brand:bundle.dashboard?.cfg?.color||'#ff5a1f',generated:today(),name:v.bill?.name||member?.name||'Member',phone:member?.phone||r.phone||'',month:b,mode:modeName(v.bill?.mode),days:v.days,meals:v.sessions,charges:v.charges,paid:v.paid,balance:v.balance,opening:v.opening,credit:v.credit,
+    daily:v.rows.map(([k,row])=>({date:k.split(':')[2],sessions:row.sessions.map(x=>x.name+' '+money(x.price)).join(', '),charge:v.bill?.mode==='monthly'?0:v.bill?.mode==='day'?v.bill.rate:row.sessions.reduce((n,x)=>n+x.price,0)})).sort((a,b)=>a.date.localeCompare(b.date)),
+    payments:Object.entries(record?.state||{}).filter(([k])=>k.startsWith('p:'+id+':')).map(([,p])=>({date:p.date||'',amount:p.amount,credit:p.note==='Credit',payment_mode:p.payment_mode||'unspecified'})).sort((a,b)=>a.date.localeCompare(b.date))};
+    r.bills.push({invoice,month:b,mode:v.bill?.mode||'none',rate:v.bill?.rate||0,charges:v.charges,paid:v.paid,opening:v.opening,balance:v.balance,credit:v.credit,days:v.days,sessions:v.sessions,paymentModes:v.paymentModes||{cash:0,online:0,unspecified:v.paid}});
     for(const [key,row] of v.rows)for(const x of row.sessions)r.history.push({date:key.split(':')[2],session:String(x.id),name:String(x.name),price:x.price});
    }
   }
@@ -626,6 +630,8 @@ const Attendance=(()=>{
    const current=r.history.filter(x=>x.date.startsWith(now)),older=r.history.filter(x=>!x.date.startsWith(now)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,120);
    const result={...r,completeCurrentMonth:now,history:[...current,...older]};
    while(result.history.length>current.length&&JSON.stringify(result).length>58000)result.history.pop();
+   // Keep newest detailed invoices within the existing safe report limit.
+   for(const bill of [...result.bills].sort((a,b)=>a.month.localeCompare(b.month))){if(JSON.stringify(result).length<=58000)break;delete bill.invoice}
    return result;
   });
  }
