@@ -71,9 +71,9 @@ function render(x,data,bridge){
    const marked=(data.today_rows||data.rows).some(a=>a.day===data.today&&a.session===sess)||bridge.report?.history?.some(a=>a.date===data.today&&a.session===sess);
    const row=node('div',undefined,'row session'),info=node('div',undefined,'details');
    info.append(node('b',configured.name),node('span',' · '+money(configured.price),'small'));
-   const b=node('button',marked?'✓ Marked':'Mark today',marked?'marked':'');b.type='button';b.dataset.markSession=sess;b.dataset.marked=String(!!marked);b.disabled=marked||saving;
+   const b=node('button',marked?'✓ Marked':'Mark today',marked?'marked':'');b.type='button';b.dataset.markSession=sess;b.dataset.marked=String(!!marked);b.disabled=true;
    b.onclick=async()=>{
-    if(saving)return;if(b.dataset.skipped==="true"&&!confirm("Attend this session instead? Your skip for this session will be cancelled."))return;saving=true;++refreshId;for(const btn of today.querySelectorAll('button'))btn.disabled=true;
+    if(saving)return;if(b.dataset.skipped==="true")return;saving=true;++refreshId;for(const btn of today.querySelectorAll('button'))btn.disabled=true;
     try{
      const result=await api('attendance','POST',{session:sess,day:data.today});
      const mark=result.mark;

@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-27-consistent-v11",
+  "version": "2026-12-27-owner-release-v12",
   "releaseNotes": [
     "Member absence notices with owner message toggle and unread badge.",
     "Versioned management icons and refreshed app caches.",
