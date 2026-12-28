@@ -1,6 +1,6 @@
 {
-  "name": "Management Dashboard",
-  "short_name": "Dashboard",
+  "name": "Management",
+  "short_name": "Management",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#090b13",

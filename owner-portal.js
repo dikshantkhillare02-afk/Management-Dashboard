@@ -152,5 +152,11 @@ const OwnerPortal=(()=>{
   if(token)run(async()=>{const me=await api('me');if(me.role!=='owner'||me.business.mobile!==LIC.mobile)throw Error('Owner login required');ownerMobile=me.business.mobile;liveSnapshot=null;state=await api('bridge/state');draw();status('Connected. Checking Google Drive…');live();schedule();connect()});
   else draw();
  }
- return {bind,live,refresh:()=>{live();schedule(0);connect()},changed:()=>{if(!applyingMarks&&token&&state?.enabled)schedule(2500)},driveReady:()=>{if(!applyingMarks&&token&&state?.enabled)schedule(1000)}};
+ async function removeMark(id,day,session,generation){
+  if(!token||!state?.enabled||ownerMobile!==LIC.mobile)throw Error('Connect the owner portal before removing attendance.');
+  if(!state.members.some(m=>m.active&&String(m.id)===String(id)))return;
+  await api('bridge/remove-mark','POST',{id,day,session,generation});
+  liveSnapshot=null;++liveVersion;live();
+ }
+ return {bind,live,removeMark,refresh:()=>{live();schedule(0);connect()},changed:()=>{if(!applyingMarks&&token&&state?.enabled)schedule(2500)},driveReady:()=>{if(!applyingMarks&&token&&state?.enabled)schedule(1000)}};
 })();

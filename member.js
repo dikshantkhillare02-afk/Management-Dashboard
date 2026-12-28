@@ -26,9 +26,15 @@ async function refresh(){
  }catch(e){if(request!==refreshId)return;if(e.message==='Login required'||e.message==='Member login required'){forget();me=null;last=null;show(false);message('Please log in again to check current status.',true)}else message(e.message,true)}
 }
 const attendanceKey=a=>(a.date||a.day)+'|'+a.session;
+function activeRemoval(data,a){
+ const day=a.date||a.day;
+ const tomb=(data.removals||[]).find(r=>r.day===day&&r.session===a.session);
+ if(!tomb)return false;
+ return !(data.today_rows||[]).concat(data.rows||[]).some(r=>r.day===day&&r.session===a.session&&Number(r.generation||0)>Number(tomb.generation));
+}
 function liveReport(data,bridge){
  const selected=data.month,profile=bridge.profile,report=bridge.report;
- const known=(report?.history||[]).filter(a=>a.date.startsWith(selected));
+ const known=(report?.history||[]).filter(a=>a.date.startsWith(selected)&&!activeRemoval(data,a));
  const history=new Map(known.map(a=>[attendanceKey(a),a]));
  const extra=[];
  const offered=profile?.sessions||[];
@@ -43,14 +49,15 @@ function liveReport(data,bridge){
   const charges=data.rows.reduce((n,a)=>n+(a.amount||0),0),paid=data.payments.reduce((n,a)=>n+a.amount,0),opening=data.opening_credit||0;
   return {history:[...history.values()],bill:{charges,paid,opening,balance:Math.max(0,charges-paid-opening),credit:Math.max(0,opening+paid-charges),sessions:data.rows.length,paymentModes:data.payments.reduce((a,p)=>{a[p.payment_mode==='cash'?'cash':p.payment_mode==='online'?'online':'unspecified']+=p.amount;return a},{cash:0,online:0,unspecified:0})},provisional:false,unknown:false};
  }
- const provisional=!saved||extra.length>0;
+ const removedHistory=(report?.history||[]).some(a=>a.date.startsWith(selected)&&activeRemoval(data,a));
+ const provisional=!saved||extra.length>0||removedHistory;
  const mode=saved?.mode&&saved.mode!=='none'?saved.mode:profile.mode;
  const rate=saved?.mode&&saved.mode!=='none'?saved.rate:profile.rate;
  let charges=saved?.charges||0;
  // A full report's totals are authoritative; never count a mark already in its history twice.
  // Older capped reports may omit history, so do not invent a precise total in that case.
  const capped=(report?.history?.length||0)>=120&&report?.completeCurrentMonth!==selected;
- let unknown=!saved||(extra.length>0&&(capped||!mode));
+ let unknown=removedHistory||!saved||(extra.length>0&&(capped||!mode));
  if(extra.length){
   if(mode==='session')charges+=extra.reduce((n,a)=>n+a.price,0);
   else if(mode==='monthly'){if(!saved||saved.mode==='none'){if(Number.isFinite(rate))charges=rate;else unknown=true}}
@@ -68,10 +75,10 @@ function render(x,data,bridge){
  const today=$('todayButtons');today.replaceChildren();
   const offered=bridge.profile?.sessions||['morning','lunch','night'].map(id=>({id,name:id[0].toUpperCase()+id.slice(1),price:x.member['fee_'+id]}));
   for(const configured of offered){const sess=configured.id;
-   const marked=(data.today_rows||data.rows).some(a=>a.day===data.today&&a.session===sess)||bridge.report?.history?.some(a=>a.date===data.today&&a.session===sess);
+   const marked=(data.today_rows||data.rows).some(a=>a.day===data.today&&a.session===sess)||bridge.report?.history?.some(a=>a.date===data.today&&a.session===sess&&!activeRemoval(data,a));
    const row=node('div',undefined,'row session'),info=node('div',undefined,'details');
    info.append(node('b',configured.name),node('span',' · '+money(configured.price),'small'));
-   const b=node('button',marked?'✓ Marked':'Mark today',marked?'marked':'');b.type='button';b.dataset.markSession=sess;b.dataset.marked=String(!!marked);b.disabled=true;
+   const b=node('button',marked?'✓ Marked':'Mark today',marked?'marked':'');b.type='button';b.dataset.markSession=sess;b.dataset.marked=String(!!marked);b.dataset.removalUntil=String(((data.removals||[]).find(r=>r.day===data.today&&r.session===sess)?.removed_at||0)+300);b.disabled=true;
    b.onclick=async()=>{
     if(saving)return;if(b.dataset.skipped==="true")return;saving=true;++refreshId;for(const btn of today.querySelectorAll('button'))btn.disabled=true;
     try{
